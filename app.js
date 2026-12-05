@@ -12,6 +12,8 @@ const IC = {
   redes: svg('<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'),
   mundo: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/>'),
   dept: svg('<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>'),
+  atencao: svg('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'),
+  recados: svg('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,6 +41,13 @@ inicio.innerHTML = `
   <a href="#redes"><span class="ic">${IC.redes}</span>Redes sociais</a>
   <a href="#mundo"><span class="ic">${IC.mundo}</span>Igreja no mundo</a>
   <a href="#ajustes" class="largo"><span class="ic">${IC.dept}</span>Departamentos e cultos</a>
+  <section class="ctrl" aria-labelledby="ctrlt">
+    <h2 id="ctrlt">Controle da Gisely</h2>
+    <div>
+      <a href="#atencao"><span class="n" id="nat"></span><span class="ic">${IC.atencao}</span><span>Atenção<small>acompanhamento da Gisely</small></span></a>
+      <a href="#recados"><span class="n" id="nrec"></span><span class="ic">${IC.recados}</span><span>Recados<small>lembretes da Gisely</small></span></a>
+    </div>
+  </section>
 </nav>
 <p class="atual" id="atual"></p>`;
 $('header').before(inicio);
@@ -55,6 +64,8 @@ fetch('dados.json', { cache: 'no-store' }).then(r => r.json()).then(c => {
   p.querySelector('small').textContent = (dia === ymd(hoje) ? 'Hoje' : 'Próximo sábado') + ' · ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + (ceia ? '9h' : '9h30');
   p.querySelector('strong').textContent = titulo;
   const em = document.createElement('em'); em.textContent = 'Ver programação e escala ›'; p.append(em);
+  const nA = (c.alerta || []).filter(a => !a.resolvido).length, nR = (c.rec || []).filter(r => !r.feito).length;
+  $('#nat').textContent = nA || ''; $('#nrec').textContent = nR || '';
   if (c.em) { const a = new Date(c.em); $('#atual').textContent = 'Dados atualizados em ' + longa(a).toLowerCase() + ', às ' + a.getHours() + 'h' + pad(a.getMinutes()) + '.'; }
 }).catch(() => { $('#prox strong').textContent = 'Abra o app com internet para carregar.'; });
 
@@ -74,6 +85,8 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#redes" role="menuitem">${IC.redes}Redes sociais</a>
     <a href="#mundo" role="menuitem">${IC.mundo}Igreja no mundo</a>
     <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e cultos</a>
+    <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
+    <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>
   </div>`);
 const mais = (abrir) => { $('#mais').hidden = !abrir; $('#veu').hidden = !abrir; $('#btmais').setAttribute('aria-expanded', abrir); };
 $('#btmais').addEventListener('click', () => mais($('#mais').hidden));
@@ -88,8 +101,6 @@ function marca() {
   document.body.classList.toggle('inicio', ini);
   const ini_a = tabs.querySelector('[data-v=inicio]');
   if (ini) ini_a.setAttribute('aria-current', 'page'); else ini_a.removeAttribute('aria-current');
-  // Abas do painel que não existem no app levam ao Início
-  if (['#atencao', '#recados'].includes(location.hash)) location.replace('#inicio');
 }
 addEventListener('hashchange', () => { marca(); scrollTo({ top: 0 }); });
 marca();
@@ -107,4 +118,15 @@ const listaDept = () => {
 };
 new MutationObserver(listaDept).observe(vaj, { childList: true });
 listaDept();
+
+// Atenção e Recados: aviso de que é a área de controle da Gisely
+const notaCtrl = {
+  'v-atencao': 'Área de controle da Gisely: assuntos que ela está acompanhando. Se algo envolver o seu departamento, fale com ela.',
+  'v-recados': 'Área de controle da Gisely: os lembretes e pendências dela.'
+};
+for (const [id, txt] of Object.entries(notaCtrl)) {
+  const v = document.getElementById(id);
+  const pôr = () => { if (v.querySelector('.ctrlnota')) return; const p = document.createElement('p'); p.className = 'ctrlnota'; p.textContent = txt; const h = v.querySelector('.bar'); if (h) h.after(p); else v.prepend(p); };
+  new MutationObserver(pôr).observe(v, { childList: true }); pôr();
+}
 }
