@@ -1,4 +1,4 @@
-/* Camada "aplicativo" do Painel Adventistas Botafogo (só no app, não no painel do Claude) */
+/* Camada "aplicativo" do app Adventistas Botafogo (só no app, não no painel do Claude) */
 :root{--navh:68px}
 /* Abas originais do painel: no app o menu é outro */
 #tabs a.orig{display:none!important}
@@ -340,3 +340,52 @@ body.pga-dias #pghoje{display:none!important}
 .xeqc>p{margin:0 4px;font-size:15px}
 .xcn .xfn{color:var(--ink);font-weight:600}
 .xwas{flex:none;display:grid;gap:6px;align-self:center}
+
+/* ---------- Quem vê o quê (membro, líder, Gisely) ----------
+   Sem nível marcado (ou "membro"): só canais oficiais e Agenda oficial. */
+:root:not([data-nivel=lider]):not([data-nivel=admin]) .so-lider{display:none!important}
+:root:not([data-nivel=admin]) .so-admin{display:none!important}
+:root[data-nivel=lider] .so-membro,:root[data-nivel=admin] .so-membro{display:none!important}
+body.extra #pgabas,body.agof #pgabas{display:none!important}
+
+/* Canais oficiais (Início) */
+#inicio .oficial{max-width:640px;margin:0 auto;padding:20px max(5vw,16px) 4px;display:grid;gap:12px}
+#inicio .oficial h2,#inicio .grade .glid{display:flex;align-items:center;gap:8px;margin:0 2px;font:700 13px/1.2 "Source Sans 3",system-ui,sans-serif;color:var(--mut)}
+#inicio .oficial h2::after,#inicio .grade .glid::after{content:"";flex:1;height:1px;background:var(--ln)}
+#inicio .grade .glid{grid-column:1/-1;margin:6px 2px 0}
+#inicio .oficial a{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;border:1px solid var(--ln);background:light-dark(#faf4f6,#22161b);color:var(--ink);text-decoration:none;line-height:1.25}
+#inicio .oficial a:active{transform:scale(.98)}
+#inicio .oficial a b{display:block;font-size:17px}
+#inicio .oficial a small{display:block;font-size:13.5px;color:var(--mut);margin-top:2px}
+#inicio .oficial .ic{flex:none;width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:var(--wine);color:#fff}
+#inicio .oficial .ic svg{width:28px;height:28px}
+#inicio .oficial .seta{margin-left:auto;font-size:28px;line-height:1;color:var(--mut)}
+#inicio .oficial .agof{min-height:84px;background:var(--wine);border-color:var(--wine);color:#fff}
+:root[data-theme=dark] #inicio .oficial .agof{background:#5a1830;border-color:#7a2343}
+#inicio .oficial .agof b{font:400 24px/1.1 "DM Serif Display",Georgia,serif}
+#inicio .oficial .agof small,#inicio .oficial .agof .seta{color:#fff;opacity:.85}
+#inicio .oficial .agof .ic{background:rgba(255,255,255,.16);width:56px;height:56px}
+#inicio .canais{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#inicio .canais a{flex-direction:column;align-items:flex-start;gap:10px;min-height:118px}
+#inicio .canais a.largo{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0}
+#inicio .canais .ig .ic{background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)}
+#inicio .canais .yt .ic{background:#d9001a}
+#inicio .canais .wa .ic{background:#128c4a}
+#inicio .oficial .souLider{margin-top:4px;border-style:dashed;background:transparent}
+#inicio .oficial .souLider .ic{background:light-dark(#f1e6ea,#3a2129);color:var(--wine)}
+:root[data-theme=dark] #inicio .oficial .souLider .ic{color:#e9a3bc}
+#inicio .instalar{display:block;max-width:640px;margin:14px auto 4px;padding:0 max(5vw,16px);text-align:center;color:var(--mut);font-size:15px}
+#inicio .instalar[hidden]{display:none}
+@media(max-width:360px){#inicio .canais{grid-template-columns:minmax(0,1fr)}#inicio .canais a{flex-direction:row;align-items:center;min-height:0}}
+
+/* Agenda oficial */
+#agof{display:none}
+body.agof #agof{display:block}
+body.agof header,body.agof main,body.agof #inicio{display:none!important}
+#agof{padding-top:24px}
+#agof .agw{max-width:760px}
+.agbts{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.agbts .xbt{flex:1 1 auto;gap:8px}
+.agbts svg{width:22px;height:22px}
+#agsl{display:grid;gap:12px}
+#agsl img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--ln);background:var(--sf)}

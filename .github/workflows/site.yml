@@ -1,0 +1,86 @@
+# Publica o app no GitHub Pages e atualiza a "Agenda oficial" (o boletim "Anúncios" do Google Slides).
+#
+# Roda sozinho:
+#   - sempre que algo muda no ramo principal;
+#   - todo dia às 6h17 e às 18h17 (horário de Brasília), para pegar as mudanças do boletim;
+#   - quando alguém toca em "Run workflow" (GitHub › Actions › Publicar site).
+#
+# Precisa, uma única vez:
+#   - GitHub › Settings › Pages › Source: "GitHub Actions";
+#   - o segredo AGENDA_OFICIAL_ID com o código do arquivo do Google Slides
+#     (o trecho entre /d/ e /edit no link). O código fica em segredo porque o link dá acesso ao arquivo.
+# Sem o segredo, o site é publicado com a última agenda que já estava no ar (ou a que está no repositório).
+name: Publicar site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 9 * * *'
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Montar o site (sem arquivos internos)
+        run: |
+          mkdir _site
+          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude '*.md' --exclude 'firestore.rules' --exclude 'dados.json' ./ _site/
+      - name: Agenda oficial
+        env:
+          ID: ${{ secrets.AGENDA_OFICIAL_ID }}
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -u
+          sudo apt-get install -y -qq poppler-utils >/dev/null
+          A=_site/agenda-oficial
+          T=$(mktemp -d)
+          marca() { rm -f "$T"/h*.ppm; pdftoppm -r 20 "$1" "$T/h" && cat "$T"/h*.ppm | sha256sum | cut -c1-16; }
+          # A versão que está no ar vale mais que a do repositório (é a mais recente que o robô já viu)
+          if curl -fsSL "$SITE/agenda-oficial/agenda-oficial.json" -o "$T/ar.json" && curl -fsSL "$SITE/agenda-oficial/agenda-oficial.pdf" -o "$T/ar.pdf" && head -c4 "$T/ar.pdf" | grep -q '%PDF'; then
+            ATUAL="$T/ar.pdf"; ATUALJ="$T/ar.json"
+          else
+            ATUAL="$A/agenda-oficial.pdf"; ATUALJ="$A/agenda-oficial.json"
+          fi
+          VELHA=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('versao',''))" "$ATUALJ" 2>/dev/null || echo '')
+          PDF="$ATUAL"; QUANDO=""
+          if [ -n "$ID" ] && curl -fsSL "https://docs.google.com/presentation/d/$ID/export/pdf" -o "$T/nova.pdf" && head -c4 "$T/nova.pdf" | grep -q '%PDF'; then
+            NOVA=$(marca "$T/nova.pdf")
+            if [ "$NOVA" != "$VELHA" ]; then PDF="$T/nova.pdf"; QUANDO=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "Agenda oficial mudou: $VELHA -> $NOVA"; else echo "Agenda oficial sem mudanças."; fi
+          else
+            echo "::warning::Não foi possível baixar a agenda do Google Slides (falta o segredo AGENDA_OFICIAL_ID ou o arquivo não está compartilhado por link). Mantida a versão anterior."
+          fi
+          if [ "$PDF" != "$A/agenda-oficial.pdf" ]; then
+            rm -f "$A"/*.jpg "$A"/agenda-oficial.pdf
+            cp "$PDF" "$A/agenda-oficial.pdf"
+            pdftoppm -jpeg -jpegopt quality=78 -scale-to-x 1280 -scale-to-y -1 "$A/agenda-oficial.pdf" "$T/s"
+            i=0; for f in $(ls "$T"/s-*.jpg | sort -V); do i=$((i+1)); mv "$f" "$A/$i.jpg"; done
+            if [ -n "$QUANDO" ]; then
+              printf '{"atualizada":"%s","paginas":%s,"versao":"%s"}\n' "$QUANDO" "$i" "$(marca "$A/agenda-oficial.pdf")" > "$A/agenda-oficial.json"
+            else
+              cp "$ATUALJ" "$A/agenda-oficial.json"
+            fi
+          fi
+          cat "$A/agenda-oficial.json"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

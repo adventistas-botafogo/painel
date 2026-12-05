@@ -7,11 +7,14 @@ rules_version = '2';
 //   Quem tem cadastro aprovado vê os perfis aprovados (aba "Equipes").
 //   Só quem está em admins/ (a Gisely) vê todos e aprova.
 // - solicitacoes/{id}: pedidos de evento. Só quem tem perfil aprovado cria.
-// - eventos_app/{id}: eventos aprovados. Todo mundo lê (aparecem na agenda do app); só admin grava.
-// - programacoes_app/{data}: programação dos cultos. Todo mundo lê; só admin grava.
+// - painel/dados: escalas, eventos, programações etc. enviados pelo repositório privado painel-dados.
+//   Só líder aprovado (e admin) lê; ninguém grava pelo app (quem grava é o robô, com a chave de serviço).
+// - painel/controle: recados e alertas do "Controle da Gisely". Só admin lê.
+// - eventos_app/{id}: eventos aprovados. Só líder aprovado e admin leem; só admin grava.
+// - programacoes_app/{data}: programação dos cultos. Só líder aprovado e admin leem; só admin grava.
 // - escalas_envios/{id}: escalas enviadas pelos líderes (texto e/ou PDF, o PDF em pedaços na subcoleção pdf/).
 //   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
-// - escalas_app/{id}: linhas de escala aprovadas. Todo mundo lê (aba Escalas); só admin grava.
+// - escalas_app/{id}: linhas de escala aprovadas. Só líder aprovado e admin leem (aba Escalas); só admin grava.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -84,14 +87,24 @@ service cloud.firestore {
       allow delete: if admin() || (logado() && resource.data.uid == request.auth.uid && resource.data.status == 'pendente');
     }
 
+    // Dados da liderança: o app é de todos os membros, mas isto só líder aprovado vê
+    match /painel/dados {
+      allow read: if aprovado() || admin();
+      allow write: if false;
+    }
+    match /painel/controle {
+      allow read: if admin();
+      allow write: if false;
+    }
+
     match /eventos_app/{id} {
-      allow read: if true;
+      allow read: if aprovado() || admin();
       allow write: if admin();
     }
 
-    // Programação dos cultos (aba Programação do app): todo mundo vê; só quem está em admins/ (a Gisely) cria, edita ou apaga.
+    // Programação dos cultos (aba Programação do app): líderes aprovados veem; só quem está em admins/ (a Gisely) cria, edita ou apaga.
     match /programacoes_app/{dia} {
-      allow read: if true;
+      allow read: if aprovado() || admin();
       allow create, update: if admin() && dataOk(dia) && request.resource.data.data == dia
         && request.resource.data.itens is list && request.resource.data.itens.size() <= 80
         && request.resource.data.equipe is list && request.resource.data.equipe.size() <= 20;
@@ -116,9 +129,9 @@ service cloud.firestore {
       }
     }
 
-    // Escalas aprovadas (aba Escalas do app): todo mundo vê; só admin grava.
+    // Escalas aprovadas (aba Escalas do app): líderes aprovados veem; só admin grava.
     match /escalas_app/{id} {
-      allow read: if true;
+      allow read: if aprovado() || admin();
       allow write: if admin();
     }
 

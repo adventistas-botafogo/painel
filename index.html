@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel Adventistas Botafogo</title>
+<title>Adventistas Botafogo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -211,12 +211,11 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Painel Adventistas Botafogo">
+<meta name="apple-mobile-web-app-title" content="Adventistas Botafogo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=eq1">
+<link rel="stylesheet" href="app.css?v=mb1">
 </head>
 <body>
-<details class="interno" id="intn" role="note" open><summary class="wrap"><b>Planejamento interno da liderança da Igreja Adventista de Botafogo.</b></summary><div class="wrap">As informações deste painel podem mudar a qualquer momento. A comunicação oficial de eventos e programações para os membros continua sendo feita pelos canais oficiais da igreja: Instagram <a href="https://www.instagram.com/adventistasbotafogo/" target="_blank" rel="noopener">@adventistasbotafogo</a>, WhatsApp <a href="https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj" target="_blank" rel="noopener">“Informativos - Adventistas Botafogo”</a> e <a href="https://adventistasbotafogo.org.br/" target="_blank" rel="noopener">site</a>.</div></details>
 <header class="band">
  <div class="wrap top">
   <div>
@@ -527,7 +526,7 @@ function render(){head();const c=cur();document.body.classList.toggle('home',c==
  for(const a of document.querySelectorAll('#tabs a')){if(a.hash==='#'+c)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  const f=document.activeElement&&document.activeElement.id;VIEWS[c]();if(f&&$('#'+f)&&f!=='qt')$('#'+f).focus()}
 const celular=()=>matchMedia('(max-width:600px)').matches;
-if(celular())$('#intn').open=false;
+
 function centraAba(){if(!celular())return;const t=$('#tabs'),a=t.querySelector('[aria-current]');if(a)t.scrollLeft=a.offsetLeft-(t.clientWidth-a.offsetWidth)/2}
 addEventListener('hashchange',()=>{render();centraAba();if(!foco())scrollTo({top:celular()?0:$('nav').offsetTop})});
 addEventListener('load',centraAba);
@@ -634,17 +633,13 @@ const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)}
 let PB=[],PX=[];const mergeProg=()=>{const ds=new Set(PX.map(p=>p.data));S.prog=[...PX,...PB.filter(p=>!ds.has(p.data))]};
 let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))]};
 let EVB=[],EVX=[];const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));S.ev=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))]};
-window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
- if(!db){document.body.classList.add('ro');
-  try{const r=await fetch('dados.json',{cache:'no-store'});if(!r.ok)throw 0;const c=await r.json();
-   for(const k of ['esc','ev','rec','post','ext','alerta','prog','res'])S[k]=Array.isArray(c[k])?c[k]:[];
-   EVB=S.ev;mergeEv();ESB=S.esc;mergeEsc();PB=S.prog;mergeProg();
-   S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));render();
-   const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}
-  catch(e){note('Não foi possível carregar as informações. Abra o app com internet.')}return}
+ // No app publicado, os dados da liderança chegam pelo Firebase (cadastro.js chama painel.carregar)
+ // só para quem tem cadastro aprovado. Não existe mais dados.json público.
+ if(!db){document.body.classList.add('ro');if(!S.em)note('Carregando os dados da liderança…');return}
  try{const u=await window.claude.use('user');const ok=u&&u.isOwner?await u.isOwner():null;if(ok!==true){document.body.classList.add('ro');render()}}catch(e){}
  const tm=setTimeout(()=>note('Os dados ainda não carregaram. Verifique a conexão; a página continua tentando.'),10000);
  let ready=0;const got=()=>{ready++;if(ready>=1){clearTimeout(tm);note('')}};
@@ -657,9 +652,9 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=cad10"></script>
-<script type="module" src="cadastro.js?v=cad11"></script>
-<script src="programacao.js?v=pg4"></script>
+<script src="app.js?v=mb1"></script>
+<script type="module" src="cadastro.js?v=mb1"></script>
+<script src="programacao.js?v=mb1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

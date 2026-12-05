@@ -1,4 +1,5 @@
-// Camada "aplicativo" do Painel Adventistas Botafogo: tela de Início em grade,
+// Camada "aplicativo" do app Adventistas Botafogo: tela de Início (canais oficiais para todos,
+// área da liderança para cadastros aprovados, Controle só para a Gisely), Agenda oficial,
 // menu de baixo com ícones e folha "Mais". Roda depois do script do painel.
 {
 const $ = s => document.querySelector(s);
@@ -19,6 +20,13 @@ const IC = {
   envesc: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M14 3l5 5v4"/><path d="M8 9h5M8 13h4"/><path d="M15 19h6M18 16l3 3-3 3"/>'),
   contatos: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>'),
   aprov: svg('<path d="M9 12l2 2 4-4"/><path d="M12 3l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9L3.2 14.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/>'),
+  agof: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m12 12.3 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>'),
+  insta: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor"/>'),
+  yt: svg('<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/>'),
+  whats: svg('<path d="M4 20l1.3-3.9A8.5 8.5 0 1 1 8.2 19z"/><path d="M9 8.6c.2-.5.6-.6.9-.6l.6.1.9 2c.1.2 0 .5-.2.7l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.5c.2-.2.5-.3.7-.2l2 .9.1.6c0 .3-.1.7-.6.9-.6.4-1.4.6-2.4.3A9 9 0 0 1 9.3 11c-.4-1-.6-1.8-.3-2.4z" fill="currentColor" stroke="none"/>'),
+  grupo: svg('<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  pdf: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/>'),
+  compartilhar: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,17 +36,42 @@ const DIAS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quint
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const longa = d => DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
 
+// Quem está usando: "membro" (padrão), "lider" (cadastro aprovado) ou "admin" (a Gisely).
+// cadastro.js confirma pelo Firebase; aqui começa com o último nível visto neste aparelho para não piscar.
+// Esconder na tela é só aparência: os dados da liderança só chegam do Firebase para quem tem permissão.
+try { const n = localStorage.getItem('nivel'); if (['lider', 'admin'].includes(n)) document.documentElement.dataset.nivel = n; } catch {}
+const nivel = () => document.documentElement.dataset.nivel || 'membro';
+
+// Canais oficiais da igreja (aparecem para todo mundo)
+const WA_IGREJA = '5521972123345';
+const CANAIS = [
+  { cls: 'ig', ic: IC.insta, t: 'Instagram', s: '@adventistasbotafogo', href: 'https://www.instagram.com/adventistasbotafogo/' },
+  { cls: 'yt', ic: IC.yt, t: 'YouTube', s: 'cultos e transmissões', href: 'https://www.youtube.com/@AdventistasBotafogo' },
+  { cls: 'wa', ic: IC.grupo, t: 'Informativos', s: 'grupo oficial no WhatsApp', href: 'https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj' },
+  { cls: 'wa', ic: IC.whats, t: 'Fale com a igreja', s: 'WhatsApp (21) 97212-3345', href: 'https://wa.me/' + WA_IGREJA + '?text=' + encodeURIComponent('Olá! Vim pelo app da igreja.') },
+  { cls: 'site largo', ic: IC.mundo, t: 'Site oficial', s: 'adventistasbotafogo.org.br', href: 'https://adventistasbotafogo.org.br/' }
+];
+
 // Tela de Início
 const hoje = new Date();
 const inicio = document.createElement('div');
 inicio.id = 'inicio';
 inicio.innerHTML = `
 <div class="topo">
-  <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>Adventistas Botafogo</b><span class="dep">Departamento de Programação e Comunicação</span><span>${esc(longa(hoje))}</span></div></div>
-  <p class="resp">Responsável: Gisely Chagas · Contato (22) 99834-2568</p>
-  <a class="prox" href="#semana" id="prox"><small>Próximo sábado</small><strong>Carregando…</strong></a>
+  <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>Adventistas Botafogo</b><span class="dep so-lider">Departamento de Programação e Comunicação</span><span class="dep so-membro">Igreja Adventista do Sétimo Dia</span><span>${esc(longa(hoje))}</span></div></div>
+  <p class="resp so-lider">Responsável: Gisely Chagas · Contato (22) 99834-2568</p>
+  <a class="prox so-lider" href="#semana" id="prox"><small>Próximo sábado</small><strong>Carregando…</strong></a>
 </div>
-<nav class="grade" aria-label="Atalhos">
+<section class="oficial" aria-labelledby="oft">
+  <h2 id="oft" class="so-lider">Canais oficiais</h2>
+  <a class="agof" href="#agenda-oficial"><span class="ic">${IC.agof}</span><span><b>Agenda oficial</b><small>eventos e avisos divulgados nos cultos</small></span><span class="seta" aria-hidden="true">›</span></a>
+  <div class="canais">
+    ${CANAIS.map(c => `<a class="${c.cls}" href="${esc(c.href)}" target="_blank" rel="noopener"><span class="ic">${c.ic}</span><span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span></a>`).join('')}
+  </div>
+  <a class="souLider so-membro" href="#perfil"><span class="ic">${IC.perfil}</span><span><b>É líder ou responsável de departamento?</b><small>Entre ou cadastre seu perfil para ver a área da liderança</small></span><span class="seta" aria-hidden="true">›</span></a>
+</section>
+<nav class="grade so-lider" aria-label="Atalhos da liderança">
+  <h2 class="glid">Liderança</h2>
   <a href="#semana"><span class="ic">${IC.prog}</span>Programação</a>
   <a href="#escalas"><span class="ic">${IC.escalas}</span>Escalas</a>
   <a href="#eventos"><span class="ic">${IC.eventos}</span>Eventos</a>
@@ -55,7 +88,7 @@ inicio.innerHTML = `
       <a href="#equipes" class="largo2"><span class="ic">${IC.contatos}</span><span>Equipes<small>fale com líderes e membros pelo WhatsApp</small></span></a>
     </div>
   </section>
-  <section class="ctrl" aria-labelledby="ctrlt">
+  <section class="ctrl so-admin" aria-labelledby="ctrlt">
     <h2 id="ctrlt">Controle da Gisely</h2>
     <div>
       <a href="#atencao"><span class="n" id="nat"></span><span class="ic">${IC.atencao}</span><span>Atenção<small>acompanhamento da Gisely</small></span></a>
@@ -64,12 +97,16 @@ inicio.innerHTML = `
     </div>
   </section>
 </nav>
-<p class="atual" id="atual"></p>`;
+<p class="atual so-lider" id="atual"></p>
+<a class="instalar" id="instalar" href="instalar.html" hidden>Como instalar o app no celular</a>`;
 inicio.querySelector('.topo').insertAdjacentHTML('afterend', '<div id="avcad" hidden></div>');
 $('header').before(inicio);
+// Quem já abriu pelo ícone instalado não precisa do "Como instalar"
+if (!(matchMedia('(display-mode: standalone)').matches || navigator.standalone)) $('#instalar').hidden = false;
 
-// Próximo sábado e data da cópia, lidos da mesma cópia de dados do painel
-fetch('dados.json', { cache: 'no-store' }).then(r => r.json()).then(c => {
+// Próximo sábado e contadores, a partir dos dados da liderança (chegam do Firebase só para quem tem acesso)
+addEventListener('painel:dados', () => {
+  const c = window.painel.dados();
   const d = new Date(hoje); while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
   const dia = ymd(d);
   const prog = (c.prog || []).find(p => p.data === dia);
@@ -79,24 +116,55 @@ fetch('dados.json', { cache: 'no-store' }).then(r => r.json()).then(c => {
   const p = $('#prox');
   p.querySelector('small').textContent = (dia === ymd(hoje) ? 'Hoje' : 'Próximo sábado') + ' · ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + (ceia ? '9h' : '9h30');
   p.querySelector('strong').textContent = titulo;
-  const em = document.createElement('em'); em.textContent = 'Ver programação e escala ›'; p.append(em);
+  if (!p.querySelector('em')) { const em = document.createElement('em'); em.textContent = 'Ver programação e escala ›'; p.append(em); }
   const nA = (c.alerta || []).filter(a => !a.resolvido).length, nR = (c.rec || []).filter(r => !r.feito).length;
   $('#nat').textContent = nA || ''; $('#nrec').textContent = nR || '';
   if (c.em) { const a = new Date(c.em); $('#atual').textContent = 'Dados atualizados em ' + longa(a).toLowerCase() + ', às ' + a.getHours() + 'h' + pad(a.getMinutes()) + '.'; }
-}).catch(() => { $('#prox strong').textContent = 'Abra o app com internet para carregar.'; });
+});
+
+// Agenda oficial: os slides do boletim "Anúncios" (atualizados sozinhos pelo robô do GitHub) e o PDF
+const agof = document.createElement('section');
+agof.id = 'agof';
+agof.className = 'band';
+agof.innerHTML = `<div class="wrap agw">
+  <div class="bar"><h2>Agenda oficial</h2></div>
+  <p class="xsub" id="agq">Eventos e avisos oficiais divulgados nos cultos de sábado.</p>
+  <div class="agbts"><a class="xbt pri" id="agpdf" href="agenda-oficial/agenda-oficial.pdf" target="_blank" rel="noopener">${IC.pdf}Abrir em PDF</a><button type="button" class="xbt" id="agcomp" hidden>${IC.compartilhar}Compartilhar</button></div>
+  <div id="agsl"><p class="empty">Carregando…</p></div>
+</div>`;
+$('header').before(agof);
+let agVersao = null;
+function agenda() {
+  fetch('agenda-oficial/agenda-oficial.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    const n = Math.max(0, Math.min(60, parseInt(j.paginas, 10) || 0)), v = encodeURIComponent(String(j.versao || ''));
+    if (!n) throw 0;
+    if (j.atualizada) { const a = new Date(j.atualizada); if (!isNaN(a)) $('#agq').textContent = 'Eventos e avisos oficiais divulgados nos cultos de sábado. Atualizada em ' + longa(a).toLowerCase() + '.'; }
+    $('#agpdf').href = 'agenda-oficial/agenda-oficial.pdf?v=' + v;
+    if (agVersao === v) return;
+    agVersao = v;
+    $('#agsl').innerHTML = Array.from({ length: n }, (_, i) => `<img src="agenda-oficial/${i + 1}.jpg?v=${v}" alt="Agenda oficial, página ${i + 1} de ${n}" width="1280" height="719" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">`).join('');
+  }).catch(() => { if (!agVersao) $('#agsl').innerHTML = '<p class="empty">Não foi possível carregar a agenda agora. Verifique a internet ou toque em “Abrir em PDF”.</p>'; });
+}
+if (navigator.share) {
+  $('#agcomp').hidden = false;
+  $('#agcomp').addEventListener('click', () => navigator.share({ title: 'Agenda oficial · Adventistas Botafogo', text: 'Agenda oficial da Igreja Adventista de Botafogo', url: new URL('#agenda-oficial', location.href).href }).catch(() => {}));
+}
 
 // Menu de baixo
 const tabs = $('#tabs');
 for (const a of tabs.querySelectorAll('a')) a.classList.add('orig');
 tabs.insertAdjacentHTML('beforeend', `
   <a class="it" href="#inicio" data-v="inicio">${IC.inicio}Início</a>
-  <a class="it" href="#calendario">${IC.agenda}Agenda</a>
-  <a class="it" href="#escalas">${IC.escalas}Escalas</a>
-  <a class="it" href="#eventos">${IC.eventos}Eventos</a>
-  <button class="it" type="button" id="btmais" aria-expanded="false" aria-controls="mais">${IC.mais}Mais</button>`);
+  <a class="it so-membro" href="#agenda-oficial" data-v="agof">${IC.agof}Agenda oficial</a>
+  <a class="it so-membro" href="#perfil">${IC.perfil}Líderes</a>
+  <a class="it so-lider" href="#calendario">${IC.agenda}Agenda</a>
+  <a class="it so-lider" href="#escalas">${IC.escalas}Escalas</a>
+  <a class="it so-lider" href="#eventos">${IC.eventos}Eventos</a>
+  <button class="it so-lider" type="button" id="btmais" aria-expanded="false" aria-controls="mais">${IC.mais}Mais</button>`);
 document.body.insertAdjacentHTML('beforeend', `
   <div id="veu" hidden></div>
   <div id="mais" hidden role="menu">
+    <a href="#agenda-oficial" role="menuitem">${IC.agof}Agenda oficial</a>
     <a href="#semana" role="menuitem">${IC.prog}Programação do sábado</a>
     <a href="#redes" role="menuitem">${IC.redes}Redes sociais</a>
     <a href="#mundo" role="menuitem">${IC.mundo}Igreja no mundo</a>
@@ -105,9 +173,9 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#novo-evento" role="menuitem">${IC.novoev}Cadastrar evento ou atividade</a>
     <a href="#enviar-escala" role="menuitem">${IC.envesc}Enviar escala para a Gisely</a>
     <a href="#equipes" role="menuitem">${IC.contatos}Equipes · fale com líderes e membros pelo WhatsApp</a>
-    <a href="#aprovacoes" role="menuitem" id="mapr" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
-    <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
-    <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>
+    <a href="#aprovacoes" role="menuitem" id="mapr" class="so-admin" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
+    <a href="#atencao" role="menuitem" class="so-admin">${IC.atencao}Atenção · controle da Gisely</a>
+    <a href="#recados" role="menuitem" class="so-admin">${IC.recados}Recados · controle da Gisely</a>
   </div>`);
 const mais = (abrir) => { $('#mais').hidden = !abrir; $('#veu').hidden = !abrir; $('#btmais').setAttribute('aria-expanded', abrir); };
 $('#btmais').addEventListener('click', () => mais($('#mais').hidden));
@@ -115,15 +183,28 @@ $('#veu').addEventListener('click', () => mais(false));
 $('#mais').addEventListener('click', e => { if (e.target.closest('a')) mais(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape') mais(false); });
 
-// Qual tela está aberta
+// Qual tela está aberta, e quem pode abrir cada uma
+const LIVRES = ['', '#', '#inicio', '#perfil', '#agenda-oficial'];
+const SO_ADMIN = ['#atencao', '#recados', '#aprovacoes'];
 const ehInicio = () => ['', '#', '#inicio'].includes(location.hash);
+function guarda() {
+  const n = nivel(), h = location.hash;
+  if ((n === 'membro' && !LIVRES.includes(h)) || (n !== 'admin' && SO_ADMIN.includes(h))) { location.replace('#inicio'); return true; }
+  return false;
+}
 function marca() {
-  const ini = ehInicio();
+  if (guarda()) return;
+  const ini = ehInicio(), ag = location.hash === '#agenda-oficial';
   document.body.classList.toggle('inicio', ini);
-  const ini_a = tabs.querySelector('[data-v=inicio]');
-  if (ini) ini_a.setAttribute('aria-current', 'page'); else ini_a.removeAttribute('aria-current');
+  document.body.classList.toggle('agof', ag);
+  if (ag) agenda();
+  for (const a of tabs.querySelectorAll('.it[data-v]')) {
+    const on = a.dataset.v === 'inicio' ? ini : ag;
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
 }
 addEventListener('hashchange', () => { marca(); scrollTo({ top: 0 }); });
+addEventListener('cadastro:nivel', marca);
 marca();
 
 // Departamentos e líderes: mostra a lista de cultos só para leitura (os departamentos já aparecem na lista de líderes)
@@ -142,8 +223,8 @@ listaDept();
 
 // Atenção e Recados: aviso de que é a área de controle da Gisely
 const notaCtrl = {
-  'v-atencao': 'Área de controle da Gisely: assuntos que ela está acompanhando. Se algo envolver o seu departamento, fale com ela.',
-  'v-recados': 'Área de controle da Gisely: os lembretes e pendências dela.'
+  'v-atencao': 'Controle da Gisely: assuntos que você está acompanhando. Só você vê esta área.',
+  'v-recados': 'Controle da Gisely: seus lembretes e pendências. Só você vê esta área.'
 };
 for (const [id, txt] of Object.entries(notaCtrl)) {
   const v = document.getElementById(id);
