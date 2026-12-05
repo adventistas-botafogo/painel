@@ -1,7 +1,7 @@
-// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
+// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Perfis cadastrados" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad5';
+import { firebaseConfig } from './firebase-config.js?v=cad6';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
@@ -28,7 +28,7 @@ const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
 // Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
 const localTxt = e => (Array.isArray(e.locais) ? e.locais : [e.local]).filter(Boolean).map(l => l === 'Outro' ? (e.localOutro || 'Outro local') : l).join(', ');
-const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', aprovacoes: 'Aprovações' };
+const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', perfis: 'Perfis cadastrados', aprovacoes: 'Aprovações' };
 const ST = { pendente: ['Em análise', 'pend'], aprovado: ['Aprovado', 'ok'], recusado: ['Não aprovado', 'no'] };
 const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="selo ${c}">${t}</span>`; };
 
@@ -36,7 +36,7 @@ const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="se
 const st = {
   semConfig: !firebaseConfig, erroInicio: false,
   user: undefined, perfil: undefined, admin: false,
-  minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {},
+  minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', pdep: '',
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
   dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', [])
 };
@@ -64,7 +64,7 @@ function desenha() {
   if (!v) return;
   const alvo = $('#x-' + v + ' .xw');
   const ae = document.activeElement, fid = ae && alvo.contains(ae) && ae.id, sel = fid && ae.selectionStart;
-  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, aprovacoes: telaAprov })[v]();
+  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, perfis: telaPerfis, aprovacoes: telaAprov })[v]();
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} } }
   if (v === 'novo-evento' && st.dE.data) carregaDia(st.dE.data);
 }
@@ -247,6 +247,43 @@ async function carregaDia(d) {
   const n = $('#edia'); if (n && st.dE.data === d) n.innerHTML = diaHtml(d);
 }
 
+// ---------- Perfis cadastrados (contatos dos líderes) ----------
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const primeiro = n => String(n || '').trim().split(/\s+/)[0];
+function telaPerfis() {
+  const t = topo('Perfis cadastrados', 'Líderes e responsáveis com cadastro aprovado. Toque em “WhatsApp” para falar direto com a pessoa.');
+  if (st.semConfig) return t + SEMCONFIG;
+  if (st.erroInicio) return t + aviso('Não foi possível conectar agora. Verifique a internet e abra esta tela de novo.');
+  if (st.user === undefined || (st.user && st.perfil === undefined)) return t + carregando();
+  const bloq = msg => t + `<div class="xcx">${msg}</div>`;
+  const pode = st.admin || (st.perfil && st.perfil.status === 'aprovado');
+  if (!st.user) return bloq('<p>Para proteger os contatos dos líderes, esta lista só aparece para quem tem <b>cadastro de perfil aprovado</b>.</p><a class="pri xbt" href="#perfil">Entrar ou fazer meu cadastro</a>');
+  if (!pode) return bloq(`<p>Esta lista aparece depois que o seu <b>cadastro de perfil</b> for aprovado.</p><a class="xbt" href="#perfil">${st.perfil ? 'Ver meu perfil' : 'Preencher meu cadastro'}</a>`);
+  const todos = (st.admin ? st.perfis : st.lista).filter(p => p.status === 'aprovado' && p.whats);
+  // Uma linha por departamento em que a pessoa atua
+  const linhas = todos.flatMap(p => cargosDe(p).map(c => ({ p, dept: c.dept || 'Sem departamento', funcao: c.funcao })));
+  const deps = [...new Set(linhas.map(l => l.dept))].sort((a, b) => a.localeCompare(b));
+  const q = semAcento(st.pq).trim();
+  const vis = linhas.filter(l => (!st.pdep || l.dept === st.pdep) && (!q || semAcento(l.p.nome + ' ' + l.dept + ' ' + l.funcao).includes(q)));
+  const grupos = new Map();
+  for (const l of vis.sort((a, b) => a.dept.localeCompare(b.dept) || String(a.p.nome).localeCompare(String(b.p.nome)))) {
+    if (!grupos.has(l.dept)) grupos.set(l.dept, []);
+    grupos.get(l.dept).push(l);
+  }
+  const eu = st.perfil && st.perfil.nome ? `, aqui é ${primeiro(st.perfil.nome)}` : '';
+  const filtros = `<div class="xfil">
+    <label class="f">Buscar nome, departamento ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Ministério da Criança"></label>
+    <label class="f">Departamento<select id="pqdep"><option value="">Todos (${todos.length} ${todos.length === 1 ? 'pessoa' : 'pessoas'})</option>${deps.map(d => `<option${d === st.pdep ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+  </div>`;
+  if (!todos.length) return t + filtros + '<p class="empty">Nenhum perfil aprovado ainda.</p>';
+  return t + filtros + (grupos.size ? [...grupos].map(([dp, ls]) => `<h3 class="xh3">${esc(dp)} <span class="cnt">${ls.length}</span></h3>
+    <ul class="xcont">${ls.map(({ p, funcao }) => `<li>
+      <span class="av">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(primeiro(p.nome).slice(0, 1))}</span>
+      <span class="xcn"><b>${esc(p.nome)}</b><span>${esc(funcao)}</span><span>${esc(fone(p.whats))}</span></span>
+      <a class="xwa" target="_blank" rel="noopener" href="${esc(wa(p.whats, `Olá, ${primeiro(p.nome)}${eu}! Peguei seu contato no app da Igreja Adventista de Botafogo.`))}" aria-label="Abrir WhatsApp de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>WhatsApp</a>
+    </li>`).join('')}</ul>`).join('') : '<p class="empty">Ninguém encontrado com esse filtro.</p>');
+}
+
 // ---------- Aprovações (Gisely) ----------
 function telaAprov() {
   const t = topo('Aprovações', 'Área de controle da Gisely: cadastros de perfil e eventos esperando análise.');
@@ -359,7 +396,7 @@ async function iniciar() {
   }, () => {});
   A.onAuthStateChanged(auth, u => {
     ouvintes.forEach(f => f()); ouvintes = [];
-    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {} });
+    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {} });
     if (u) ouvir(u);
     desenha();
   });
@@ -370,6 +407,10 @@ function ouvir(u) {
   const on = (ref, ok) => ouvintes.push(F.onSnapshot(ref, ok, () => {}));
   on(F.doc(db, 'perfis', u.uid), s => {
     st.perfil = s.exists() ? { ...s.data(), id: s.id } : null;
+    if (st.perfil && st.perfil.status === 'aprovado' && !st.listaOn && auth.currentUser === u) {
+      st.listaOn = true;
+      on(F.query(F.collection(db, 'perfis'), F.where('status', '==', 'aprovado')), s2 => { st.lista = s2.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
+    }
     if (st.perfil) mudou('perfil:' + u.uid, st.perfil.status, st.perfil.decididoEm,
       st.perfil.status === 'aprovado' ? 'Cadastro aprovado!' : 'Cadastro não aprovado',
       st.perfil.status === 'aprovado' ? 'Você já pode cadastrar eventos e atividades no app.' : 'Abra “Meu perfil” para ver o motivo e corrigir.');
@@ -424,6 +465,7 @@ function reduzFoto(arq) {
 const cargosRascunho = () => (st.dP.cargos ??= (cargosDe(st.perfil).length ? cargosDe(st.perfil) : [{ dept: '', funcao: '' }]).map(c => ({ ...c })));
 const mexeCargo = (i, k, v) => { const c = cargosRascunho(); if (c[i]) c[i][k] = v; };
 document.addEventListener('input', e => {
+  if (e.target.id === 'pqbus') { st.pq = e.target.value; return desenha(); }
   const f = e.target.closest('#fperfil,#fevento'); if (!f || !e.target.name || e.target.type === 'file') return;
   const alvo = f.id === 'fperfil' ? st.dP : st.dE;
   if (e.target.dataset.ci !== undefined) { mexeCargo(+e.target.dataset.ci, e.target.name === 'cdept' ? 'dept' : 'funcao', e.target.value); return; }
@@ -432,6 +474,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.id === 'pqdep') { st.pdep = t.value; return desenha(); }
   if (t.id === 'pfoto' && t.files && t.files[0]) {
     try { st.dP.foto = await reduzFoto(t.files[0]); desenha(); } catch { mostraErro('perr', 'Não foi possível abrir essa imagem. Tente outra foto.'); }
     return;

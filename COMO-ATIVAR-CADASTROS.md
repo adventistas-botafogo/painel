@@ -66,3 +66,9 @@ Para outra pessoa também aprovar (por exemplo, o pastor), repita o passo 5.3 co
 Os eventos aprovados ficam no Firebase e aparecem no app. Eles **não** entram automaticamente no painel
 de planejamento do claude.ai. Se quiser que entrem lá também, é só pedir ao Claude para trazê-los na
 próxima atualização do app.
+
+## Aba "Perfis cadastrados"
+
+Mostra os líderes com cadastro aprovado, separados por departamento, com botão para abrir o WhatsApp de cada um.
+Para que os líderes aprovados (e não só a Gisely) consigam ver essa lista, cole de novo o conteúdo de `firestore.rules`
+em Firebase › Firestore Database › **Regras** e clique em **Publicar**.

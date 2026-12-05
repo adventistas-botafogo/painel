@@ -16,6 +16,7 @@ const IC = {
   recados: svg('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>'),
   perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
   novoev: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v6M9 16h6"/>'),
+  contatos: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>'),
   aprov: svg('<path d="M9 12l2 2 4-4"/><path d="M12 3l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9L3.2 14.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
 };
@@ -49,6 +50,7 @@ inicio.innerHTML = `
     <div>
       <a href="#perfil"><span class="n" id="nperfil"></span><span class="ic">${IC.perfil}</span><span>Meu perfil<small>cadastro de líderes</small></span></a>
       <a href="#novo-evento"><span class="ic">${IC.novoev}</span><span>Cadastrar evento<small>ou atividade na igreja</small></span></a>
+      <a href="#perfis" class="largo2"><span class="ic">${IC.contatos}</span><span>Perfis cadastrados<small>fale com os líderes pelo WhatsApp</small></span></a>
     </div>
   </section>
   <section class="ctrl" aria-labelledby="ctrlt">
@@ -99,6 +101,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e líderes</a>
     <a href="#perfil" role="menuitem">${IC.perfil}Meu perfil</a>
     <a href="#novo-evento" role="menuitem">${IC.novoev}Cadastrar evento ou atividade</a>
+    <a href="#perfis" role="menuitem">${IC.contatos}Perfis cadastrados · WhatsApp dos líderes</a>
     <a href="#aprovacoes" role="menuitem" id="mapr" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
     <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
     <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>

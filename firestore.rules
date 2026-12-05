@@ -3,6 +3,7 @@ rules_version = '2';
 // Cole este conteúdo em Firebase › Firestore Database › Regras e clique em Publicar.
 //
 // - perfis/{uid}: cada pessoa lê e grava só o próprio cadastro, sempre como "pendente".
+//   Quem tem cadastro aprovado vê os perfis aprovados (aba "Perfis cadastrados").
 //   Só quem está em admins/ (a Gisely) vê todos e aprova.
 // - solicitacoes/{id}: pedidos de evento. Só quem tem perfil aprovado cria.
 // - eventos_app/{id}: eventos aprovados. Todo mundo lê (aparecem na agenda do app); só admin grava.
@@ -52,7 +53,8 @@ service cloud.firestore {
     }
 
     match /perfis/{uid} {
-      allow read: if eu(uid) || admin();
+      // Quem tem cadastro aprovado vê os outros perfis aprovados (aba "Perfis cadastrados")
+      allow read: if eu(uid) || admin() || (aprovado() && resource.data.status == 'aprovado');
       allow create, update: if (eu(uid) && perfilValido(request.resource.data)) || admin();
       allow delete: if admin();
     }
