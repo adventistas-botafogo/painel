@@ -72,3 +72,4 @@ próxima atualização do app.
 Mostra os líderes com cadastro aprovado, separados por departamento, com botão para abrir o WhatsApp de cada um.
 Para que os líderes aprovados (e não só a Gisely) consigam ver essa lista, cole de novo o conteúdo de `firestore.rules`
 em Firebase › Firestore Database › **Regras** e clique em **Publicar**.
+
