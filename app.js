@@ -40,7 +40,7 @@ inicio.innerHTML = `
   <a href="#calendario"><span class="ic">${IC.agenda}</span>Agenda</a>
   <a href="#redes"><span class="ic">${IC.redes}</span>Redes sociais</a>
   <a href="#mundo"><span class="ic">${IC.mundo}</span>Igreja no mundo</a>
-  <a href="#ajustes" class="largo"><span class="ic">${IC.dept}</span>Departamentos e cultos</a>
+  <a href="#ajustes" class="largo"><span class="ic">${IC.dept}</span>Departamentos e líderes</a>
   <section class="ctrl" aria-labelledby="ctrlt">
     <h2 id="ctrlt">Controle da Gisely</h2>
     <div>
@@ -84,7 +84,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#semana" role="menuitem">${IC.prog}Programação do sábado</a>
     <a href="#redes" role="menuitem">${IC.redes}Redes sociais</a>
     <a href="#mundo" role="menuitem">${IC.mundo}Igreja no mundo</a>
-    <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e cultos</a>
+    <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e líderes</a>
     <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
     <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>
   </div>`);
