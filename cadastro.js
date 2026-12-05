@@ -263,7 +263,7 @@ function telaEscala() {
   const t = topo('Enviar escala', 'Mande para a Gisely (Programação) a escala que você montou para o seu departamento. Depois de aprovada, ela entra na aba <b>Escalas</b> do app.');
   const p = st.perfil, eu = p && p.nome ? `Aqui é ${primeiro(p.nome)}${cargosDe(p)[0] ? ', do ' + cargosDe(p)[0].dept : ''}. ` : '';
   const zap = `<section class="xopc"><h3 class="xh3">Opção 1 · Pelo WhatsApp</h3>
-    <p>Se preferir, mande a escala (texto, foto ou PDF) direto no WhatsApp da Gisely. Não precisa de cadastro.</p>
+    <p>Se preferir, mande a escala (texto, foto ou PDF) direto no WhatsApp da Gisely. É só tocar no botão verde abaixo. Não precisa de cadastro.</p>
     <a class="xwa" target="_blank" rel="noopener" href="${esc(wa(WA_GISELY, `Olá, Gisely! ${eu}Segue a escala do meu departamento:`))}">${ICWA}<span>Enviar pelo WhatsApp da Gisely<small>(22) 99834-2568</small></span></a></section>`;
   const cab = t + zap + '<section class="xopc"><h3 class="xh3">Opção 2 · Pelo aplicativo</h3><p>Digite a escala no campo abaixo ou carregue o PDF. Ela chega na área de Aprovações da Gisely, e você acompanha a resposta aqui e em “Meu perfil”.</p>';
   const fim = '</section>';
