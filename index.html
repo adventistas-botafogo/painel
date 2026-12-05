@@ -150,6 +150,8 @@ dialog.wide{width:min(880px,96vw)}
 @keyframes fl{0%,40%{background:color-mix(in srgb,var(--gold) 25%,transparent)}}
 @media(max-width:900px){.calg{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.cd{min-height:52px;padding:3px}.cd i{display:inline-block;width:8px;height:8px;border-radius:50%;padding:0;font-size:0;margin-right:2px}.cd i.more{width:auto;height:auto;font-size:11px}.cd .dots{line-height:1}}
+.agf{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:end;margin-bottom:4px}.agf .filt{margin-bottom:8px}.agc{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.agc label.f{flex:1 1 10em}
+@media(max-width:600px){.agc{width:100%}}
 .post{display:grid;grid-template-columns:7em minmax(0,1fr) 11em auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
 .post .m{font-size:14px;color:var(--mut)}
 .filt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -272,7 +274,7 @@ const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastorado','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',evPass:false};
+const S={aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',evPass:false};
 let db=null;
 const cfg=k=>(Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k]);
 const co=c=>{const i=cfg('cultos').indexOf(c);return i<0?99:i};
@@ -379,8 +381,13 @@ function redes(){
 function mundo(){
  const t=hoje(),r=S.res[0];
  const up=S.ext.filter(x=>(x.dataFim||x.data)>=t).sort((a,b)=>a.data.localeCompare(b.data));
- const xs=up.filter(x=>!S.niv||x.nivel===S.niv);
- const past=S.ext.filter(x=>(x.dataFim||x.data)<t).sort((a,b)=>b.data.localeCompare(a.data));
+ const M=S.aMode,[ia,ib]=M==='dia'?[S.aDia,S.aDia]:M==='mes'?[S.aMes+'-01',S.aMes+'-31']:M==='per'?[S.aDe||'0000',S.aAte||'9999']:[t,'9999'];
+ const rg=M==='prox'?up:S.ext.filter(x=>x.data<=ib&&(x.dataFim||x.data)>=ia).sort((a,b)=>a.data.localeCompare(b.data));
+ const xs=rg.filter(x=>!S.niv||x.nivel===S.niv);
+ const past=M!=='prox'?[]:S.ext.filter(x=>(x.dataFim||x.data)<t).sort((a,b)=>b.data.localeCompare(a.data));
+ const MOD=[['prox','Próximos'],['dia','Um dia'],['mes','Um mês'],['per','Período']];
+ const ctl=M==='dia'?`<label class=f>Dia<input type=date id=ag_dia value="${esc(S.aDia)}"></label>`:M==='mes'?`<label class=f>Mês<input type=month id=ag_mes value="${esc(S.aMes)}"></label>`:M==='per'?`<label class=f>De<input type=date id=ag_de value="${esc(S.aDe)}"></label><label class=f>Até<input type=date id=ag_ate value="${esc(S.aAte)}"></label>`:'';
+ const qual=M==='dia'?dw(S.aDia)+', '+dm(S.aDia):M==='mes'?MES[pd(S.aMes+'-01').getMonth()]+' de '+S.aMes.slice(0,4):M==='per'?(S.aDe&&S.aAte?per(S.aDe,S.aAte):S.aDe?'a partir de '+dm(S.aDe):S.aAte?'até '+dm(S.aAte):'todas as datas'):'';
  const row=x=>`<div class=ev id="ext-${esc(x.id)}"><div class=dt><b>${pd(x.data).getDate()}</b><span>${MES[pd(x.data).getMonth()].slice(0,3)} ${pd(x.data).getFullYear()}</span></div><div><div><span class="lvl ${esc(x.nivel)}">${esc(x.nivel)}</span> <span style="color:var(--mut)">${esc(x.area||'')}</span></div><h3 style="margin-top:4px">${esc(x.titulo)}</h3><div style="color:var(--mut)">${per(x.data,x.dataFim)}</div>${x.impacto?`<p style="margin:6px 0 0"><b>Para Botafogo:</b> ${esc(x.impacto)}</p>`:''}${https(x.fonte)?`<p style="margin:4px 0 0"><a href="${esc(x.fonte)}" target=_blank rel=noopener>Fonte</a></p>`:''}</div>${btns('ext',x.id)}</div>`;
  const N=S.mtab!=='agenda';
  $('#v-mundo').innerHTML=`<div class=bar><h2>Igreja no mundo</h2><button type=button class="pri w" data-new=ext>Novo evento externo</button></div>
@@ -388,8 +395,10 @@ function mundo(){
  ${N?`<div class="side res">${r?`<h3>Resumo de ${dw(r.data)}, ${dm(r.data)}</h3>${r.destaque?`<p><b>${esc(r.destaque)}</b></p>`:''}${(Array.isArray(r.itens)?r.itens:[]).map(i=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><span class="lvl ${esc(i.nivel)}">${esc(i.nivel)}</span> <b>${esc(i.titulo)}</b>${i.quando?' · '+esc(i.quando):''}${i.impacto?`<p>${esc(i.impacto)}</p>`:''}${https(i.fonte)?`<a href="${esc(i.fonte)}" target=_blank rel=noopener>Fonte</a>`:''}</div>`).join('')}`:'<h3>Resumo da semana</h3><p>O resumo automático é feito aos domingos, quartas e sextas e aparece aqui.</p>'}</div>
  ${S.res.length>1?`<details><summary>Resumos anteriores (${S.res.length-1})</summary>${S.res.slice(1).map(x=>`<p><b>${dm(x.data)}:</b> ${esc(x.destaque||'')}</p>`).join('')}</details>`:''}
  <div class=fontes>${NIV.map(n=>`<div><span class="lvl ${n}">${n}</span><div style="margin:6px 0 4px;font-weight:600">${NIVD[n]}</div>${FONTES[n].map(([l,u])=>`<a href="${u}" target=_blank rel=noopener>${l}</a>`).join('')}</div>`).join('')}</div>`:`
- <div class=filt>${['',...NIV].map(n=>`<button type=button class=chip data-niv="${n}" aria-pressed="${S.niv===n}">${n||'Todos'} (${n?up.filter(x=>x.nivel===n).length:up.length})</button>`).join('')}</div>
- ${xs.map(row).join('')||'<p class=empty>Nenhum evento futuro neste nível.</p>'}
+ <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-amod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div>${ctl?`<div class=agc>${ctl}</div>`:''}</div>
+ <div class=filt role=group aria-label="Nível">${['',...NIV].map(n=>`<button type=button class=chip data-niv="${n}" aria-pressed="${S.niv===n}">${n||'Todos'} (${n?rg.filter(x=>x.nivel===n).length:rg.length})</button>`).join('')}</div>
+ ${qual?`<p class=m style="margin:0 0 6px;color:var(--mut)">${xs.length} evento${xs.length===1?'':'s'} em ${esc(qual)}</p>`:''}
+ ${xs.map(row).join('')||`<p class=empty>${M==='prox'?'Nenhum evento futuro neste nível.':'Nenhum evento nesse período'+(S.niv?' neste nível':'')+'.'}</p>`}
  ${past.length?`<details><summary>Já aconteceram (${past.length})</summary>${past.map(row).join('')}</details>`:''}`}`;
 }
 const NIVO=['Local',...NIV];
@@ -516,12 +525,13 @@ function txtEv(e){return `*${e.titulo}*\n${dw(e.data)}, ${dm(e.data)}${fim(e)!==
 function copy(t){const fb=()=>{$('#frm').innerHTML=`<h3>Copie o texto</h3><textarea rows=10 id=ctx></textarea><div class=ft><button type=button id=fx class=pri>Fechar</button></div>`;$('#ctx').value=t;$('#fx').onclick=()=>$('#dlg').close();$('#frm').onsubmit=e=>e.preventDefault();$('#dlg').showModal();$('#ctx').select()};
  try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado. É só colar no WhatsApp.'),fb)}catch(e){fb()}}
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-pged],[data-partes]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-amod],[data-pged],[data-partes]');if(!b)return;const ds=b.dataset;
  if(ds.partes){const id=ds.partes;if(pOpen.has(id))pOpen.delete(id);else pOpen.add(id);redes();const n=document.querySelector('[data-partes="'+CSS.escape(id)+'"]');if(n)n.focus();return}
  if(ds.pged)return progForm(ds.pged);
  if(ds.cal){S.calDia=ds.cal;return calendario()}
  if(ds.calm!==undefined){const n=+ds.calm;if(!n){S.calMes=hoje().slice(0,7);S.calDia=hoje()}else{const d=pd(S.calMes+'-01');d.setMonth(d.getMonth()+n);S.calMes=ymd(d).slice(0,7);S.calDia=S.calMes+'-01'}return calendario()}
  if(ds.mtab){S.mtab=ds.mtab;return mundo()}
+ if(ds.amod){S.aMode=ds.amod;return mundo()}
  if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.evPass=o.data<hoje();S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
  if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
  if(ds.goprog){S.stab='prog';head();$('#sab').scrollIntoView({block:'start'});return}
@@ -540,7 +550,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.del){const[k,id]=ds.del.split(':'),o=one(k,id);if(!o||!db)return;const{id:_,...body}=o;
   try{await db.collection(C[k]).doc(id).delete();toast('Apagado.',()=>db.collection(C[k]).doc(id).set(body).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
  if(ds.chip){const[id,f]=ds.chip.split(':'),o=one('ev',id);if(!o)return;const{id:_,...body}=o;await save('ev',id,{...body,div:{...(o.div||{}),[f]:!(o.div||{})[f]}})}});
-document.addEventListener('change',e=>{if(e.target.id==='fcal'){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){S.calDia=v;S.calMes=v.slice(0,7);calendario()}return}const ps=e.target.dataset&&e.target.dataset.pstat;if(ps){const o=one('post',ps);if(o){const{id:_,...body}=o;save('post',ps,{...body,status:e.target.value})}return}
+document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||AG==='aDe'||AG==='aAte'){S[AG]=v;mundo();const n=$('#'+id);if(n)n.focus()}return}
+ if(e.target.id==='fcal'){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){S.calDia=v;S.calMes=v.slice(0,7);calendario()}return}const ps=e.target.dataset&&e.target.dataset.pstat;if(ps){const o=one('post',ps);if(o){const{id:_,...body}=o;save('post',ps,{...body,status:e.target.value})}return}
  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const o=one('rec',id);if(!o)return;const{id:_,...body}=o;save('rec',id,{...body,feito:e.target.checked})});
 
 const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)};
