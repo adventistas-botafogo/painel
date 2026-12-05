@@ -100,7 +100,7 @@ function desenhar() {
   const dias = Array.from({ length: 7 }, (_, i) => addD(vs.ini, i));
   const p = progDe(vs.sel), adm = ehAdmin();
   const podeShare = !!(navigator.canShare && window.File);
-  blk.innerHTML = `<div class="bar"><h2 id="pgvt">Programação dos cultos</h2></div>
+  blk.innerHTML = `<h2 id="pgvt" class="vh">Programação dos cultos</h2>
   <p class="pgvsub">Toque no dia para ver a programação.${adm ? ' <b>Você pode editar.</b>' : ''}</p>
   <div class="pgsem"><button type="button" class="pgnav" data-pgsem="-7" aria-label="Semana anterior">‹</button>
   <div class="pgdias" role="group" aria-label="Dias da semana">${dias.map(d => { const g = pd(d), tem = !!progDe(d); return `<button type="button" class="pgd${CULTO.includes(g.getDay()) ? ' cu' : ''}${d === hoje() ? ' hj' : ''}" data-pgdia="${d}" aria-pressed="${d === vs.sel}" aria-label="${esc(dLonga(d))}${tem ? ', tem programação' : ''}"><small>${CURTO[g.getDay()]}</small><b>${g.getDate()}</b><i${tem ? '' : ' hidden'}></i></button>`; }).join('')}</div>
@@ -128,6 +128,30 @@ function encaixa() {
 }
 if (vsem) { new MutationObserver(encaixa).observe(vsem, { childList: true }); encaixa(); }
 
+// ---------- Abas da Programação: Hoje | Programação dos cultos | Próximos 7 dias ----------
+const ABAS = [['hoje', 'Hoje'], ['cultos', 'Programação dos cultos'], ['dias', 'Próximos 7 dias']];
+const barra = document.createElement('div');
+barra.id = 'pgabas';
+barra.setAttribute('role', 'tablist');
+barra.setAttribute('aria-label', 'Programação');
+barra.innerHTML = ABAS.map(([k, t]) => `<button type="button" role="tab" data-pgaba="${k}">${t}</button>`).join('');
+document.querySelector('header')?.before(barra);
+function aba(k) {
+  for (const [a] of ABAS) document.body.classList.toggle('pga-' + a, a === k);
+  barra.querySelectorAll('[data-pgaba]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pgaba === k)));
+}
+// "Hoje" vira "Sábado" nos outros dias da semana, porque ali aparece o próximo sábado
+const rotHoje = () => { const b = barra.querySelector('[data-pgaba=hoje]'); if (b) b.textContent = new Date().getDay() === 6 ? 'Hoje' : 'Sábado'; };
+barra.addEventListener('click', e => { const b = e.target.closest('[data-pgaba]'); if (b) { aba(b.dataset.pgaba); scrollTo({ top: 0 }); } });
+barra.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const bs = [...barra.querySelectorAll('[data-pgaba]')], i = bs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); aba(n.dataset.pgaba);
+});
+addEventListener('hashchange', () => { if (location.hash === '#semana') { aba('hoje'); rotHoje(); } });
+aba('hoje'); rotHoje();
+
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pgdia],[data-pgsem],[data-pgpdf],[data-pgedit]');
   if (!b || !blk.isConnected) return;
@@ -137,7 +161,7 @@ document.addEventListener('click', e => {
     const d = b.dataset.pgdia;
     if (d < vs.ini || d > addD(vs.ini, 6)) vs.ini = d;
     vs.sel = d; desenhar();
-    if (!blk.contains(b)) blk.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!blk.contains(b)) { aba('cultos'); scrollTo({ top: 0 }); }
     else blk.querySelector(`[data-pgdia="${d}"]`)?.focus();
     return;
   }
