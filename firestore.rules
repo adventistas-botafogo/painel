@@ -1,12 +1,14 @@
 rules_version = '2';
 // Regras do banco de cadastros do Painel Adventistas Botafogo.
-// Cole este conteúdo em Firebase › Firestore Database › Regras e clique em Publicar.
+// Publicado sozinho no Firebase pelo GitHub (.github/workflows/regras-firebase.yml) quando este arquivo muda.
+// Sem a automação configurada: cole este conteúdo em Firebase › Firestore Database › Regras e clique em Publicar.
 //
 // - perfis/{uid}: cada pessoa lê e grava só o próprio cadastro, sempre como "pendente".
 //   Quem tem cadastro aprovado vê os perfis aprovados (aba "Perfis cadastrados").
 //   Só quem está em admins/ (a Gisely) vê todos e aprova.
 // - solicitacoes/{id}: pedidos de evento. Só quem tem perfil aprovado cria.
 // - eventos_app/{id}: eventos aprovados. Todo mundo lê (aparecem na agenda do app); só admin grava.
+// - programacoes_app/{data}: programação dos cultos. Todo mundo lê; só admin grava.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -69,6 +71,15 @@ service cloud.firestore {
     match /eventos_app/{id} {
       allow read: if true;
       allow write: if admin();
+    }
+
+    // Programação dos cultos (aba Programação do app): todo mundo vê; só quem está em admins/ (a Gisely) cria, edita ou apaga.
+    match /programacoes_app/{dia} {
+      allow read: if true;
+      allow create, update: if admin() && dataOk(dia) && request.resource.data.data == dia
+        && request.resource.data.itens is list && request.resource.data.itens.size() <= 80
+        && request.resource.data.equipe is list && request.resource.data.equipe.size() <= 20;
+      allow delete: if admin();
     }
 
     match /{outro=**} {

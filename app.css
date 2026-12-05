@@ -198,3 +198,73 @@ body.extra header,body.extra main{display:none!important}
 .xcg strong{font-weight:700}.xcg li.on{color:var(--wine)}
 :root[data-theme=dark] .xcg li.on{color:#e9a3bc}
 .xcont>li{align-items:flex-start}.xcont .xwa{align-self:center}
+
+/* Programação dos cultos: dias da semana, folha no modelo do PDF e edição (só a Gisely) */
+#pgv{margin:0 0 28px}
+#pgv .bar{margin-bottom:2px}
+.pgvsub{margin:0 0 12px;color:var(--mut);font-size:15px}
+.pgsem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.pgnav{min-width:36px;padding:0 6px;font-size:22px;line-height:1;border-radius:12px}
+.pgdias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pgd{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;min-height:58px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);cursor:pointer;position:relative;font:inherit}
+.pgd small{font-size:12px;color:var(--mut);font-weight:600}
+.pgd b{font-size:19px;line-height:1.1}
+.pgd i{width:6px;height:6px;border-radius:3px;background:var(--wine);margin-top:2px}
+.pgd i[hidden]{display:block;visibility:hidden}
+.pgd.cu small{color:var(--wine)}
+:root[data-theme=dark] .pgd.cu small{color:#e9a3bc}
+.pgd.hj{border-color:var(--gold)}
+.pgd[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.pgd[aria-pressed=true] small{color:#fff;opacity:.9}
+.pgd[aria-pressed=true] i{background:#fff}
+.pgcab{margin:16px 0 8px}
+.pgcab h3{font:400 24px/1.15 "DM Serif Display",Georgia,serif;margin:0}
+.pgcab p{margin:2px 0 0;color:var(--mut)}
+.pgact{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.pgver{display:inline-block;margin:0 0 6px;padding:4px 12px;min-height:0;border-radius:16px;font-size:14px;font-weight:600;background:var(--wine);border-color:var(--wine);color:#fff}
+#v-semana .day[data-pgdia]{cursor:pointer}
+
+/* Folha: mesmo visual do PDF (papel branco, nomes em vermelho, destaques) */
+.folha{background:#fff;color:#000;border-radius:6px;padding:16px 12px 18px;font:13px/1.3 Arial,Helvetica,"Liberation Sans",sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.12);border:1px solid var(--ln)}
+.folha .ftit{margin:0 0 10px;text-align:center;font-weight:700;font-size:15px}
+.folha .feq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 14px;margin:0 0 10px;padding:0 4px}
+.folha .feq em,.folha .fl em{color:#f00;font-weight:700;font-style:italic}
+.folha .fl em{font-size:1.15em}
+.ftab{width:100%;border-collapse:collapse;border:2px solid #000}
+.ftab th{background:#c4d79b;font-weight:700;border:1px solid #000;padding:3px 4px}
+.ftab td{border:1px solid #000;border-width:1px 1px 2px;padding:4px 5px;text-align:center;vertical-align:middle}
+.ftab td:first-child,.ftab th:first-child{width:3.6em}
+.ftab td:last-child,.ftab th:last-child{width:5.6em}
+.ftab .fl{margin:1px 0}
+.ftab .fs{color:#c00000;font-weight:700}
+.ftab .fx{font-size:.88em}
+.hl-verde{background:#0f0}.hl-amarelo{background:#ff0}.hl-pe{background:#84a6b8}
+@media(max-width:420px){.folha{padding:12px 6px 14px;font-size:12px}.folha .feq{grid-template-columns:minmax(0,1fr)}.ftab td:first-child,.ftab th:first-child{width:3.1em}.ftab td:last-child,.ftab th:last-child{width:4.6em}.ftab td{padding:3px}}
+
+/* Edição */
+#pgdlg{width:min(760px,100vw);max-width:100vw;max-height:100dvh;margin:auto}
+#pgdlg form{gap:14px}
+.pgedh{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.pgedh h3{font-size:22px}
+.pgx{min-width:34px;padding:4px 9px}
+#pgdlg .pgs input,#pgdlg .pgs select{min-width:0;width:100%;font:inherit;font-size:15px;padding:7px 8px}
+.pgi{display:grid;gap:6px;padding:10px;border:1px solid var(--ln);border-radius:10px;background:var(--sf)}
+.pgit{display:grid;grid-template-columns:6em 6em minmax(0,1fr);gap:8px;align-items:end}
+.pgit label{display:grid;gap:2px;font-size:13px;font-weight:600;color:var(--mut)}
+.pgit .pb{display:flex;gap:4px;justify-content:end}
+.pgit .pb button{min-width:34px;padding:4px 9px}
+.pgl{display:grid;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--ln)}
+.pgl-m{grid-template-columns:8.5em minmax(0,1.4fr) minmax(0,1fr) auto}
+.pgl-m [data-k=r]{grid-column:2/4}
+.pgl-m .pgck{grid-column:1}
+.pgl-m select[data-k=d]{grid-column:2/4}
+.pgl-m .pgx{grid-row:1;grid-column:4}
+.pgl-s,.pgl-x{grid-template-columns:8.5em minmax(0,1fr) auto}
+.pgck{display:flex;align-items:center;gap:6px;font-size:15px}
+#pgdlg .pgck input{width:20px;height:20px;accent-color:var(--wine)}
+.pgadd{display:flex;flex-wrap:wrap;gap:6px}
+.pgadd button{font-size:14px;padding:5px 10px}
+#pgdlg .pgcopy select{width:auto;max-width:100%}
+@media(max-width:600px){#pgdlg{width:100vw;height:100dvh;border-radius:0}#pgdlg form{padding:16px}.pgl-m{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.pgl-m select[data-k=t]{grid-column:1/3}.pgl-m [data-k=a],.pgl-m [data-k=c],.pgl-m [data-k=r]{grid-column:1/3}.pgl-m .pgck{grid-column:1}.pgl-m select[data-k=d]{grid-column:2/3}.pgl-m .pgx{grid-row:1;grid-column:3}.pgl-s,.pgl-x{grid-template-columns:7.5em minmax(0,1fr) auto}.pgit{grid-template-columns:5.2em 5.2em minmax(0,1fr)}}
+.ftab td:last-child{white-space:nowrap}
+@media(max-width:420px){.ftab td:last-child,.ftab th:last-child{width:1%;font-size:11px}}
