@@ -631,15 +631,16 @@ document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_
 const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)};
 // Ponte para a camada de cadastro (cadastro.js): eventos aprovados no app entram em Eventos, Calendário e Programação
 let PB=[],PX=[];const mergeProg=()=>{const ds=new Set(PX.map(p=>p.data));S.prog=[...PX,...PB.filter(p=>!ds.has(p.data))]};
+let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))]};
 let EVB=[],EVX=[];const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));S.ev=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))]};
-window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()}};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
  if(!db){document.body.classList.add('ro');
   try{const r=await fetch('dados.json',{cache:'no-store'});if(!r.ok)throw 0;const c=await r.json();
    for(const k of ['esc','ev','rec','post','ext','alerta','prog','res'])S[k]=Array.isArray(c[k])?c[k]:[];
-   EVB=S.ev;mergeEv();PB=S.prog;mergeProg();
+   EVB=S.ev;mergeEv();ESB=S.esc;mergeEsc();PB=S.prog;mergeProg();
    S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));render();
    const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}
   catch(e){note('Não foi possível carregar as informações. Abra o app com internet.')}return}
@@ -655,8 +656,8 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=cad8"></script>
-<script type="module" src="cadastro.js?v=cad8"></script>
+<script src="app.js?v=cad9"></script>
+<script type="module" src="cadastro.js?v=cad9"></script>
 <script src="programacao.js?v=pg4"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
