@@ -49,10 +49,10 @@ inicio.innerHTML = `
   <section class="part" aria-labelledby="partt">
     <h2 id="partt">Participe</h2>
     <div>
-      <a href="#perfil"><span class="n" id="nperfil"></span><span class="ic">${IC.perfil}</span><span>Meu perfil<small>cadastro de líderes</small></span></a>
+      <a href="#perfil"><span class="n" id="nperfil"></span><span class="ic">${IC.perfil}</span><span>Meu perfil<small>cadastro de líderes e equipes</small></span></a>
       <a href="#novo-evento"><span class="ic">${IC.novoev}</span><span>Cadastrar evento<small>ou atividade na igreja</small></span></a>
       <a href="#enviar-escala" class="largo2"><span class="ic">${IC.envesc}</span><span>Enviar escala<small>mande a escala do seu departamento para a Gisely</small></span></a>
-      <a href="#perfis" class="largo2"><span class="ic">${IC.contatos}</span><span>Perfis cadastrados<small>fale com os líderes pelo WhatsApp</small></span></a>
+      <a href="#equipes" class="largo2"><span class="ic">${IC.contatos}</span><span>Equipes<small>fale com líderes e membros pelo WhatsApp</small></span></a>
     </div>
   </section>
   <section class="ctrl" aria-labelledby="ctrlt">
@@ -104,7 +104,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#perfil" role="menuitem">${IC.perfil}Meu perfil</a>
     <a href="#novo-evento" role="menuitem">${IC.novoev}Cadastrar evento ou atividade</a>
     <a href="#enviar-escala" role="menuitem">${IC.envesc}Enviar escala para a Gisely</a>
-    <a href="#perfis" role="menuitem">${IC.contatos}Perfis cadastrados · WhatsApp dos líderes</a>
+    <a href="#equipes" role="menuitem">${IC.contatos}Equipes · fale com líderes e membros pelo WhatsApp</a>
     <a href="#aprovacoes" role="menuitem" id="mapr" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
     <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
     <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>

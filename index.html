@@ -195,6 +195,7 @@ dialog.wide{width:min(880px,96vw)}
 .lp b{display:block;font-weight:600;line-height:1.25}
 .lp span{display:block;font-size:14px;color:var(--mut);margin:2px 0 8px}
 .lp img{display:block;width:96px;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:var(--bg)}
+.lpv{grid-column:1/-1;margin:0;color:var(--mut);font-size:15px}
 .lp.duo{grid-column:1/-1}.lp.duo img{width:192px;aspect-ratio:8/5}
 .hid{display:none!important}
 details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
@@ -212,7 +213,7 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Painel Adventistas Botafogo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=pg4">
+<link rel="stylesheet" href="app.css?v=eq1">
 </head>
 <body>
 <details class="interno" id="intn" role="note" open><summary class="wrap"><b>Planejamento interno da liderança da Igreja Adventista de Botafogo.</b></summary><div class="wrap">As informações deste painel podem mudar a qualquer momento. A comunicação oficial de eventos e programações para os membros continua sendo feita pelos canais oficiais da igreja: Instagram <a href="https://www.instagram.com/adventistasbotafogo/" target="_blank" rel="noopener">@adventistasbotafogo</a>, WhatsApp <a href="https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj" target="_blank" rel="noopener">“Informativos - Adventistas Botafogo”</a> e <a href="https://adventistasbotafogo.org.br/" target="_blank" rel="noopener">site</a>.</div></details>
@@ -291,7 +292,7 @@ const OPT={prioA:['Urgente','Importante'],prio:['Normal','Alta'],status:ST,nivel
 const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastorado','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
-const LID=[['Liderança da igreja',[['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
+const LID=[['Liderança da igreja',[['Pastorado',[]],['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
  ['Tesouraria',[['Ronie Muniz Marques','Tesoureiro','ronie-muniz-marques']]],
  ['Secretaria',[['Sejaine Ferreira Cerqueira','Secretária','sejaine-ferreira-cerqueira']]],
  ['Diaconato',[['Gilvando Marcolino da Silveira','Diácono chefe','gilvando-marcolino-da-silveira']]],
@@ -336,7 +337,7 @@ const filtraLid=()=>{const q=sAc(S.lq.trim());let n=0;
  for(const g of document.querySelectorAll('.lid .lgr')){let k=0;for(const c of g.querySelectorAll('.ld')){const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}
  const z=$('#lnone');if(z)z.hidden=!!n};
 const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div><h3 id=lidt>Líderes 2027</h3><p>Toque no departamento para ver quem é o responsável.</p></div><label class=f>Buscar departamento ou pessoa<input type=search id=lbus value="${esc(S.lq)}" placeholder="Ex.: Desbravadores"></label></div>
- ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
+ ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.length?'':'<p class=lpv>Os pastores da igreja serão cadastrados aqui em breve.</p>'}${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
  <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
 const S={aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
@@ -633,7 +634,7 @@ const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)}
 let PB=[],PX=[];const mergeProg=()=>{const ds=new Set(PX.map(p=>p.data));S.prog=[...PX,...PB.filter(p=>!ds.has(p.data))]};
 let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))]};
 let EVB=[],EVX=[];const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));S.ev=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))]};
-window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
@@ -656,8 +657,8 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=cad9"></script>
-<script type="module" src="cadastro.js?v=cad10"></script>
+<script src="app.js?v=cad10"></script>
+<script type="module" src="cadastro.js?v=cad11"></script>
 <script src="programacao.js?v=pg4"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
