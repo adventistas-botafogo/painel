@@ -1,7 +1,7 @@
 // Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Perfis cadastrados" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad6';
+import { firebaseConfig } from './firebase-config.js?v=cad7';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
@@ -260,28 +260,24 @@ function telaPerfis() {
   if (!st.user) return bloq('<p>Para proteger os contatos dos líderes, esta lista só aparece para quem tem <b>cadastro de perfil aprovado</b>.</p><a class="pri xbt" href="#perfil">Entrar ou fazer meu cadastro</a>');
   if (!pode) return bloq(`<p>Esta lista aparece depois que o seu <b>cadastro de perfil</b> for aprovado.</p><a class="xbt" href="#perfil">${st.perfil ? 'Ver meu perfil' : 'Preencher meu cadastro'}</a>`);
   const todos = (st.admin ? st.perfis : st.lista).filter(p => p.status === 'aprovado' && p.whats);
-  // Uma linha por departamento em que a pessoa atua
-  const linhas = todos.flatMap(p => cargosDe(p).map(c => ({ p, dept: c.dept || 'Sem departamento', funcao: c.funcao })));
-  const deps = [...new Set(linhas.map(l => l.dept))].sort((a, b) => a.localeCompare(b));
+  // Uma vez cada pessoa, com todos os departamentos e funções dentro do quadro dela
+  const cg = p => cargosDe(p).map(c => ({ dept: c.dept || 'Sem departamento', funcao: c.funcao || '' }));
+  const deps = [...new Set(todos.flatMap(p => cg(p).map(c => c.dept)))].sort((a, b) => a.localeCompare(b));
   const q = semAcento(st.pq).trim();
-  const vis = linhas.filter(l => (!st.pdep || l.dept === st.pdep) && (!q || semAcento(l.p.nome + ' ' + l.dept + ' ' + l.funcao).includes(q)));
-  const grupos = new Map();
-  for (const l of vis.sort((a, b) => a.dept.localeCompare(b.dept) || String(a.p.nome).localeCompare(String(b.p.nome)))) {
-    if (!grupos.has(l.dept)) grupos.set(l.dept, []);
-    grupos.get(l.dept).push(l);
-  }
+  const vis = todos.filter(p => (!st.pdep || cg(p).some(c => c.dept === st.pdep)) && (!q || semAcento(p.nome + ' ' + cg(p).map(c => c.dept + ' ' + c.funcao).join(' ')).includes(q)))
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
   const eu = st.perfil && st.perfil.nome ? `, aqui é ${primeiro(st.perfil.nome)}` : '';
   const filtros = `<div class="xfil">
     <label class="f">Buscar nome, departamento ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Ministério da Criança"></label>
-    <label class="f">Departamento<select id="pqdep"><option value="">Todos (${todos.length} ${todos.length === 1 ? 'pessoa' : 'pessoas'})</option>${deps.map(d => `<option${d === st.pdep ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+    <label class="f">Departamento<select id="pqdep"><option value="">Todos os departamentos</option>${deps.map(d => `<option${d === st.pdep ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
   </div>`;
   if (!todos.length) return t + filtros + '<p class="empty">Nenhum perfil aprovado ainda.</p>';
-  return t + filtros + (grupos.size ? [...grupos].map(([dp, ls]) => `<h3 class="xh3">${esc(dp)} <span class="cnt">${ls.length}</span></h3>
-    <ul class="xcont">${ls.map(({ p, funcao }) => `<li>
+  const filtrado = st.pdep || q;
+  return t + filtros + `<p class="xqt">${vis.length} ${vis.length === 1 ? 'pessoa' : 'pessoas'}${filtrado ? ' com esse filtro' : ''}</p>` + (vis.length ? `<ul class="xcont">${vis.map(p => `<li>
       <span class="av">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(primeiro(p.nome).slice(0, 1))}</span>
-      <span class="xcn"><b>${esc(p.nome)}</b><span>${esc(funcao)}</span><span>${esc(fone(p.whats))}</span></span>
+      <span class="xcn"><b>${esc(p.nome)}</b><ul class="xcg">${cg(p).map(c => `<li${st.pdep && c.dept === st.pdep ? ' class="on"' : ''}>${c.funcao ? `<strong>${esc(c.funcao)}</strong> · ` : ''}${esc(c.dept)}</li>`).join('')}</ul><span>${esc(fone(p.whats))}</span></span>
       <a class="xwa" target="_blank" rel="noopener" href="${esc(wa(p.whats, `Olá, ${primeiro(p.nome)}${eu}! Peguei seu contato no app da Igreja Adventista de Botafogo.`))}" aria-label="Abrir WhatsApp de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>WhatsApp</a>
-    </li>`).join('')}</ul>`).join('') : '<p class="empty">Ninguém encontrado com esse filtro.</p>');
+    </li>`).join('')}</ul>` : '<p class="empty">Ninguém encontrado com esse filtro.</p>');
 }
 
 // ---------- Aprovações (Gisely) ----------

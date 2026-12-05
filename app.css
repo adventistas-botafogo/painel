@@ -192,3 +192,9 @@ body.extra header,body.extra main{display:none!important}
 .xwa{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;border-radius:10px;background:#1d7d4a;color:#fff;font-weight:700;text-decoration:none}
 .xwa svg{width:22px;height:22px}
 @media(max-width:420px){.xwa{padding:0 12px;font-size:0;gap:0}.xwa svg{width:26px;height:26px}}
+.xqt{margin:14px 0 10px;color:var(--mut);font-size:14px;font-weight:600}
+.xcg{list-style:none;margin:2px 0 3px;padding:0;display:grid;gap:1px}
+.xcont .xcg li{display:block;padding:0;border:0;color:var(--ink);font-size:14.5px;line-height:1.35}
+.xcg strong{font-weight:700}.xcg li.on{color:var(--wine)}
+:root[data-theme=dark] .xcg li.on{color:#e9a3bc}
+.xcont>li{align-items:flex-start}.xcont .xwa{align-self:center}
