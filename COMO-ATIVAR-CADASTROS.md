@@ -73,3 +73,26 @@ Mostra os líderes com cadastro aprovado, separados por departamento, com botão
 Para que os líderes aprovados (e não só a Gisely) consigam ver essa lista, cole de novo o conteúdo de `firestore.rules`
 em Firebase › Firestore Database › **Regras** e clique em **Publicar**.
 
+
+## Programação dos cultos (aba Programação)
+
+- **Todo mundo**: na aba Programação, toca no dia da semana (os dias de culto, quarta, sábado e domingo,
+  aparecem destacados; um pontinho mostra que já tem programação) e vê a programação no mesmo modelo do PDF.
+  Tem o botão **Compartilhar PDF** (abre o WhatsApp e os outros apps do celular) e **Baixar PDF**.
+- **Só a Gisely edita**: entre em **Meu perfil** com a sua conta. Aí aparecem os botões **Editar programação**
+  e **Criar programação** no dia escolhido. Ninguém mais vê esses botões, e o banco recusa gravação de
+  qualquer outra conta (regra `programacoes_app` em `firestore.rules`).
+- **Para ativar**: cole de novo o conteúdo de `firestore.rules` em Firebase › Firestore Database › **Regras**
+  e clique em **Publicar**. Sem isso, o botão Salvar avisa que não foi possível salvar.
+- Atenção: a regra deixa editar quem estiver na coleção `admins`. Hoje é só você. Se um dia colocar outra
+  pessoa lá para aprovar cadastros, ela também vai conseguir editar a programação.
+
+Na edição, cada horário tem linhas de três tipos:
+- **Momento**: atividade em negrito, detalhe (ex.: "(1 música)"), marca **Em pé** e responsável em vermelho.
+  Louvor e Mensagem musical ficam com fundo verde; Estudo da Lição e Lição online com fundo amarelo
+  (dá para trocar a cor em cada linha).
+- **Música**: nome da música em vermelho.
+- **Texto pequeno**: ex.: "Entrada dos Diáconos e recolhimento da oferta".
+
+"Começar a partir de" copia uma programação anterior (por padrão a do mesmo dia da semana) e
+"Recalcular horários pelos minutos" refaz todos os horários a partir do primeiro.

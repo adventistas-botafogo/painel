@@ -384,6 +384,9 @@ async function iniciar() {
     const app = ap.initializeApp(firebaseConfig);
     auth = A.getAuth(app); db = F.getFirestore(app);
   } catch { st.erroInicio = true; st.user = null; return rota(); }
+  // Ponte para programacao.js (programação dos cultos editável só pela administradora)
+  window.cadastro = { F, db, get admin() { return st.admin; }, get user() { return st.user; } };
+  dispatchEvent(new Event('cadastro:pronto'));
   // Eventos aprovados: públicos, entram na agenda de todo mundo
   F.onSnapshot(F.collection(db, 'eventos_app'), s => {
     st.aprovados = s.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -394,6 +397,7 @@ async function iniciar() {
     ouvintes.forEach(f => f()); ouvintes = [];
     Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {} });
     if (u) ouvir(u);
+    dispatchEvent(new Event('cadastro:admin'));
     desenha();
   });
   rota();
@@ -422,6 +426,7 @@ function ouvir(u) {
   F.getDoc(F.doc(db, 'admins', u.uid)).then(s => {
     if (!s.exists() || auth.currentUser !== u) return;
     st.admin = true;
+    dispatchEvent(new Event('cadastro:admin'));
     on(F.collection(db, 'perfis'), s => { st.perfis = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
     on(F.query(F.collection(db, 'solicitacoes'), F.where('status', '==', 'pendente')), s => { st.pendEv = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
     on(F.query(F.collection(db, 'solicitacoes'), F.orderBy('decididoEm', 'desc'), F.limit(40)), s => { st.decEv = s.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
