@@ -327,3 +327,16 @@ body.pga-dias #pghoje{display:none!important}
 .escnota .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:light-dark(#f1e6ea,#3a2129);color:var(--wine)}
 .escnota .ic svg{width:20px;height:20px}
 .escnota>span:last-child{margin-left:auto;font-size:22px;color:var(--mut)}
+
+/* Equipes: departamentos com líder e membros */
+.xfil1{grid-template-columns:minmax(0,1fr);max-width:560px}
+.xeqg h4{font:400 21px/1.2 "DM Serif Display",Georgia,serif;margin:24px 0 8px;color:var(--wine)}
+:root[data-theme=dark] .xeqg h4{color:#e9a3bc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .xeqg h4{color:#e9a3bc}}
+.xeq summary small{margin-left:auto;color:var(--mut);font-weight:600;font-size:13.5px;white-space:nowrap}
+.xeqc{padding:0 12px 14px}
+.xeqc h5{margin:12px 0 8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.xeqc .xcont li{background:var(--bg)}
+.xeqc>p{margin:0 4px;font-size:15px}
+.xcn .xfn{color:var(--ink);font-weight:600}
+.xwas{flex:none;display:grid;gap:6px;align-self:center}

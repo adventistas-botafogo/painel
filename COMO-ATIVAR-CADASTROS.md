@@ -67,9 +67,12 @@ Os eventos aprovados ficam no Firebase e aparecem no app. Eles **não** entram a
 de planejamento do claude.ai. Se quiser que entrem lá também, é só pedir ao Claude para trazê-los na
 próxima atualização do app.
 
-## Aba "Perfis cadastrados"
+## Aba "Equipes" (antiga "Perfis cadastrados")
 
-Mostra os líderes com cadastro aprovado, separados por departamento, com botão para abrir o WhatsApp de cada um.
+Mostra cada departamento, na ordem da lista "Líderes 2027". Ao tocar no departamento aparecem o líder (quem está na
+lista "Líderes 2027" daquele departamento) e os membros da equipe (quem fez o cadastro em "Meu perfil", escolheu esse
+departamento e foi aprovado), com botão para abrir o WhatsApp de cada um. O WhatsApp do líder aparece quando ele tem
+cadastro aprovado com o mesmo nome (primeiro e último nome) da lista; se ainda não tiver, aparece "Ainda não se cadastrou no app".
 Para que os líderes aprovados (e não só a Gisely) consigam ver essa lista, cole de novo o conteúdo de `firestore.rules`
 em Firebase › Firestore Database › **Regras** e clique em **Publicar**.
 

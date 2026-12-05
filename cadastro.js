@@ -1,4 +1,4 @@
-// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Enviar escala", "Perfis cadastrados" e "Aprovações".
+// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Enviar escala", "Equipes" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
 import { firebaseConfig } from './firebase-config.js?v=cad7';
@@ -28,7 +28,7 @@ const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
 // Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
 const localTxt = e => (Array.isArray(e.locais) ? e.locais : [e.local]).filter(Boolean).map(l => l === 'Outro' ? (e.localOutro || 'Outro local') : l).join(', ');
-const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', 'enviar-escala': 'Enviar escala', perfis: 'Perfis cadastrados', aprovacoes: 'Aprovações' };
+const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', 'enviar-escala': 'Enviar escala', equipes: 'Equipes', aprovacoes: 'Aprovações' };
 // WhatsApp da Gisely (Programação), para quem preferir mandar a escala por lá
 const WA_GISELY = '22998342568';
 const PDF_MAX = 5 * 1024 * 1024, PDF_PARTE = 900000;
@@ -39,7 +39,7 @@ const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="se
 const st = {
   semConfig: !firebaseConfig, erroInicio: false,
   user: undefined, perfil: undefined, admin: false,
-  minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', pdep: '',
+  minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', eqAb: new Set(),
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
   dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', []),
   minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}
@@ -54,6 +54,7 @@ $('main').after(box);
 
 const atual = () => { const h = location.hash.slice(1); return NOMES[h] ? h : null; };
 function rota() {
+  if (location.hash === '#perfis') return location.replace('#equipes'); // endereço antigo de "Perfis cadastrados"
   const v = atual();
   document.body.classList.toggle('extra', !!v);
   for (const k in NOMES) $('#x-' + k).hidden = k !== v;
@@ -61,6 +62,8 @@ function rota() {
   else document.title = 'Painel Adventistas Botafogo';
 }
 addEventListener('hashchange', rota);
+// Equipes: lembra quais departamentos ficaram abertos quando a tela é redesenhada
+document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.eq; if (d === undefined || semAcento(st.pq).trim()) return; if (e.target.open) st.eqAb.add(d); else st.eqAb.delete(d); }, true);
 
 function desenha() {
   marcadores();
@@ -68,7 +71,7 @@ function desenha() {
   if (!v) return;
   const alvo = $('#x-' + v + ' .xw');
   const ae = document.activeElement, fid = ae && alvo.contains(ae) && ae.id, sel = fid && ae.selectionStart;
-  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, 'enviar-escala': telaEscala, perfis: telaPerfis, aprovacoes: telaAprov })[v]();
+  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, 'enviar-escala': telaEscala, equipes: telaEquipes, aprovacoes: telaAprov })[v]();
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} } }
   if (v === 'novo-evento' && st.dE.data) carregaDia(st.dE.data);
 }
@@ -366,38 +369,72 @@ async function bytesDoPdf(id) {
 }
 const lerArquivo = arq => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = falha; r.readAsDataURL(arq); });
 
-// ---------- Perfis cadastrados (contatos dos líderes) ----------
+// ---------- Equipes (líder + membros de cada departamento) ----------
 const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const primeiro = n => String(n || '').trim().split(/\s+/)[0];
-function telaPerfis() {
-  const t = topo('Perfis cadastrados', 'Líderes e responsáveis com cadastro aprovado. Toque em “WhatsApp” para falar direto com a pessoa.');
+const WA_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+// Nome sem acento e sem "Pr." na frente, para ligar a lista de líderes ao cadastro da pessoa
+const partesNome = n => semAcento(n).replace(/^(pr|pra|pastor|pastora)\.?\s+/, '').split(/\s+/).filter(Boolean);
+const mesmoNome = (a, b) => { const x = partesNome(a), y = partesNome(b); return x.length > 0 && y.length > 0 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; };
+function telaEquipes() {
+  const t = topo('Equipes', 'Toque no departamento para ver o líder e os membros da equipe. Toque em “WhatsApp” para falar direto com a pessoa.');
   if (st.semConfig) return t + SEMCONFIG;
   if (st.erroInicio) return t + aviso('Não foi possível conectar agora. Verifique a internet e abra esta tela de novo.');
   if (st.user === undefined || (st.user && st.perfil === undefined)) return t + carregando();
   const bloq = msg => t + `<div class="xcx">${msg}</div>`;
   const pode = st.admin || (st.perfil && st.perfil.status === 'aprovado');
-  if (!st.user) return bloq('<p>Para proteger os contatos dos líderes, esta lista só aparece para quem tem <b>cadastro de perfil aprovado</b>.</p><a class="pri xbt" href="#perfil">Entrar ou fazer meu cadastro</a>');
-  if (!pode) return bloq(`<p>Esta lista aparece depois que o seu <b>cadastro de perfil</b> for aprovado.</p><a class="xbt" href="#perfil">${st.perfil ? 'Ver meu perfil' : 'Preencher meu cadastro'}</a>`);
-  const todos = (st.admin ? st.perfis : st.lista).filter(p => p.status === 'aprovado' && p.whats);
-  // Uma vez cada pessoa, com todos os departamentos e funções dentro do quadro dela
-  const cg = p => cargosDe(p).map(c => ({ dept: c.dept || 'Sem departamento', funcao: c.funcao || '' }));
-  const deps = [...new Set(todos.flatMap(p => cg(p).map(c => c.dept)))].sort((a, b) => a.localeCompare(b));
-  const q = semAcento(st.pq).trim();
-  const vis = todos.filter(p => (!st.pdep || cg(p).some(c => c.dept === st.pdep)) && (!q || semAcento(p.nome + ' ' + cg(p).map(c => c.dept + ' ' + c.funcao).join(' ')).includes(q)))
-    .sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+  if (!st.user) return bloq('<p>Para proteger os contatos dos líderes e das equipes, esta área só aparece para quem tem <b>cadastro de perfil aprovado</b>.</p><a class="pri xbt" href="#perfil">Entrar ou fazer meu cadastro</a>');
+  if (!pode) return bloq(`<p>Esta área aparece depois que o seu <b>cadastro de perfil</b> for aprovado.</p><a class="xbt" href="#perfil">${st.perfil ? 'Ver meu perfil' : 'Preencher meu cadastro'}</a>`);
+  const todos = (st.admin ? st.perfis : st.lista).filter(p => p.status === 'aprovado');
   const eu = st.perfil && st.perfil.nome ? `, aqui é ${primeiro(st.perfil.nome)}` : '';
-  const filtros = `<div class="xfil">
-    <label class="f">Buscar nome, departamento ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Ministério da Criança"></label>
-    <label class="f">Departamento<select id="pqdep"><option value="">Todos os departamentos</option>${deps.map(d => `<option${d === st.pdep ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
-  </div>`;
-  if (!todos.length) return t + filtros + '<p class="empty">Nenhum perfil aprovado ainda.</p>';
-  const filtrado = st.pdep || q;
-  return t + filtros + `<p class="xqt">${vis.length} ${vis.length === 1 ? 'pessoa' : 'pessoas'}${filtrado ? ' com esse filtro' : ''}</p>` + (vis.length ? `<ul class="xcont">${vis.map(p => `<li>
-      <span class="av">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(primeiro(p.nome).slice(0, 1))}</span>
-      <span class="xcn"><b>${esc(p.nome)}</b><ul class="xcg">${cg(p).map(c => `<li${st.pdep && c.dept === st.pdep ? ' class="on"' : ''}>${c.funcao ? `<strong>${esc(c.funcao)}</strong> · ` : ''}${esc(c.dept)}</li>`).join('')}</ul><span>${esc(fone(p.whats))}</span></span>
-      <a class="xwa" target="_blank" rel="noopener" href="${esc(wa(p.whats, `Olá, ${primeiro(p.nome)}${eu}! Peguei seu contato no app da Igreja Adventista de Botafogo.`))}" aria-label="Abrir WhatsApp de ${esc(p.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>WhatsApp</a>
-    </li>`).join('')}</ul>` : '<p class="empty">Ninguém encontrado com esse filtro.</p>');
+  const botaoWa = (p, rotulo) => p.whats ? `<a class="xwa" target="_blank" rel="noopener" href="${esc(wa(p.whats, `Olá, ${primeiro(p.nome)}${eu}! Peguei seu contato no app da Igreja Adventista de Botafogo.`))}" aria-label="Abrir WhatsApp de ${esc(p.nome)}">${WA_IC}${esc(rotulo)}</a>` : '';
+
+  // Departamentos na mesma ordem da lista "Líderes 2027"; cadastros com departamento fora dela vão para "Outros"
+  const grupos = (painel().lideres ? painel().lideres() : []).map(([g, ds]) => [g, ds.map(([d, ps]) => ({ d, ps }))]);
+  const conhecidos = new Set(grupos.flatMap(([, ds]) => ds.map(x => x.d)));
+  const outros = [...new Set(todos.flatMap(p => cargosDe(p).map(c => c.dept)).filter(d => d && !conhecidos.has(d)))].sort((a, b) => a.localeCompare(b));
+  if (outros.length) grupos.push(['Outros departamentos', outros.map(d => ({ d, ps: [] }))]);
+
+  const q = semAcento(st.pq).trim();
+  let nVis = 0;
+  const html = grupos.map(([g, ds]) => {
+    const blocos = ds.map(({ d, ps }) => {
+      // Líder: só quem está na lista "Líderes 2027" deste departamento. O cadastro aprovado com o mesmo nome traz o WhatsApp.
+      const usados = new Set();
+      const lideres = ps.map(([n, cargo, foto]) => {
+        const nomes = n.includes(' e ') ? n.split(/\s+e\s+/) : [n];
+        const achados = nomes.map(x => todos.find(p => mesmoNome(p.nome, x))).filter(Boolean);
+        achados.forEach(p => usados.add(p.id));
+        return { n, cargo, foto, achados };
+      });
+      const membros = todos.filter(p => !usados.has(p.id) && cargosDe(p).some(c => c.dept === d))
+        .map(p => ({ p, funcao: (cargosDe(p).find(c => c.dept === d) || {}).funcao || '' }))
+        .sort((a, b) => String(a.p.nome).localeCompare(String(b.p.nome)));
+      const busca = semAcento([d, ...lideres.map(l => l.n + ' ' + l.cargo), ...membros.map(m => m.p.nome + ' ' + m.funcao)].join(' '));
+      if (q && !busca.includes(q)) return '';
+      nVis++;
+      const lidHtml = lideres.length ? `<ul class="xcont">${lideres.map(l => `<li>
+          <span class="av">${fotoLider(l)}</span>
+          <span class="xcn"><b>${esc(l.n)}</b><span class="xfn">${esc(l.cargo)}</span>${l.achados.length ? l.achados.map(p => `<span>${esc(fone(p.whats))}</span>`).join('') : '<span>Ainda não se cadastrou no app</span>'}</span>
+          ${l.achados.length ? `<span class="xwas">${l.achados.map(p => botaoWa(p, l.achados.length > 1 ? primeiro(p.nome) : 'WhatsApp')).join('')}</span>` : ''}
+        </li>`).join('')}</ul>`
+        : `<p class="mut">${d === 'Pastorado' ? 'Os pastores da igreja serão cadastrados aqui em breve.' : 'Este departamento não está na lista de líderes 2027.'}</p>`;
+      const memHtml = membros.length ? `<ul class="xcont">${membros.map(({ p, funcao }) => `<li>
+          <span class="av">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(primeiro(p.nome).slice(0, 1))}</span>
+          <span class="xcn"><b>${esc(p.nome)}</b>${funcao ? `<span class="xfn">${esc(funcao)}</span>` : ''}<span>${esc(fone(p.whats))}</span></span>
+          ${botaoWa(p, 'WhatsApp')}
+        </li>`).join('')}</ul>`
+        : '<p class="mut">Ninguém da equipe se cadastrou ainda. Os membros entram aqui fazendo o cadastro em <a href="#perfil">Meu perfil</a> e escolhendo este departamento.</p>';
+      const aberto = q || st.eqAb.has(d);
+      return `<details class="ld xeq" data-eq="${esc(d)}"${aberto ? ' open' : ''}><summary><span>${esc(d)}</span><small>${membros.length ? membros.length + (membros.length === 1 ? ' membro' : ' membros') : ''}</small></summary>
+        <div class="xeqc"><h5>${lideres.length > 1 ? 'Liderança' : 'Líder'}</h5>${lidHtml}<h5>Equipe</h5>${memHtml}</div></details>`;
+    }).join('');
+    return blocos ? `<div class="xeqg"><h4>${esc(g)}</h4>${blocos}</div>` : '';
+  }).join('');
+  const filtros = `<div class="xfil xfil1"><label class="f">Buscar departamento, pessoa ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Desbravadores"></label></div>`;
+  return t + filtros + (nVis ? html : '<p class="empty">Nada encontrado com essa busca.</p>');
 }
+const fotoLider = l => l.foto ? `<img src="lideres/${esc(l.foto)}.jpg" alt="" loading="lazy">` : esc(primeiro(l.n).slice(0, 1));
 
 // ---------- Aprovações (Gisely) ----------
 function telaAprov() {
@@ -660,7 +697,6 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.id === 'pqdep') { st.pdep = t.value; return desenha(); }
   if (t.id === 'pfoto' && t.files && t.files[0]) {
     try { st.dP.foto = await reduzFoto(t.files[0]); desenha(); } catch { mostraErro('perr', 'Não foi possível abrir essa imagem. Tente outra foto.'); }
     return;
