@@ -34,7 +34,7 @@ h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
 .card h2{font-size:26px;margin-bottom:4px}
 .card .when{color:var(--mut);margin-bottom:10px}
 .cul{margin-top:12px}
-.cul h4{margin:0 0 4px;font-size:14px;color:var(--wine);font-weight:700}
+.cul h4{margin:0 0 4px;font-size:14px;color:var(--wine);font-weight:700}.cul.dep{margin-top:16px}.cul.dep h4{font-size:16.5px}
 :root[data-theme=dark] .cul h4{color:#e9a3bc}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cul h4{color:#e9a3bc}}
 ul.rows{list-style:none;margin:0;padding:0}
@@ -277,6 +277,7 @@ let db=null;
 const cfg=k=>(Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k]);
 const co=c=>{const i=cfg('cultos').indexOf(c);return i<0?99:i};
 const sortEsc=a=>a.slice().sort((x,y)=>String(x.data).localeCompare(y.data)||co(x.culto)-co(y.culto)||String(x.dept).localeCompare(String(y.dept))||String(x.funcao).localeCompare(String(y.funcao)));
+const escDept=list=>[...grp(sortEsc(list),'dept')].map(([d,xs])=>{const v=new Set(xs.map(x=>x.culto)).size>1;return `<div class="cul dep"><h4>${esc(d)}</h4><ul class=rows>${xs.map(x=>`<li><span>${esc(x.funcao)}${v&&x.culto?' · '+esc(x.culto):''}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`}).join('');
 const grp=(a,k)=>{const m=new Map();for(const x of a){const v=x[k]||'Outros';if(!m.has(v))m.set(v,[]);m.get(v).push(x)}return m};
 const ex=x=>x.exemplo?'<span class=tag>exemplo</span>':'';
 const btns=(k,id)=>`<span class="act w"><button type=button data-ed="${k}:${esc(id)}">Editar</button><button type=button data-del="${k}:${esc(id)}">Apagar</button></span>`;
@@ -300,7 +301,7 @@ function head(){
  <a href="#mundo"><b>${ex60}</b><span>eventos da Associação, União, Divisão e Igreja mundial nos próximos 60 dias${S.res[0]?'. Último resumo: '+dw(S.res[0].data)+', '+dm(S.res[0].data):''}</span></a>`;
  const xs=S.esc.filter(x=>x.data===s),pg=S.prog.find(p=>p.data===s),P=S.stab==='prog';
  const progH=pg?`${(pg.equipe||[]).length?`<div class=eq>${pg.equipe.map(e=>`<div><span>${esc(e.funcao)}:</span> ${esc(e.pessoa)}</div>`).join('')}</div>`:''}<ol class=prog>${(pg.itens||[]).map(i=>`<li><span class=hr>${esc(i.hora||'')}</span><span><b>${esc(i.atividade)}</b>${i.resp?' · '+esc(i.resp):''}${i.obs?`<div class=o>${esc(i.obs)}</div>`:''}</span><span class=mn>${i.min?esc(i.min)+' min':''}</span></li>`).join('')}</ol>`:'<p class=empty>A programação deste sábado ainda não foi lançada.</p>';
- const escH=xs.length?escBlock(xs):'<p class=empty>Ninguém escalado ainda para este sábado.</p>';
+ const escH=xs.length?escDept(xs):'<p class=empty>Ninguém escalado ainda para este sábado.</p>';
  $('#sab').innerHTML=`<h2>${s===t?'Hoje é sábado':'Próximo sábado'}</h2><p class=when>${dw(s)}, ${dm(s)}${pg&&pg.titulo?' · '+esc(pg.titulo):''}</p>
  <div class=stabs role=tablist><button type=button role=tab data-stab=prog aria-selected="${P}">Programação</button><button type=button role=tab data-stab=esc aria-selected="${!P}">Escala (${xs.length})</button></div>
  ${P?progH:escH}<div class=dh style="margin-top:14px"><span></span><span style="display:flex;gap:8px;flex-wrap:wrap">${P?(pg?`<button type=button data-copyp="${s}">Copiar para o WhatsApp</button>`:'')+`<button type=button class="pri w" data-pged="${s}">${pg?'Editar programação':'Lançar programação'}</button>`:`<button type=button data-copy="${s}">Copiar para o WhatsApp</button><button type=button class="pri w" data-new="esc" data-pre="${s}">Escalar alguém</button>`}${P&&pg&&https(pg.fonte)?`<a class=w href="${esc(pg.fonte)}" target=_blank rel=noopener style="align-self:center">Abrir no Google Docs</a>`:''}</span></div>`;
