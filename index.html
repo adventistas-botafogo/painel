@@ -120,7 +120,7 @@ dialog.wide{width:min(880px,96vw)}
 .artes{margin:0 0 30px}
 .artes .ah{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:12px}
 .artes .ah h3{font-size:24px}.artes .ah span{color:var(--mut)}
-.partes{grid-column:1/-1;margin-top:2px}.partes summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;color:var(--wine)}
+.partes{grid-column:1/-1;margin-top:4px}.ptit{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;padding:4px 0;min-height:44px;text-align:left;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}.ptit span{font-weight:600;font-size:14px;color:var(--wine);text-decoration:underline;text-underline-offset:2px}.partes summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;color:var(--wine)}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .agrid figure{margin:0}
 .agrid a.th{display:block;border-radius:5px;overflow:hidden;background:#06121b;border:1px solid var(--ln)}
@@ -253,9 +253,12 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ba
  try{const blob=await (await fetch(p)).blob();await DL.save({filename:p.split('/').pop(),data:blob});b.textContent='Baixado'}
  catch(e){b.textContent=e&&e.code==='declined'?old:'Não deu, tente de novo'}
  finally{b.disabled=false;setTimeout(()=>{b.textContent=old},2500)}});
-function artesPost(p){const a=ARTES.find(x=>x.id===p.artes);if(!a)return'';const ep=p.status==='Em produção';
- return `<details class=partes ${ep?'open':''}><summary>Artes (${a.itens.length})${ep?' · aguardando aprovação'+(p.resp?' de '+esc(p.resp):''):''}</summary><p class=m style="margin:0 0 10px">PNG 1080 px · toque na imagem para ver em tamanho real</p>
- <div class=agrid>${a.itens.map(([f,n,r])=>`<figure><a class=th href="${a.pasta+f}" target=_blank rel=noopener><img src="${a.pasta+f}" alt="${esc(n)}" loading=lazy width=1080 height="${r==='4:5'?1350:1920}"></a><figcaption><span>${esc(n)} <span class=fmt>${r}</span></span><button type=button class=dlb data-baixar="${a.pasta+f}" ${DL?'':'hidden'}>Baixar</button></figcaption></figure>`).join('')}</div></details>`}
+const pOpen=new Set();
+const artesDe=p=>ARTES.find(x=>x.id===p.artes);
+const dataPost=p=>{const e=p.evento&&S.ev.find(e=>e.titulo===p.evento);return e?e.data:p.data};
+function artesPost(p){const a=artesDe(p);if(!a||!pOpen.has(p.id))return'';
+ return `<div class=partes id="artes-${esc(p.id)}"><p class=m style="margin:0 0 10px">PNG 1080 px · toque na imagem para ver em tamanho real</p>
+ <div class=agrid>${a.itens.map(([f,n,r])=>`<figure><a class=th href="${a.pasta+f}" target=_blank rel=noopener><img src="${a.pasta+f}" alt="${esc(n)}" loading=lazy width=1080 height="${r==='4:5'?1350:1920}"></a><figcaption><span>${esc(n)} <span class=fmt>${r}</span></span><button type=button class=dlb data-baixar="${a.pasta+f}" ${DL?'':'hidden'}>Baixar</button></figcaption></figure>`).join('')}</div></div>`}
 const CAN=[['Instagram','https://www.instagram.com/adventistasbotafogo/','@adventistasbotafogo'],['YouTube','https://www.youtube.com/@AdventistasBotafogo','@AdventistasBotafogo'],['Site','https://adventistasbotafogo.org.br/','adventistasbotafogo.org.br']];
 const ST=['Ideia','Em produção','Pronto','Publicado'];
 const NIV=['Mundial','Divisão','União','Associação'];
@@ -368,8 +371,8 @@ function redes(){
  <nav class=links aria-label="Canais da igreja">${CAN.map(([n,u,s])=>`<a href="${u}" target=_blank rel=noopener>${n}<small>${s}</small></a>`).join('')}</nav>
  <div class=cols><div><h3 style="font-size:24px;margin-bottom:8px">Calendário de posts</h3>
  <div class=filt>${['',...ST].map(s=>`<button type=button class=chip data-pst="${s}" aria-pressed="${S.pst===s}">${s||'Todos'} (${s?all.filter(p=>p.status===s).length:all.length})</button>`).join('')}</div>
- ${ps.map(p=>`<div class=post><div><b>${dw(p.data).slice(0,3)}, ${pd(p.data).getDate()}/${pad(pd(p.data).getMonth()+1)}</b></div><div><b>${esc(p.tema)}</b>${p.exemplo?'':''}<div class=m>${[p.rede,p.formato,p.evento?'evento: '+p.evento:'',p.resp].filter(Boolean).map(esc).join(' · ')}${https(p.link)?` · <a href="${esc(p.link)}" target=_blank rel=noopener>ver post</a>`:''}</div></div>
- <label class=st><span class=hid>Situação</span><select data-pstat="${esc(p.id)}" aria-label="Situação do post">${ST.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></label>${btns('post',p.id)}${artesPost(p)}</div>`).join('')||'<p class=empty>Nenhum post planejado. Use “Novo post” para montar o calendário.</p>'}</div>
+ ${ps.map(p=>{const dp=dataPost(p),a=artesDe(p),ab=pOpen.has(p.id);return `<div class=post><div><b>${dw(dp).slice(0,3)}, ${pd(dp).getDate()}/${pad(pd(dp).getMonth()+1)}</b></div><div>${a?`<button type=button class=ptit data-partes="${esc(p.id)}" aria-expanded="${ab}"${ab?` aria-controls="artes-${esc(p.id)}"`:''}>${esc(p.tema)}<span>${ab?'Esconder as artes':'Ver as '+a.itens.length+' artes'}</span></button>`:`<b>${esc(p.tema)}</b>`}<div class=m>${[p.rede,p.formato,p.resp,p.status==='Em produção'&&a?'aguardando aprovação':''].filter(Boolean).map(esc).join(' · ')}${https(p.link)?` · <a href="${esc(p.link)}" target=_blank rel=noopener>ver post</a>`:''}</div></div>
+ <label class=st><span class=hid>Situação</span><select data-pstat="${esc(p.id)}" aria-label="Situação do post">${ST.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></label>${btns('post',p.id)}${artesPost(p)}</div>`}).join('')||'<p class=empty>Nenhum post planejado. Use “Novo post” para montar o calendário.</p>'}</div>
  <div><div class=side><h3>Eventos para divulgar</h3>${evs.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><b>${esc(e.titulo)}</b> · ${dw(e.data)}, ${dm(e.data)}${chips(e)}</div>`).join('')||'<p class=empty>Nenhum evento nos próximos 60 dias.</p>'}</div></div></div>`;
 }
 function mundo(){
@@ -512,7 +515,8 @@ function txtEv(e){return `*${e.titulo}*\n${dw(e.data)}, ${dm(e.data)}${fim(e)!==
 function copy(t){const fb=()=>{$('#frm').innerHTML=`<h3>Copie o texto</h3><textarea rows=10 id=ctx></textarea><div class=ft><button type=button id=fx class=pri>Fechar</button></div>`;$('#ctx').value=t;$('#fx').onclick=()=>$('#dlg').close();$('#frm').onsubmit=e=>e.preventDefault();$('#dlg').showModal();$('#ctx').select()};
  try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado. É só colar no WhatsApp.'),fb)}catch(e){fb()}}
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-pged]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-pged],[data-partes]');if(!b)return;const ds=b.dataset;
+ if(ds.partes){const id=ds.partes;if(pOpen.has(id))pOpen.delete(id);else pOpen.add(id);redes();const n=document.querySelector('[data-partes="'+CSS.escape(id)+'"]');if(n)n.focus();return}
  if(ds.pged)return progForm(ds.pged);
  if(ds.cal){S.calDia=ds.cal;return calendario()}
  if(ds.calm!==undefined){const n=+ds.calm;if(!n){S.calMes=hoje().slice(0,7);S.calDia=hoje()}else{const d=pd(S.calMes+'-01');d.setMonth(d.getMonth()+n);S.calMes=ymd(d).slice(0,7);S.calDia=S.calMes+'-01'}return calendario()}
