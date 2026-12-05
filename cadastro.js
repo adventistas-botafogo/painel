@@ -1,7 +1,7 @@
 // Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad3';
+import { firebaseConfig } from './firebase-config.js?v=cad4';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
@@ -22,6 +22,9 @@ const ls = { get: k => { try { return localStorage.getItem(k); } catch { return 
 const lsJ = { get: (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } }, set: (k, v) => ls.set(k, JSON.stringify(v)) };
 const painel = () => window.painel || { dados: () => ({ ev: [], prog: [] }), deps: () => [], eventosExtra: () => {} };
 
+// Departamentos e funções da pessoa (cadastros antigos tinham um só: dept + funcao)
+const cargosDe = p => (p && Array.isArray(p.cargos) && p.cargos.length) ? p.cargos : (p && p.dept ? [{ dept: p.dept, funcao: p.funcao || '' }] : []);
+const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.dept)}</span>`).join('');
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
 const localTxt = e => e.local === 'Outro' ? (e.localOutro || 'Outro local') : e.local;
 const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', aprovacoes: 'Aprovações' };
@@ -118,8 +121,15 @@ function formPerfil() {
       <label class="xbt2">${fotoOk(foto) ? 'Trocar foto' : 'Escolher foto'}<input type="file" id="pfoto" accept="image/*" hidden></label>
     </div>
     <label class="f">Nome completo<input id="pnome" name="nome" autocomplete="name" required value="${v('nome')}"></label>
-    <label class="f">Departamento<select id="pdept" name="dept" required>${opcoesDept(d.dept ?? p.dept)}</select></label>
-    <label class="f">Sua função nesse departamento<input id="pfuncao" name="funcao" required placeholder="Ex.: Líder, Secretária, Professor…" value="${v('funcao')}"></label>
+    <fieldset class="xcarg"><legend>Departamentos e funções</legend>
+      <p class="mut">Se você atua em mais de um departamento, toque em “Adicionar outro departamento”.</p>
+      ${(d.cargos ?? (cargosDe(p).length ? cargosDe(p) : [{ dept: '', funcao: '' }])).map((c, i) => `<div class="xcr">
+        <label class="f">Departamento${i ? ' ' + (i + 1) : ''}<select id="pcd${i}" name="cdept" data-ci="${i}" required>${opcoesDept(c.dept)}</select></label>
+        <label class="f">Sua função nesse departamento<input id="pcf${i}" name="cfuncao" data-ci="${i}" required placeholder="Ex.: Líder, Secretária, Professor…" value="${esc(c.funcao)}"></label>
+        ${i ? `<button type="button" class="xlink" data-x="rmc:${i}">Remover este departamento</button>` : ''}
+      </div>`).join('')}
+      <button type="button" class="xbt2" data-x="addc">+ Adicionar outro departamento</button>
+    </fieldset>
     <label class="f">Data de nascimento<input id="pnasc" type="date" name="nasc" required max="${hoje()}" value="${v('nasc')}"></label>
     <label class="f">WhatsApp (com DDD)<input id="pwhats" type="tel" name="whats" inputmode="tel" autocomplete="tel-national" required placeholder="(21) 99999-9999" value="${esc(fone(d.whats ?? p.whats ?? ''))}"></label>
     <p class="xerr" id="perr" role="alert"></p>
@@ -139,7 +149,7 @@ function cartaoPerfil() {
   const minhas = [...st.minhas].sort((a, b) => String(b.data).localeCompare(String(a.data)));
   return `<div class="pcard">
     <span class="av g">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="Sua foto">` : ''}</span>
-    <div><b>${esc(p.nome)}</b><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: ${esc(fone(p.whats))}</span>${selo(s)}</div>
+    <div><b>${esc(p.nome)}</b>${cargosHtml(p)}<span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: ${esc(fone(p.whats))}</span>${selo(s)}</div>
   </div>
   <div class="xst ${ST[s][1]}">${stx}</div>
   <div class="xbts">
@@ -188,7 +198,7 @@ function telaEvento() {
   return t + `<p class="xsub">O evento ou atividade cadastrado será analisado pelo <b>pastorado</b> e pelo <b>departamento de Programação</b> da igreja antes de entrar na agenda.</p>
   <form id="fevento" class="xf" novalidate>
     <label class="f">Nome do evento ou atividade<input id="etit" name="titulo" required value="${v('titulo')}"></label>
-    <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? st.perfil.dept)}</select></label>
+    <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? (cargosDe(st.perfil)[0] || {}).dept)}</select></label>
     <label class="f">Data<input id="edata" type="date" name="data" required min="${hoje()}" value="${v('data')}"></label>
     <div id="edia" class="xdia" aria-live="polite">${d.data ? diaHtml(d.data) : ''}</div>
     <label class="f">Horário de início<input id="ehora" type="time" name="hora" required value="${v('hora')}"></label>
@@ -250,7 +260,7 @@ function telaAprov() {
   <h3 class="xh3">Eventos e atividades em análise <span class="cnt">${pev.length}</span></h3>
   ${pev.length ? pev.map(cardEvento).join('') : '<p class="empty">Nenhum evento esperando análise.</p>'}
   <details class="xhist"><summary>Perfis já analisados (${decP.length})</summary>
-    ${decP.length ? `<ul class="xlist">${decP.map(p => `<li><div class="xlh"><b>${esc(p.nome)}</b>${selo(p.status)}</div><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>${esc(fone(p.whats))}</span>
+    ${decP.length ? `<ul class="xlist">${decP.map(p => `<li><div class="xlh"><b>${esc(p.nome)}</b>${selo(p.status)}</div>${cargosHtml(p)}<span>${esc(fone(p.whats))}</span>
       <div class="xbts"><a class="xbt" target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">WhatsApp</a>${p.status === 'aprovado' ? `<button type="button" class="xbt" data-x="volta:${esc(p.id)}">Voltar para análise</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
   </details>
   <details class="xhist"><summary>Eventos já analisados (últimos ${st.decEv.length})</summary>
@@ -273,7 +283,7 @@ function recusa(k, id) {
 }
 const cardPerfil = p => `<article class="xcard">
   <div class="pcard"><span class="av g">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="Foto de ${esc(p.nome)}">` : ''}</span>
-  <div><b>${esc(p.nome)}</b><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: <a target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">${esc(fone(p.whats))}</a></span>${p.email ? `<span>${esc(p.email)}</span>` : ''}</div></div>
+  <div><b>${esc(p.nome)}</b>${cargosHtml(p)}<span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: <a target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">${esc(fone(p.whats))}</a></span>${p.email ? `<span>${esc(p.email)}</span>` : ''}</div></div>
   <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:p:${esc(p.id)}">Aprovar cadastro</button>${recusa('p', p.id)}</div>
 </article>`;
 const cardEvento = e => { const it = jaNoDia(e.data, e.id); return `<article class="xcard">
@@ -409,9 +419,12 @@ function reduzFoto(arq) {
 }
 
 // ---------- Interações ----------
+const cargosRascunho = () => (st.dP.cargos ??= (cargosDe(st.perfil).length ? cargosDe(st.perfil) : [{ dept: '', funcao: '' }]).map(c => ({ ...c })));
+const mexeCargo = (i, k, v) => { const c = cargosRascunho(); if (c[i]) c[i][k] = v; };
 document.addEventListener('input', e => {
   const f = e.target.closest('#fperfil,#fevento'); if (!f || !e.target.name || e.target.type === 'file') return;
   const alvo = f.id === 'fperfil' ? st.dP : st.dE;
+  if (e.target.dataset.ci !== undefined) { mexeCargo(+e.target.dataset.ci, e.target.name === 'cdept' ? 'dept' : 'funcao', e.target.value); return; }
   if (e.target.name === 'whats') { const p = e.target.selectionStart === e.target.value.length; e.target.value = fone(e.target.value); if (p) e.target.selectionStart = e.target.selectionEnd = e.target.value.length; }
   alvo[e.target.name] = e.target.value;
 });
@@ -426,7 +439,7 @@ document.addEventListener('change', async e => {
     if (t.name === 'dept') st.dE.dept = t.value;
     if (t.name === 'data') { st.dE.data = t.value; const n = $('#edia'); if (n) n.innerHTML = t.value ? diaHtml(t.value) : ''; if (t.value) carregaDia(t.value); }
   }
-  if (t.closest('#fperfil') && t.name === 'dept') st.dP.dept = t.value;
+  if (t.closest('#fperfil') && t.dataset.ci !== undefined) mexeCargo(+t.dataset.ci, t.name === 'cdept' ? 'dept' : 'funcao', t.value);
 });
 
 document.addEventListener('submit', async e => {
@@ -450,14 +463,16 @@ document.addEventListener('submit', async e => {
 
   if (f.id === 'fperfil') {
     const p = st.perfil || {}, d = st.dP;
-    const foto = d.foto ?? p.foto, nome = val('nome'), dept = val('dept'), funcao = val('funcao'), nasc = val('nasc'), whats = digitos(val('whats'));
-    const falta = [!fotoOk(foto) && 'a foto', nome.split(/\s+/).length < 2 && 'o nome completo', !dept && 'o departamento', !funcao && 'a função', !nasc && 'a data de nascimento', !/^\d{10,11}$/.test(whats) && 'o WhatsApp com DDD'].filter(Boolean);
+    const foto = d.foto ?? p.foto, nome = val('nome'), nasc = val('nasc'), whats = digitos(val('whats'));
+    const cargos = [...f.querySelectorAll('.xcr')].map(r => ({ dept: r.querySelector('select').value.trim(), funcao: r.querySelector('input').value.trim().slice(0, 150) }))
+      .filter((c, i, a) => (c.dept || c.funcao) && a.findIndex(x => x.dept === c.dept) === i);
+    const falta = [!fotoOk(foto) && 'a foto', nome.split(/\s+/).length < 2 && 'o nome completo', (!cargos.length || cargos.some(c => !c.dept)) && 'o departamento', (!cargos.length || cargos.some(c => !c.funcao)) && 'a função em cada departamento', !nasc && 'a data de nascimento', !/^\d{10,11}$/.test(whats) && 'o WhatsApp com DDD'].filter(Boolean);
     if (falta.length) return mostraErro('perr', 'Falta preencher: ' + falta.join(', ') + '.');
     if (nasc > hoje()) return mostraErro('perr', 'A data de nascimento não pode ser no futuro.');
     trava(true);
     try {
       await F.setDoc(F.doc(db, 'perfis', st.user.uid), {
-        nome, foto, dept, funcao, nasc, whats, email: st.user.email || '', status: 'pendente', motivo: '',
+        nome, foto, cargos, nasc, whats, email: st.user.email || '', status: 'pendente', motivo: '',
         criadoEm: p.criadoEm || F.serverTimestamp(), atualizadoEm: F.serverTimestamp()
       });
       st.editando = false; st.dP = {}; desenha(); scrollTo({ top: 0 });
@@ -473,7 +488,7 @@ document.addEventListener('submit', async e => {
     trava(true);
     try {
       const p = st.perfil;
-      await F.addDoc(F.collection(db, 'solicitacoes'), { ...d, uid: st.user.uid, autor: p.nome, autorDept: p.dept, autorWhats: p.whats, status: 'pendente', motivo: '', criadoEm: F.serverTimestamp() });
+      await F.addDoc(F.collection(db, 'solicitacoes'), { ...d, uid: st.user.uid, autor: p.nome, autorDept: cargosDe(p).map(c => c.dept).join(', ').slice(0, 150), autorWhats: p.whats, status: 'pendente', motivo: '', criadoEm: F.serverTimestamp() });
       st.enviado = d.titulo; st.dE = { local: '' }; desenha(); scrollTo({ top: 0 });
     } catch { mostraErro('eerr', 'Não foi possível enviar. Verifique a internet e tente de novo.'); trava(false); }
   }
@@ -497,6 +512,8 @@ document.addEventListener('click', async e => {
   }
   if (acao === 'sair') { st.authModo = 'entrar'; await A.signOut(auth); st.avisos = []; lsJ.set('cad-avisos', []); return; }
   if (acao === 'uid') { try { await navigator.clipboard.writeText(st.user.uid); b.textContent = 'Copiado!'; } catch { b.textContent = 'Selecione e copie o código'; } return; }
+  if (acao === 'addc') { const c = cargosRascunho(); c.push({ dept: '', funcao: '' }); desenha(); const n = document.getElementById('pcd' + (c.length - 1)); if (n) n.focus(); return; }
+  if (acao === 'rmc') { cargosRascunho().splice(+k, 1); return desenha(); }
   if (acao === 'editar') { st.editando = true; st.dP = {}; return desenha(); }
   if (acao === 'cancelaEd') { st.editando = false; st.dP = {}; return desenha(); }
   if (acao === 'outro') { st.enviado = null; return desenha(); }

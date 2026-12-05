@@ -21,11 +21,10 @@ service cloud.firestore {
     function dataOk(v) { return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
 
     function perfilValido(d) {
-      return d.keys().hasOnly(['nome', 'foto', 'dept', 'funcao', 'nasc', 'whats', 'email', 'status', 'motivo', 'criadoEm', 'atualizadoEm'])
+      return d.keys().hasOnly(['nome', 'foto', 'cargos', 'nasc', 'whats', 'email', 'status', 'motivo', 'criadoEm', 'atualizadoEm'])
         && texto(d.nome, 150) && d.nome.size() > 3
         && d.foto is string && d.foto.size() < 400000 && d.foto.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+')
-        && texto(d.dept, 150) && d.dept.size() > 0
-        && texto(d.funcao, 150) && d.funcao.size() > 0
+        && d.cargos is list && d.cargos.size() > 0 && d.cargos.size() <= 10
         && dataOk(d.nasc)
         && d.whats is string && d.whats.matches('[0-9]{10,11}')
         && texto(d.email, 200)
