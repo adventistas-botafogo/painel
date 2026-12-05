@@ -274,7 +274,7 @@ const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastorado','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',evPass:false};
+const S={aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
 let db=null;
 const cfg=k=>(Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k]);
 const co=c=>{const i=cfg('cultos').indexOf(c);return i<0?99:i};
@@ -348,11 +348,16 @@ function escalas(){
 
 function eventos(){
  const t=hoje();
- const xs=S.ev.filter(e=>S.evPass?fim(e)<t:fim(e)>=t).sort((a,b)=>(S.evPass?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
- $('#v-eventos').innerHTML=`<div class=bar><h2>Eventos</h2><button type=button id=evt>${S.evPass?'Ver próximos':'Ver passados'}</button><button type=button class="pri w" data-new=ev>Novo evento</button></div>
+ const M=S.eMode,P=M==='pass',[ia,ib]=M==='dia'?[S.eDia,S.eDia]:M==='mes'?[S.eMes+'-01',S.eMes+'-31']:M==='per'?[S.eDe||'0000',S.eAte||'9999']:P?['0000',addD(t,-1)]:[t,'9999'];
+ const xs=S.ev.filter(e=>e.data<=ib&&fim(e)>=ia&&!(P&&fim(e)>=t)).sort((a,b)=>(P?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
+ const MOD=[['prox','Próximos'],['pass','Passados'],['dia','Um dia'],['mes','Um mês'],['per','Período']];
+ const ctl=M==='dia'?`<label class=f>Dia<input type=date id=ef_dia value="${esc(S.eDia)}"></label>`:M==='mes'?`<label class=f>Mês<input type=month id=ef_mes value="${esc(S.eMes)}"></label>`:M==='per'?`<label class=f>De<input type=date id=ef_de value="${esc(S.eDe)}"></label><label class=f>Até<input type=date id=ef_ate value="${esc(S.eAte)}"></label>`:'';
+ const qual=M==='dia'?dw(S.eDia)+', '+dm(S.eDia):M==='mes'?MES[pd(S.eMes+'-01').getMonth()]+' de '+S.eMes.slice(0,4):M==='per'?(S.eDe&&S.eAte?per(S.eDe,S.eAte):S.eDe?'a partir de '+dm(S.eDe):S.eAte?'até '+dm(S.eAte):'todas as datas'):'';
+ $('#v-eventos').innerHTML=`<div class=bar><h2>Eventos</h2><button type=button class="pri w" data-new=ev>Novo evento</button></div>
+ <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-emod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div>${ctl?`<div class=agc>${ctl}</div>`:''}</div>
+ ${qual?`<p style="margin:0 0 6px;color:var(--mut);font-size:14px">${xs.length} evento${xs.length===1?'':'s'} em ${esc(qual)}</p>`:''}
  ${xs.map(e=>{const d=pd(e.data);return `<div class=ev id="ev-${esc(e.id)}"><div class=dt><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)} · ${dw(e.data).slice(0,3)}</span></div><div><h3>${esc(e.titulo)}${ex(e)}</h3><div style="color:var(--mut)">${[ate(e),e.hora,e.local,e.dept].filter(Boolean).map(esc).join(' · ')}</div>${e.obs?`<p style="margin:6px 0 0">${esc(e.obs)}</p>`:''}
- ${chips(e)}</div>${btns('ev',e.id)}</div>`}).join('')||`<p class=empty>${S.evPass?'Nenhum evento passado.':'Nenhum evento marcado. Use “Novo evento”.'}</p>`}`;
- $('#evt').onclick=()=>{S.evPass=!S.evPass;eventos()};
+ ${chips(e)}</div>${btns('ev',e.id)}</div>`}).join('')||`<p class=empty>${P?'Nenhum evento passado.':M==='prox'?'Nenhum evento marcado. Use “Novo evento”.':'Nenhum evento nesse período.'}</p>`}`;
 }
 
 function recados(){
@@ -525,14 +530,15 @@ function txtEv(e){return `*${e.titulo}*\n${dw(e.data)}, ${dm(e.data)}${fim(e)!==
 function copy(t){const fb=()=>{$('#frm').innerHTML=`<h3>Copie o texto</h3><textarea rows=10 id=ctx></textarea><div class=ft><button type=button id=fx class=pri>Fechar</button></div>`;$('#ctx').value=t;$('#fx').onclick=()=>$('#dlg').close();$('#frm').onsubmit=e=>e.preventDefault();$('#dlg').showModal();$('#ctx').select()};
  try{navigator.clipboard.writeText(t).then(()=>toast('Texto copiado. É só colar no WhatsApp.'),fb)}catch(e){fb()}}
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-amod],[data-pged],[data-partes]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-amod],[data-emod],[data-pged],[data-partes]');if(!b)return;const ds=b.dataset;
  if(ds.partes){const id=ds.partes;if(pOpen.has(id))pOpen.delete(id);else pOpen.add(id);redes();const n=document.querySelector('[data-partes="'+CSS.escape(id)+'"]');if(n)n.focus();return}
  if(ds.pged)return progForm(ds.pged);
  if(ds.cal){S.calDia=ds.cal;return calendario()}
  if(ds.calm!==undefined){const n=+ds.calm;if(!n){S.calMes=hoje().slice(0,7);S.calDia=hoje()}else{const d=pd(S.calMes+'-01');d.setMonth(d.getMonth()+n);S.calMes=ymd(d).slice(0,7);S.calDia=S.calMes+'-01'}return calendario()}
  if(ds.mtab){S.mtab=ds.mtab;return mundo()}
  if(ds.amod){S.aMode=ds.amod;return mundo()}
- if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.evPass=o.data<hoje();S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
+ if(ds.emod){S.eMode=ds.emod;return eventos()}
+ if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.eMode=fim(o)<hoje()?'pass':'prox';S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
  if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
  if(ds.goprog){S.stab='prog';head();$('#sab').scrollIntoView({block:'start'});return}
  if(ds.stab){S.stab=ds.stab;return head()}
@@ -550,7 +556,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.del){const[k,id]=ds.del.split(':'),o=one(k,id);if(!o||!db)return;const{id:_,...body}=o;
   try{await db.collection(C[k]).doc(id).delete();toast('Apagado.',()=>db.collection(C[k]).doc(id).set(body).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
  if(ds.chip){const[id,f]=ds.chip.split(':'),o=one('ev',id);if(!o)return;const{id:_,...body}=o;await save('ev',id,{...body,div:{...(o.div||{}),[f]:!(o.div||{})[f]}})}});
-document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||AG==='aDe'||AG==='aAte'){S[AG]=v;mundo();const n=$('#'+id);if(n)n.focus()}return}
+document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
  if(e.target.id==='fcal'){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){S.calDia=v;S.calMes=v.slice(0,7);calendario()}return}const ps=e.target.dataset&&e.target.dataset.pstat;if(ps){const o=one('post',ps);if(o){const{id:_,...body}=o;save('post',ps,{...body,status:e.target.value})}return}
  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const o=one('rec',id);if(!o)return;const{id:_,...body}=o;save('rec',id,{...body,feito:e.target.checked})});
 
