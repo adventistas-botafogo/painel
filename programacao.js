@@ -83,20 +83,11 @@ function folha(p) {
   <tbody>${p.itens.map(i => `<tr><td>${esc(i.hora)}</td><td>${i.linhas.map(linhaHtml).join('')}</td><td>${esc(minTxt(i.min))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
-// ---------- Bloco na aba Programação ----------
-const vs = { ini: hoje(), sel: null };
-const blk = document.createElement('section');
-blk.id = 'pgv';
-blk.setAttribute('aria-labelledby', 'pgvt');
-
-function diaPadrao() {
-  const d0 = vs.ini;
-  for (let i = 0; i < 7; i++) { const d = addD(d0, i); if (progDe(d)) return d; }
-  for (let i = 0; i < 7; i++) { const d = addD(d0, i); if (pd(d).getDay() === 6) return d; }
-  return d0;
-}
+// ---------- Aba Programação: "Hoje" e "Próximos 7 dias" ----------
+const vs = { aberto: null }; // dia aberto na lista dos próximos 7 dias
 const acoes = (d, adm) => { const sh = !!(navigator.canShare && window.File);
   return `<div class="pgact">${sh ? `<button type="button" class="pri" data-pgpdf="share" data-pgd="${d}">Compartilhar PDF</button>` : ''}<button type="button"${sh ? '' : ' class="pri"'} data-pgpdf="baixar" data-pgd="${d}">Baixar PDF</button>${adm ? `<button type="button" data-pgedit data-pgd="${d}">Editar programação</button>` : ''}</div>`; };
+const semProg = (d, adm, txt) => `<p class="empty">${txt}</p>${adm && CULTO.includes(pd(d).getDay()) ? `<div class="pgact"><button type="button" class="pri" data-pgedit data-pgd="${d}">Criar programação</button></div>` : ''}`;
 
 // Aba "Hoje": o dia atual, qualquer que seja (programação, eventos e escala de hoje)
 const hojeBlk = document.createElement('section');
@@ -104,52 +95,43 @@ hojeBlk.id = 'pghoje';
 function desenharHoje() {
   const d = hoje(), p = progDe(d), adm = ehAdmin(), D = (painel() && painel().dados()) || {};
   const evs = (D.ev || []).filter(e => e.data <= d && (e.dataFim && e.dataFim > e.data ? e.dataFim : e.data) >= d).sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
-  const esc = (D.esc || []).filter(x => x.data === d);
-  const cultos = [...new Set(esc.map(x => x.culto || 'Escala'))];
+  const es = (D.esc || []).filter(x => x.data === d);
+  const cultos = [...new Set(es.map(x => x.culto || 'Escala'))];
   let prox = null;
-  for (let i = 1; i <= 14 && !prox; i++) { const x = addD(d, i); if (progDe(x) || CULTO.includes(pd(x).getDay())) prox = x; }
-  hojeBlk.innerHTML = `<div class="pgcab"><p class="pghj">Hoje</p><h2>${esc_(dLonga(d))}</h2>${p && p.titulo ? `<p>${esc_(p.titulo)}</p>` : ''}</div>
-  ${p ? acoes(d, adm) + folha(p) : `<p class="empty">${CULTO.includes(pd(d).getDay()) ? 'A programação do culto de hoje ainda não foi lançada.' : 'Hoje não tem culto.'}</p>${adm && CULTO.includes(pd(d).getDay()) ? `<div class="pgact"><button type="button" class="pri" data-pgedit data-pgd="${d}">Criar programação</button></div>` : ''}`}
-  ${evs.length ? `<h3 class="pgsec">Eventos de hoje</h3><ul class="pglist">${evs.map(e => `<li><span>${esc_(e.hora || '')}</span><span><b>${esc_(e.titulo)}</b>${e.local ? ' · ' + esc_(e.local) : ''}</span></li>`).join('')}</ul>` : ''}
-  ${esc.length ? `<h3 class="pgsec">Escala de hoje</h3>${cultos.map(c => `<h4 class="pgsub">${esc_(c)}</h4><ul class="pglist">${esc.filter(x => (x.culto || 'Escala') === c).map(x => `<li><span>${esc_(x.dept || '')}${x.funcao ? ' · ' + esc_(x.funcao) : ''}</span><b>${esc_(x.pessoa)}</b></li>`).join('')}</ul>`).join('')}` : ''}
-  ${!p && !evs.length && prox ? `<div class="pgact" style="margin-top:14px"><button type="button" data-pgdia="${prox}">Ver o próximo culto: ${esc_(dLonga(prox).toLowerCase())} ›</button></div>` : ''}`;
-}
-const esc_ = esc;
-
-function desenhar() {
-  if (!vs.sel) vs.sel = diaPadrao();
-  const dias = Array.from({ length: 7 }, (_, i) => addD(vs.ini, i));
-  const p = progDe(vs.sel), adm = ehAdmin();
-  blk.innerHTML = `<h2 id="pgvt" class="vh">Programação dos cultos</h2>
-  <p class="pgvsub">Toque no dia para ver a programação.${adm ? ' <b>Você pode editar.</b>' : ''}</p>
-  <div class="pgsem"><button type="button" class="pgnav" data-pgsem="-7" aria-label="Semana anterior">‹</button>
-  <div class="pgdias" role="group" aria-label="Dias da semana">${dias.map(d => { const g = pd(d), tem = !!progDe(d); return `<button type="button" class="pgd${CULTO.includes(g.getDay()) ? ' cu' : ''}${d === hoje() ? ' hj' : ''}" data-pgdia="${d}" aria-pressed="${d === vs.sel}" aria-label="${esc(dLonga(d))}${tem ? ', tem programação' : ''}"><small>${CURTO[g.getDay()]}</small><b>${g.getDate()}</b><i${tem ? '' : ' hidden'}></i></button>`; }).join('')}</div>
-  <button type="button" class="pgnav" data-pgsem="7" aria-label="Próxima semana">›</button></div>
-  <div class="pgcab"><h3>${esc(dLonga(vs.sel))}</h3>${p && p.titulo ? `<p>${esc(p.titulo)}</p>` : ''}</div>
-  ${p ? acoes(vs.sel, adm) + folha(p)
-    : `<p class="empty">Ainda não há programação para este dia.</p>${adm ? '<div class="pgact"><button type="button" class="pri" data-pgedit>Criar programação</button></div>' : ''}`}`;
+  for (let i = 1; i <= 6 && !prox; i++) { const x = addD(d, i); if (progDe(x) || CULTO.includes(pd(x).getDay())) prox = x; }
+  hojeBlk.innerHTML = `<div class="pgcab"><p class="pghj">Hoje</p><h2>${esc(dLonga(d))}</h2>${p && p.titulo ? `<p>${esc(p.titulo)}</p>` : ''}</div>
+  ${p ? acoes(d, adm) + folha(p) : semProg(d, adm, CULTO.includes(pd(d).getDay()) ? 'A programação do culto de hoje ainda não foi lançada.' : 'Hoje não tem culto.')}
+  ${evs.length ? `<h3 class="pgsec">Eventos de hoje</h3><ul class="pglist">${evs.map(e => `<li><span>${esc(e.hora || '')}</span><span><b>${esc(e.titulo)}</b>${e.local ? ' · ' + esc(e.local) : ''}</span></li>`).join('')}</ul>` : ''}
+  ${es.length ? `<h3 class="pgsec">Escala de hoje</h3>${cultos.map(c => `<h4 class="pgsub">${esc(c)}</h4><ul class="pglist">${es.filter(x => (x.culto || 'Escala') === c).map(x => `<li><span>${esc(x.dept || '')}${x.funcao ? ' · ' + esc(x.funcao) : ''}</span><b>${esc(x.pessoa)}</b></li>`).join('')}</ul>`).join('')}` : ''}
+  ${!p && prox ? `<div class="pgact" style="margin-top:14px"><button type="button" data-pgdia="${prox}">Ver o próximo culto: ${esc(dLonga(prox).toLowerCase())} ›</button></div>` : ''}`;
 }
 
-// Liga o bloco na aba (o painel redesenha a aba inteira a cada atualização)
+// Aba "Próximos 7 dias": tocar no dia abre a programação dele ali mesmo, com PDF
 const vsem = document.getElementById('v-semana');
+function dias() {
+  const adm = ehAdmin();
+  vsem.querySelectorAll(':scope > .cols .day').forEach((el, i) => {
+    const d = addD(hoje(), i), p = progDe(d), cu = CULTO.includes(pd(d).getDay()), c = el.children[1];
+    el.dataset.pgdia = d;
+    el.classList.toggle('pgab', vs.aberto === d);
+    if (!c) return;
+    c.querySelector('.pgver')?.remove(); c.querySelector('.pgexp')?.remove();
+    if (!p && !(cu && adm)) return;
+    if (p) c.querySelector(':scope > .empty')?.remove();
+    const ab = vs.aberto === d;
+    c.insertAdjacentHTML('afterbegin', `<button type="button" class="pgver" data-pgdia="${d}" aria-expanded="${ab}">${p ? (ab ? 'Fechar programação ▴' : 'Ver programação do culto ▾') : (ab ? 'Fechar ▴' : 'Programação do culto ▾')}</button>`);
+    if (ab) c.insertAdjacentHTML('beforeend', `<div class="pgexp">${p ? (p.titulo ? `<p class="pgtit">${esc(p.titulo)}</p>` : '') + acoes(d, adm) + folha(p) : semProg(d, adm, 'Ainda não há programação para este culto.')}</div>`);
+  });
+}
 function encaixa() {
   if (!vsem) return;
-  if (vsem.firstChild !== hojeBlk || hojeBlk.nextSibling !== blk) { vsem.prepend(blk); vsem.prepend(hojeBlk); }
-  desenhar(); desenharHoje();
-  // Linhas "Os próximos 7 dias": tocar no dia abre a programação dele
-  vsem.querySelectorAll(':scope > .cols .day').forEach((el, i) => {
-    const d = addD(hoje(), i);
-    el.dataset.pgdia = d;
-    if (progDe(d) && !el.querySelector('.pgver')) {
-      const c = el.children[1];
-      if (c) { c.querySelector('.empty')?.remove(); c.insertAdjacentHTML('afterbegin', `<button type="button" class="pgver" data-pgdia="${d}">Programação do culto ›</button>`); }
-    }
-  });
+  if (vsem.firstChild !== hojeBlk) vsem.prepend(hojeBlk);
+  desenharHoje(); dias();
 }
 if (vsem) { new MutationObserver(encaixa).observe(vsem, { childList: true }); encaixa(); }
 
-// ---------- Abas da Programação: Hoje | Programação dos cultos | Próximos 7 dias ----------
-const ABAS = [['hoje', 'Hoje'], ['cultos', 'Programação dos cultos'], ['dias', 'Próximos 7 dias']];
+// ---------- Abas: Hoje | Próximos 7 dias ----------
+const ABAS = [['hoje', 'Hoje'], ['dias', 'Próximos 7 dias']];
 const barra = document.createElement('div');
 barra.id = 'pgabas';
 barra.setAttribute('role', 'tablist');
@@ -160,32 +142,32 @@ function aba(k) {
   for (const [a] of ABAS) document.body.classList.toggle('pga-' + a, a === k);
   barra.querySelectorAll('[data-pgaba]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pgaba === k)));
 }
-// "Hoje" vira "Sábado" nos outros dias da semana, porque ali aparece o próximo sábado
 barra.addEventListener('click', e => { const b = e.target.closest('[data-pgaba]'); if (b) { aba(b.dataset.pgaba); scrollTo({ top: 0 }); } });
 barra.addEventListener('keydown', e => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   const bs = [...barra.querySelectorAll('[data-pgaba]')], i = bs.indexOf(document.activeElement);
   if (i < 0) return;
-  const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); aba(n.dataset.pgaba);
+  const n = bs[(i + 1) % bs.length]; n.focus(); aba(n.dataset.pgaba);
 });
-addEventListener('hashchange', () => { if (location.hash === '#semana') aba('hoje'); });
+addEventListener('hashchange', () => { if (location.hash === '#semana') { aba('hoje'); vs.aberto = null; dias(); } });
 aba('hoje');
 
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-pgdia],[data-pgsem],[data-pgpdf],[data-pgedit]');
-  if (!b || !blk.isConnected) return;
-  if (b.dataset.pgsem) { vs.ini = addD(vs.ini, +b.dataset.pgsem); vs.sel = null; desenhar(); return; }
+  const b = e.target.closest('[data-pgdia],[data-pgpdf],[data-pgedit]');
+  if (!b || !vsem || !vsem.contains(b)) return;
   if (b.dataset.pgdia) {
-    if (e.target.closest('a,input,[data-ed],[data-del]')) return;
-    const d = b.dataset.pgdia;
-    if (d < vs.ini || d > addD(vs.ini, 6)) vs.ini = d;
-    vs.sel = d; desenhar();
-    if (!blk.contains(b)) { aba('cultos'); scrollTo({ top: 0 }); }
-    else blk.querySelector(`[data-pgdia="${d}"]`)?.focus();
+    if (e.target.closest('a,input,select,.pgexp,[data-ed],[data-del],[data-new]')) return;
+    const d = b.dataset.pgdia, deHoje = hojeBlk.contains(b);
+    vs.aberto = vs.aberto === d && !deHoje ? null : d;
+    dias();
+    if (deHoje) aba('dias');
+    const linha = vsem.querySelector(`.day[data-pgdia="${d}"]`);
+    if (linha && vs.aberto) linha.scrollIntoView({ block: 'start', behavior: deHoje ? 'auto' : 'smooth' });
+    linha?.querySelector('.pgver')?.focus({ preventScroll: true });
     return;
   }
-  if (b.dataset.pgpdf) return pdf(b.dataset.pgd || vs.sel, b.dataset.pgpdf, b);
-  if (b.hasAttribute('data-pgedit')) return editar(b.dataset.pgd || vs.sel);
+  if (b.dataset.pgpdf) return pdf(b.dataset.pgd, b.dataset.pgpdf, b);
+  if (b.hasAttribute('data-pgedit')) return editar(b.dataset.pgd);
 });
 
 // ---------- Firebase: programações do app ----------
@@ -200,7 +182,7 @@ function liga() {
   }, () => {});
 }
 addEventListener('cadastro:pronto', liga);
-addEventListener('cadastro:admin', () => { if (blk.isConnected) { desenhar(); desenharHoje(); } });
+addEventListener('cadastro:admin', () => encaixa());
 liga();
 
 // ---------- Edição (só administradora) ----------
@@ -316,7 +298,7 @@ frm.addEventListener('submit', async e => {
     atualizadoEm: new Date().toISOString()
   };
   const bt = frm.querySelector('.pri'); bt.disabled = true; bt.textContent = 'Salvando…';
-  try { await c.F.setDoc(c.F.doc(c.db, COL, ed.data), corpo); dlg.close(); vs.sel = ed.data; toast('Programação salva. Já aparece para todos.'); }
+  try { await c.F.setDoc(c.F.doc(c.db, COL, ed.data), corpo); dlg.close(); if (ed.data !== hoje()) vs.aberto = ed.data; toast('Programação salva. Já aparece para todos.'); }
   catch { bt.disabled = false; bt.textContent = 'Salvar'; toast('Não foi possível salvar. Confira a internet e se você entrou na sua conta.'); }
 });
 
