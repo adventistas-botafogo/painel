@@ -105,7 +105,7 @@ function marca() {
 addEventListener('hashchange', () => { marca(); scrollTo({ top: 0 }); });
 marca();
 
-// Departamentos e cultos: mostra as listas só para leitura
+// Departamentos e líderes: mostra a lista de cultos só para leitura (os departamentos já aparecem na lista de líderes)
 const vaj = document.getElementById('v-ajustes');
 const listaDept = () => {
   if (vaj.querySelector('.dlist')) return;
@@ -113,7 +113,7 @@ const listaDept = () => {
   if (!cd || !cc) return;
   const li = t => t.split('\n').map(x => x.trim()).filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('');
   const d = document.createElement('div'); d.className = 'dlist';
-  d.innerHTML = '<h3>Departamentos</h3><ul>' + li(cd.value) + '</ul><h3>Cultos e programações</h3><ul>' + li(cc.value) + '</ul>';
+  d.innerHTML = '<h3>Cultos e programações</h3><ul>' + li(cc.value) + '</ul>';
   vaj.append(d);
 };
 new MutationObserver(listaDept).observe(vaj, { childList: true });

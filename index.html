@@ -178,19 +178,24 @@ dialog.wide{width:min(880px,96vw)}
 .prog .mn{font-size:13px;color:var(--mut);white-space:nowrap}
 .ro .w{display:none!important}
 .ro [data-done],.ro [data-pstat],.ro [data-chip],.ro [data-res]{pointer-events:none}
-.lid{margin:0 0 34px}
-.lidh{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin-bottom:4px}
+.lid{margin:0 0 34px;max-width:760px}
+.lidh{display:grid;gap:10px;margin-bottom:6px}
 .lidh h3{font-size:clamp(24px,3vw,30px)}.lidh p{margin:4px 0 0;color:var(--mut);font-size:15px}
-.lidh label.f{flex:0 1 20em}.lidh input{width:100%}
-.lid h4{font:400 22px/1.2 "DM Serif Display",Georgia,serif;margin:26px 0 12px;color:var(--wine)}
+.lidh input{width:100%}
+.lid h4{font:400 21px/1.2 "DM Serif Display",Georgia,serif;margin:24px 0 8px;color:var(--wine)}
 :root[data-theme=dark] .lid h4{color:#e9a3bc}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lid h4{color:#e9a3bc}}
-.lgrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
-.lc img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:var(--sf)}
-.lc.duo{grid-column:span 2}.lc.duo img{aspect-ratio:8/5}
-.lc b{display:block;font-weight:600;line-height:1.25;margin-top:8px}
-.lc span{display:block;font-size:14px;line-height:1.3;color:var(--mut);margin-top:2px}
-@media(max-width:600px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.lidh label.f{flex:1 1 100%}}
+.ld{border:1px solid var(--ln);border-radius:10px;background:var(--bg);margin-bottom:8px}
+.ld summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 16px;color:var(--ink);font-weight:600;list-style:none}
+.ld summary::-webkit-details-marker{display:none}
+.ld summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
+.ld[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.ld[open]{background:var(--sf)}
+.lps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 14px;padding:4px 16px 16px}
+.lp b{display:block;font-weight:600;line-height:1.25}
+.lp span{display:block;font-size:14px;color:var(--mut);margin:2px 0 8px}
+.lp img{display:block;width:100%;max-width:104px;aspect-ratio:4/5;object-fit:cover;border-radius:8px;background:var(--bg)}
+.lp.duo{grid-column:1/-1}.lp.duo img{max-width:208px;aspect-ratio:8/5}
 .hid{display:none!important}
 details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 @media(max-width:900px){.top,.cols{grid-template-columns:minmax(0,1fr)}}
@@ -207,7 +212,7 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Painel Adventistas Botafogo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=lid2027">
+<link rel="stylesheet" href="app.css?v=lid2027b">
 </head>
 <body>
 <details class="interno" id="intn" role="note" open><summary class="wrap"><b>Planejamento interno da liderança da Igreja Adventista de Botafogo.</b></summary><div class="wrap">As informações deste painel podem mudar a qualquer momento. A comunicação oficial de eventos e programações para os membros continua sendo feita pelos canais oficiais da igreja: Instagram <a href="https://www.instagram.com/adventistasbotafogo/" target="_blank" rel="noopener">@adventistasbotafogo</a>, WhatsApp <a href="https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj" target="_blank" rel="noopener">“Informativos - Adventistas Botafogo”</a> e <a href="https://adventistasbotafogo.org.br/" target="_blank" rel="noopener">site</a>.</div></details>
@@ -286,16 +291,53 @@ const OPT={prioA:['Urgente','Importante'],prio:['Normal','Alta'],status:ST,nivel
 const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastorado','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
-const LID=[['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
- ['Tesouraria, Secretaria e Diaconato',[['Ronie Muniz Marques','Tesoureiro','ronie-muniz-marques'],['Sejaine Ferreira Cerqueira','Secretária','sejaine-ferreira-cerqueira'],['Gilvando Marcolino da Silveira','Diácono chefe','gilvando-marcolino-da-silveira'],['Ellen Oliveira Lellis','Diaconisa chefe','ellen-oliveira-lellis']]],
- ['Ministérios e departamentos',[['Kleber da Silva de Souza','Ministério de Mordomia Cristã','kleber-da-silva-de-souza'],['Kelly Rodrigues da Silva','Coordenação de Interessados','kelly-rodrigues-da-silva'],['Janete da Silva Cardoso','Coordenação de Pequenos Grupos','janete-da-silva-cardoso'],['Cintia Augustinha dos Santos Freire','Escola Sabatina · Adultos','cintia-augustinha-dos-santos-freire'],['Manuela Fernandes de Jesus','Escola Sabatina · Jovens','manuela-fernandes-de-jesus'],['Thiago Somolinos Soldani','Escola Sabatina · Virtual','thiago-somolinos-soldani'],['Patrícia Sampaio Stabenow','Ministério dos Adolescentes','patricia-sampaio-stabenow'],['Eliane Corrêa Silva de Souza','Ministério da Criança','eliane-correa-silva-de-souza'],['Brenda Alejandra da Silva','Ministério dos Desbravadores','brenda-alejandra-da-silva'],['Rosamaria Calvo Soper','Ministério dos Aventureiros','rosamaria-calvo-soper'],['André Luis Martins Guimarães','Ministério da ASA','andre-luis-martins-guimaraes'],['Sarah Regina Kremer','Ministério da Terceira Idade','sarah-regina-kremer'],['Brenda de Souza Araújo Teles','Ministério da Ornamentação','brenda-de-souza-araujo-teles'],['Gisely Ribeiro Chagas','Ministério da Comunicação, Social Media e Transmissão','gisely-ribeiro-chagas'],['Gisely Ribeiro Chagas','Ministério da Programação','gisely-ribeiro-chagas'],['Esdras Cavalcanti de Almeida','Ministério da Sonoplastia','esdras-cavalcanti-de-almeida'],['Edivânia Teixeira Mazza dos Nascimento','Ministério da Mulher','edivania-teixeira-mazza-dos-nascimento'],['Eduardo Vasconcellos Belga','Ministério da Saúde','eduardo-vasconcellos-belga'],['Marcely Lengruber e Virgílio Gomes do Nascimento','Ministério da Família','marcely-lengruber-e-virgilio-gomes-do-nascimento',1],['Luciana Lins Brotto Guimarães','Núcleo de Missões','luciana-lins-brotto-guimaraes'],['George Candido da Conceição','Ministério do Evangelismo','george-candido-da-conceicao'],['Iagmary Almeida Marques','Ministério da Recepção','iagmary-almeida-marques'],['Vilmar dos Anjos Barros','Ministério de Liberdade Religiosa e Assuntos Públicos','vilmar-dos-anjos-barros'],['Karen Aparecida Fazekas Kalbermatter','Mutirão de Natal','karen-aparecida-fazekas-kalbermatter'],['Diéferson André da Silva','Ministério do Patrimônio','dieferson-andre-da-silva'],['Maria Eduarda Brotto Guimarães','Ministério dos Universitários','maria-eduarda-brotto-guimaraes'],['Francisco Alexandrino Junior','Mini Centro Criacionista (SCB)','francisco-alexandrino-junior'],['Marcelo Malta','Educação · Escola Adventista','marcelo-malta'],['Ronie Muniz Marques','Conselho Escolar','ronie-muniz-marques'],['Artur Elias Marski','Coordenação de Classes Bíblicas','artur-elias-marski'],['Thiago Somolinos Soldani','Centro White','thiago-somolinos-soldani'],['Robson dos Santos Moreira','Ministério de Publicações','robson-dos-santos-moreira'],['Camila Cafezeiro Sotero de Souza','Escola Cristã de Férias','camila-cafezeiro-sotero-de-souza'],['Laura Storch Fezer','Ministério Jovem Distrital','laura-storch-fezer']]]];
+const LID=[['Liderança da igreja',[['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
+ ['Tesouraria',[['Ronie Muniz Marques','Tesoureiro','ronie-muniz-marques']]],
+ ['Secretaria',[['Sejaine Ferreira Cerqueira','Secretária','sejaine-ferreira-cerqueira']]],
+ ['Diaconato',[['Gilvando Marcolino da Silveira','Diácono chefe','gilvando-marcolino-da-silveira']]],
+ ['Diaconisas',[['Ellen Oliveira Lellis','Diaconisa chefe','ellen-oliveira-lellis']]]]],
+ ['Ministérios e departamentos',[['Ministério de Mordomia Cristã',[['Kleber da Silva de Souza','Líder','kleber-da-silva-de-souza']]],
+ ['Coordenação de Interessados',[['Kelly Rodrigues da Silva','Líder','kelly-rodrigues-da-silva']]],
+ ['Coordenação de Pequenos Grupos',[['Janete da Silva Cardoso','Líder','janete-da-silva-cardoso']]],
+ ['Escola Sabatina · Adultos',[['Cintia Augustinha dos Santos Freire','Líder','cintia-augustinha-dos-santos-freire']]],
+ ['Escola Sabatina · Jovens',[['Manuela Fernandes de Jesus','Líder','manuela-fernandes-de-jesus']]],
+ ['Escola Sabatina · Virtual',[['Thiago Somolinos Soldani','Líder','thiago-somolinos-soldani']]],
+ ['Ministério dos Adolescentes',[['Patrícia Sampaio Stabenow','Líder','patricia-sampaio-stabenow']]],
+ ['Ministério da Criança',[['Eliane Corrêa Silva de Souza','Líder','eliane-correa-silva-de-souza']]],
+ ['Ministério dos Desbravadores',[['Brenda Alejandra da Silva','Líder','brenda-alejandra-da-silva']]],
+ ['Ministério dos Aventureiros',[['Rosamaria Calvo Soper','Líder','rosamaria-calvo-soper']]],
+ ['Ministério da ASA',[['André Luis Martins Guimarães','Líder','andre-luis-martins-guimaraes']]],
+ ['Ministério da Terceira Idade',[['Sarah Regina Kremer','Líder','sarah-regina-kremer']]],
+ ['Ministério da Ornamentação',[['Brenda de Souza Araújo Teles','Líder','brenda-de-souza-araujo-teles']]],
+ ['Ministério da Comunicação, Social Media e Transmissão',[['Gisely Ribeiro Chagas','Líder','gisely-ribeiro-chagas']]],
+ ['Ministério da Programação',[['Gisely Ribeiro Chagas','Líder','gisely-ribeiro-chagas']]],
+ ['Ministério da Sonoplastia',[['Esdras Cavalcanti de Almeida','Líder','esdras-cavalcanti-de-almeida']]],
+ ['Ministério da Mulher',[['Edivânia Teixeira Mazza dos Nascimento','Líder','edivania-teixeira-mazza-dos-nascimento']]],
+ ['Ministério da Saúde',[['Eduardo Vasconcellos Belga','Líder','eduardo-vasconcellos-belga']]],
+ ['Ministério da Família',[['Marcely Lengruber e Virgílio Gomes do Nascimento','Líderes','marcely-lengruber-e-virgilio-gomes-do-nascimento']]],
+ ['Núcleo de Missões',[['Luciana Lins Brotto Guimarães','Líder','luciana-lins-brotto-guimaraes']]],
+ ['Ministério do Evangelismo',[['George Candido da Conceição','Líder','george-candido-da-conceicao']]],
+ ['Ministério da Recepção',[['Iagmary Almeida Marques','Líder','iagmary-almeida-marques']]],
+ ['Ministério de Liberdade Religiosa e Assuntos Públicos',[['Vilmar dos Anjos Barros','Líder','vilmar-dos-anjos-barros']]],
+ ['Mutirão de Natal',[['Karen Aparecida Fazekas Kalbermatter','Líder','karen-aparecida-fazekas-kalbermatter']]],
+ ['Ministério do Patrimônio',[['Diéferson André da Silva','Líder','dieferson-andre-da-silva']]],
+ ['Ministério dos Universitários',[['Maria Eduarda Brotto Guimarães','Líder','maria-eduarda-brotto-guimaraes']]],
+ ['Mini Centro Criacionista (SCB)',[['Francisco Alexandrino Junior','Líder','francisco-alexandrino-junior']]],
+ ['Educação · Escola Adventista',[['Marcelo Malta','Líder','marcelo-malta']]],
+ ['Conselho Escolar',[['Ronie Muniz Marques','Líder','ronie-muniz-marques']]],
+ ['Coordenação de Classes Bíblicas',[['Artur Elias Marski','Líder','artur-elias-marski']]],
+ ['Centro White',[['Thiago Somolinos Soldani','Líder','thiago-somolinos-soldani']]],
+ ['Ministério de Publicações',[['Robson dos Santos Moreira','Líder','robson-dos-santos-moreira']]],
+ ['Escola Cristã de Férias',[['Camila Cafezeiro Sotero de Souza','Líder','camila-cafezeiro-sotero-de-souza']]],
+ ['Ministério Jovem Distrital',[['Laura Storch Fezer','Líder','laura-storch-fezer']]]]]];
 const sAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const lAb=new Set();
 const filtraLid=()=>{const q=sAc(S.lq.trim());let n=0;
- for(const g of document.querySelectorAll('.lid .lgr')){let k=0;for(const c of g.querySelectorAll('.lc')){const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}
+ for(const g of document.querySelectorAll('.lid .lgr')){let k=0;for(const c of g.querySelectorAll('.ld')){const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}
  const z=$('#lnone');if(z)z.hidden=!!n};
-const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div><h3 id=lidt>Líderes 2027</h3><p>Ancionato, diretoria e quem lidera cada ministério e departamento.</p></div><label class=f>Buscar nome ou ministério<input type=search id=lbus value="${esc(S.lq)}" placeholder="Ex.: Desbravadores"></label></div>
- ${LID.map(([g,xs])=>`<div class=lgr><h4>${esc(g)}</h4><ul class=lgrid>${xs.map(([n,c,f,duo])=>`<li class="lc${duo?' duo':''}" data-q="${esc(sAc(n+' '+c+' '+g))}"><img src="lideres/${f}.jpg" alt="${esc(n)}" loading=lazy width="${duo?600:300}" height=375><b>${esc(n)}</b><span>${esc(c)}</span></li>`).join('')}</ul></div>`).join('')}
- <p class=empty id=lnone hidden>Ninguém encontrado com essa busca.</p></section>`;
+const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div><h3 id=lidt>Líderes 2027</h3><p>Toque no departamento para ver quem é o responsável.</p></div><label class=f>Buscar departamento ou pessoa<input type=search id=lbus value="${esc(S.lq)}" placeholder="Ex.: Desbravadores"></label></div>
+ ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
+ <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
 const S={aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
 let db=null;
@@ -470,6 +512,7 @@ function ajustes(){
  <div><div class=side><h3>Quem vê e quem edita</h3><p>Todos os dados ficam salvos nesta página. Só você e quem você convidar como Editor podem alterar. Para os líderes de departamento apenas consultarem, compartilhe a página com eles como Leitor.</p></div>
  ${n?`<div class="side w"><h3>Dados de exemplo</h3><p>${n} itens marcados como “exemplo” foram colocados para você ver o painel funcionando.</p><button type=button id=dx>Apagar os ${n} exemplos</button></div>`:''}</div></div>`;
  $('#lbus').addEventListener('input',e=>{S.lq=e.target.value;filtraLid()});filtraLid();
+ $('.lid').addEventListener('toggle',e=>{const d=e.target.dataset&&e.target.dataset.d;if(d){if(e.target.open)lAb.add(d);else lAb.delete(d)}},true);
  $('#cd').value=cfg('departamentos').join('\n');$('#cc').value=cfg('cultos').join('\n');
  const ls=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
  $('#cf').onsubmit=async e=>{e.preventDefault();if(!db)return;try{await db.doc('config/geral').set({departamentos:ls($('#cd').value),cultos:ls($('#cc').value)});toast('Listas salvas.')}catch(er){toast('Não foi possível salvar.')}};
@@ -607,7 +650,7 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=lid2027"></script>
+<script src="app.js?v=lid2027b"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
