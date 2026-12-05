@@ -189,7 +189,7 @@ function telaEvento() {
     <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? st.perfil.dept)}</select></label>
     <label class="f">Data<input id="edata" type="date" name="data" required min="${hoje()}" value="${v('data')}"></label>
     <div id="edia" class="xdia" aria-live="polite">${d.data ? diaHtml(d.data) : ''}</div>
-    <label class="f"><span>Horário <span class="opc">(opcional)</span></span><input id="ehora" type="time" name="hora" value="${v('hora')}"></label>
+    <label class="f">Horário de início<input id="ehora" type="time" name="hora" required value="${v('hora')}"></label>
     <fieldset class="xloc"><legend>Local</legend>
       ${LOCAIS.map((l, i) => `<label><input type="radio" name="local" id="eloc${i}" value="${esc(l)}"${d.local === l ? ' checked' : ''}> ${esc(l)}</label>`).join('')}
     </fieldset>
@@ -465,7 +465,7 @@ document.addEventListener('submit', async e => {
 
   if (f.id === 'fevento') {
     const d = { titulo: val('titulo'), dept: val('dept'), data: val('data'), hora: val('hora'), local: st.dE.local || '', localOutro: st.dE.local === 'Outro' ? val('localOutro') : '', obs: val('obs') };
-    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !d.local && 'o local', d.local === 'Outro' && !d.localOutro && 'a descrição do local'].filter(Boolean);
+    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !/^\d{2}:\d{2}$/.test(d.hora) && 'o horário', !d.local && 'o local', d.local === 'Outro' && !d.localOutro && 'a descrição do local'].filter(Boolean);
     if (falta.length) return mostraErro('eerr', 'Falta preencher: ' + falta.join(', ') + '.');
     if (d.data < hoje()) return mostraErro('eerr', 'Escolha uma data a partir de hoje.');
     trava(true);
