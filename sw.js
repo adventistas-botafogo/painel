@@ -1,7 +1,7 @@
 // Painel Adventistas Botafogo: busca sempre a versão mais nova na internet
 // e guarda uma cópia para abrir mesmo sem conexão.
-const CACHE = 'painel-v1';
-const BASE = ['./', 'index.html', 'dados.json', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
+const CACHE = 'painel-v2';
+const BASE = ['./', 'index.html', 'dados.json', 'manifest.webmanifest', 'app.css', 'app.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
