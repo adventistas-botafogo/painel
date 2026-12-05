@@ -1,0 +1,546 @@
+// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
+// Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
+// as três áreas só mostram um aviso e o resto do app segue funcionando.
+import { firebaseConfig } from './firebase-config.js?v=cad1';
+
+const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = s => { const [a, b, c] = String(s || '').split('-').map(Number); return new Date(a || 2000, (b || 1) - 1, c || 1); };
+const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const dLonga = s => { const d = pd(s); return DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' de ' + d.getFullYear() : ''); };
+const dBr = s => s ? s.split('-').reverse().join('/') : '';
+const hoje = () => ymd(new Date());
+const digitos = s => String(s || '').replace(/\D/g, '');
+const fone = s => { const d = digitos(s).slice(0, 11); if (d.length < 3) return d; if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`; if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; };
+const wa = (num, msg) => { const d = digitos(num); return `https://wa.me/${d.length <= 11 ? '55' + d : d}?text=${encodeURIComponent(msg)}`; };
+const fotoOk = f => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(f || ''));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const lsJ = { get: (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch { return d; } }, set: (k, v) => ls.set(k, JSON.stringify(v)) };
+const painel = () => window.painel || { dados: () => ({ ev: [], prog: [] }), deps: () => [], eventosExtra: () => {} };
+
+const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
+const localTxt = e => e.local === 'Outro' ? (e.localOutro || 'Outro local') : e.local;
+const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', aprovacoes: 'Aprovações' };
+const ST = { pendente: ['Em análise', 'pend'], aprovado: ['Aprovado', 'ok'], recusado: ['Não aprovado', 'no'] };
+const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="selo ${c}">${t}</span>`; };
+
+// Estado
+const st = {
+  semConfig: !firebaseConfig, erroInicio: false,
+  user: undefined, perfil: undefined, admin: false,
+  minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {},
+  authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
+  dP: {}, dE: { local: '' }, msgAdm: '', avisos: lsJ.get('cad-avisos', [])
+};
+let F = null, A = null, db = null, auth = null, ouvintes = [];
+
+// Telas
+const box = document.createElement('div');
+box.id = 'extra';
+box.innerHTML = Object.keys(NOMES).map(k => `<section id="x-${k}" class="band" hidden><div class="wrap xw"></div></section>`).join('');
+$('main').after(box);
+
+const atual = () => { const h = location.hash.slice(1); return NOMES[h] ? h : null; };
+function rota() {
+  const v = atual();
+  document.body.classList.toggle('extra', !!v);
+  for (const k in NOMES) $('#x-' + k).hidden = k !== v;
+  if (v) { document.title = NOMES[v] + ' · Painel Adventistas Botafogo'; desenha(); }
+  else document.title = 'Painel Adventistas Botafogo';
+}
+addEventListener('hashchange', rota);
+
+function desenha() {
+  marcadores();
+  const v = atual();
+  if (!v) return;
+  const alvo = $('#x-' + v + ' .xw');
+  const ae = document.activeElement, fid = ae && alvo.contains(ae) && ae.id, sel = fid && ae.selectionStart;
+  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, aprovacoes: telaAprov })[v]();
+  if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} } }
+  if (v === 'novo-evento' && st.dE.data) carregaDia(st.dE.data);
+}
+
+const topo = (t, sub) => `<div class="bar"><h2>${esc(t)}</h2></div>${sub ? `<p class="xsub">${sub}</p>` : ''}`;
+const aviso = t => `<div class="xaviso">${t}</div>`;
+const carregando = () => '<p class="empty">Carregando…</p>';
+const SEMCONFIG = aviso('<b>Esta área está sendo preparada.</b><br>Em breve os líderes vão poder fazer o cadastro de perfil e cadastrar eventos e atividades por aqui. Enquanto isso, todas as outras áreas do app continuam funcionando normalmente.');
+
+// ---------- Meu perfil ----------
+function telaPerfil() {
+  const t = topo('Meu perfil');
+  if (st.semConfig) return t + SEMCONFIG;
+  if (st.erroInicio) return t + aviso('Não foi possível conectar agora. Verifique a internet e abra esta tela de novo.');
+  if (st.user === undefined) return t + carregando();
+  if (!st.user) return t + telaLogin();
+  if (st.perfil === undefined) return t + carregando();
+  if (!st.perfil || st.editando) return t + formPerfil();
+  return t + cartaoPerfil();
+}
+
+function telaLogin() {
+  const criar = st.authModo === 'criar';
+  return `<div class="xcx">
+  <p>Aqui os líderes e responsáveis de departamento fazem o <b>cadastro de perfil</b>. Depois que a Gisely (Programação) aprovar o seu cadastro, você pode <b>cadastrar eventos e atividades</b> da igreja pelo app.</p>
+  <p class="mut">Quem não tem cadastro continua usando normalmente todas as outras áreas do app.</p>
+  <button type="button" class="pri xbt" data-x="google">Entrar com a conta Google</button>
+  <p class="ou"><span>ou com e-mail e senha</span></p>
+  <div class="stabs" role="tablist"><button type="button" role="tab" aria-selected="${!criar}" data-x="modo:entrar">Já tenho conta</button><button type="button" role="tab" aria-selected="${criar}" data-x="modo:criar">Criar conta</button></div>
+  <form id="flog" class="xf" novalidate>
+    <label class="f">E-mail<input id="lmail" type="email" name="email" autocomplete="email" required></label>
+    <label class="f">Senha${criar ? ' (mínimo 6 caracteres)' : ''}<input id="lsenha" type="password" name="senha" autocomplete="${criar ? 'new-password' : 'current-password'}" minlength="6" required></label>
+    ${criar ? '<label class="f">Repita a senha<input id="lsenha2" type="password" name="senha2" autocomplete="new-password" minlength="6" required></label>' : ''}
+    <p class="xerr" id="lerr" role="alert"></p>
+    <button class="pri xbt">${criar ? 'Criar conta' : 'Entrar'}</button>
+    ${criar ? '' : '<button type="button" class="xlink" data-x="esqueci">Esqueci minha senha</button>'}
+  </form></div>`;
+}
+
+function opcoesDept(sel) {
+  const g = painel().deps();
+  return '<option value="">Selecione o departamento</option>' + g.map(([n, ds]) => `<optgroup label="${esc(n)}">${ds.map(d => `<option${d === sel ? ' selected' : ''}>${esc(d)}</option>`).join('')}</optgroup>`).join('');
+}
+
+function formPerfil() {
+  const p = st.perfil || {}, d = st.dP;
+  const v = k => esc(d[k] ?? p[k] ?? '');
+  const foto = d.foto ?? p.foto;
+  const ap = p.status === 'aprovado';
+  return `${st.perfil ? '' : '<p class="xsub">Preencha seus dados. Seu cadastro vai para análise e, depois de aprovado, você poderá cadastrar eventos e atividades.</p>'}
+  ${st.editando && ap ? aviso('Ao salvar alterações, seu cadastro volta para análise até ser aprovado de novo.') : ''}
+  <form id="fperfil" class="xf" novalidate>
+    <div class="xfoto">
+      <span class="av">${fotoOk(foto) ? `<img src="${esc(foto)}" alt="Sua foto">` : '<span>Foto</span>'}</span>
+      <label class="xbt2">${fotoOk(foto) ? 'Trocar foto' : 'Escolher foto'}<input type="file" id="pfoto" accept="image/*" hidden></label>
+    </div>
+    <label class="f">Nome completo<input id="pnome" name="nome" autocomplete="name" required value="${v('nome')}"></label>
+    <label class="f">Departamento<select id="pdept" name="dept" required>${opcoesDept(d.dept ?? p.dept)}</select></label>
+    <label class="f">Sua função nesse departamento<input id="pfuncao" name="funcao" required placeholder="Ex.: Líder, Secretária, Professor…" value="${v('funcao')}"></label>
+    <label class="f">Data de nascimento<input id="pnasc" type="date" name="nasc" required max="${hoje()}" value="${v('nasc')}"></label>
+    <label class="f">WhatsApp (com DDD)<input id="pwhats" type="tel" name="whats" inputmode="tel" autocomplete="tel-national" required placeholder="(21) 99999-9999" value="${esc(fone(d.whats ?? p.whats ?? ''))}"></label>
+    <p class="xerr" id="perr" role="alert"></p>
+    <div class="xbts"><button class="pri xbt">${st.perfil ? 'Salvar e enviar para análise' : 'Enviar cadastro'}</button>${st.perfil ? '<button type="button" class="xbt" data-x="cancelaEd">Cancelar</button>' : ''}</div>
+  </form>
+  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>`;
+}
+
+function cartaoPerfil() {
+  const p = st.perfil, s = p.status || 'pendente';
+  const stx = {
+    pendente: '<b>Cadastro em análise.</b> A Gisely (Programação) vai analisar o seu cadastro. Assim que for aprovado, aparece aqui e você recebe um aviso.',
+    aprovado: '<b>Cadastro aprovado!</b> Você já pode cadastrar eventos e atividades da igreja.',
+    recusado: `<b>Cadastro não aprovado.</b>${p.motivo ? ' Motivo: ' + esc(p.motivo) + '.' : ''} Você pode corrigir os dados e enviar de novo.`
+  }[s];
+  const minhas = [...st.minhas].sort((a, b) => String(b.data).localeCompare(String(a.data)));
+  return `<div class="pcard">
+    <span class="av g">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="Sua foto">` : ''}</span>
+    <div><b>${esc(p.nome)}</b><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: ${esc(fone(p.whats))}</span>${selo(s)}</div>
+  </div>
+  <div class="xst ${ST[s][1]}">${stx}</div>
+  <div class="xbts">
+    ${s === 'aprovado' ? '<a class="pri xbt" href="#novo-evento">Cadastrar evento ou atividade</a>' : ''}
+    <button type="button" class="xbt" data-x="editar">${s === 'recusado' ? 'Corrigir cadastro' : 'Editar cadastro'}</button>
+    ${st.admin ? '<a class="xbt" href="#aprovacoes">Aprovações</a>' : ''}
+  </div>
+  ${caixaNotif()}
+  <h3 class="xh3">Meus eventos e atividades</h3>
+  ${minhas.length ? `<ul class="xlist">${minhas.map(e => `<li>
+      <div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div>
+      <span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span>
+      <span>${esc(e.dept)}</span>
+      ${e.status === 'pendente' ? '<small>Em análise pelo pastorado e pelo departamento de Programação.</small>' : ''}
+      ${e.status === 'aprovado' ? '<small>Aprovado e incluído na agenda da igreja.</small>' : ''}
+      ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
+      ${e.status === 'pendente' ? `<button type="button" class="xlink" data-x="cancelaEv:${esc(e.id)}">Cancelar este pedido</button>` : ''}
+    </li>`).join('')}</ul>` : `<p class="empty">Você ainda não cadastrou nenhum evento.${s === 'aprovado' ? '' : ' Isso fica disponível depois que seu cadastro for aprovado.'}</p>`}
+  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>`;
+}
+
+function caixaNotif() {
+  if (!('Notification' in window)) {
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    return ios ? '<p class="xnot">Para receber avisos no iPhone, adicione o app à tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá. Os avisos também aparecem aqui e na tela de Início do app.</p>' : '';
+  }
+  if (Notification.permission === 'granted') return '<p class="xnot">Avisos ativados neste aparelho.</p>';
+  if (Notification.permission === 'denied') return '<p class="xnot">Os avisos estão bloqueados neste aparelho. Para receber, libere as notificações do app nas configurações do navegador. Os avisos também aparecem aqui e na tela de Início do app.</p>';
+  return '<div class="xnot"><span>Quer receber um aviso neste aparelho quando seu cadastro ou seus eventos forem aprovados?</span><button type="button" class="xbt" data-x="notif">Ativar avisos</button></div>';
+}
+
+// ---------- Cadastrar evento ----------
+function telaEvento() {
+  const t = topo('Cadastrar evento ou atividade');
+  if (st.semConfig) return t + SEMCONFIG;
+  if (st.erroInicio) return t + aviso('Não foi possível conectar agora. Verifique a internet e abra esta tela de novo.');
+  if (st.user === undefined || (st.user && st.perfil === undefined)) return t + carregando();
+  const bloq = msg => t + `<div class="xcx">${msg}</div>`;
+  if (!st.user) return bloq('<p>Só quem tem <b>cadastro de perfil aprovado</b> pode cadastrar eventos e atividades.</p><p class="mut">Faça seu cadastro em “Meu perfil”. Depois que ele for aprovado, você volta aqui.</p><a class="pri xbt" href="#perfil">Fazer meu cadastro</a>');
+  if (!st.perfil) return bloq('<p>Você ainda não preencheu o seu cadastro de perfil.</p><p class="mut">Só quem tem cadastro aprovado pode cadastrar eventos e atividades.</p><a class="pri xbt" href="#perfil">Preencher meu cadastro</a>');
+  if (st.perfil.status !== 'aprovado') return bloq(`<p>Seu cadastro de perfil está <b>${st.perfil.status === 'recusado' ? 'como não aprovado' : 'em análise'}</b>.</p><p class="mut">Assim que ele for aprovado, você poderá cadastrar eventos e atividades por aqui.</p><a class="xbt" href="#perfil">Ver meu perfil</a>`);
+  if (st.enviado) return t + `<div class="xst pend"><b>Evento enviado para análise!</b><br>“${esc(st.enviado)}” será analisado pelo pastorado e pelo departamento de Programação da igreja. Você acompanha a resposta em “Meu perfil” e recebe um aviso quando for aprovado.</div>
+    <div class="xbts"><a class="pri xbt" href="#perfil">Ver em Meu perfil</a><button type="button" class="xbt" data-x="outro">Cadastrar outro</button></div>`;
+  const d = st.dE, v = k => esc(d[k] ?? '');
+  return t + `<p class="xsub">O evento ou atividade cadastrado será analisado pelo <b>pastorado</b> e pelo <b>departamento de Programação</b> da igreja antes de entrar na agenda.</p>
+  <form id="fevento" class="xf" novalidate>
+    <label class="f">Nome do evento ou atividade<input id="etit" name="titulo" required value="${v('titulo')}"></label>
+    <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? st.perfil.dept)}</select></label>
+    <label class="f">Data<input id="edata" type="date" name="data" required min="${hoje()}" value="${v('data')}"></label>
+    <div id="edia" class="xdia" aria-live="polite">${d.data ? diaHtml(d.data) : ''}</div>
+    <label class="f"><span>Horário <span class="opc">(opcional)</span></span><input id="ehora" type="time" name="hora" value="${v('hora')}"></label>
+    <fieldset class="xloc"><legend>Local</legend>
+      ${LOCAIS.map((l, i) => `<label><input type="radio" name="local" id="eloc${i}" value="${esc(l)}"${d.local === l ? ' checked' : ''}> ${esc(l)}</label>`).join('')}
+    </fieldset>
+    ${d.local === 'Outro' ? `<label class="f">Qual é o local?<input id="eoutro" name="localOutro" required value="${v('localOutro')}" placeholder="Descreva o local"></label>` : ''}
+    <label class="f">Observações e descrição do evento ou atividade<textarea id="eobs" name="obs" rows="5" placeholder="Conte o que for importante: objetivo, público, horário de montagem, equipamentos, quem vai participar…">${v('obs')}</textarea></label>
+    <p class="xerr" id="eerr" role="alert"></p>
+    <button class="pri xbt">Enviar para análise</button>
+  </form>`;
+}
+
+// O que já existe na data escolhida (agenda da igreja, cultos e pedidos em análise)
+function jaNoDia(d, ignorar) {
+  const S = painel().dados(), wd = pd(d).getDay(), it = [];
+  const ceia = (S.ev || []).some(e => e.data === d && /santa ceia/i.test(String(e.titulo)));
+  if (wd === 6) it.push({ h: ceia ? '9h' : '9h30', t: 'Escola Sabatina e Culto Divino', l: 'Nave da igreja', k: 'culto' });
+  if (wd === 0) it.push({ h: '19h', t: 'Culto de Domingo', l: 'Nave da igreja', k: 'culto' });
+  if (wd === 3) it.push({ h: '19h30', t: 'Culto de Oração (quarta)', l: 'Nave da igreja', k: 'culto' });
+  const pg = (S.prog || []).find(p => p.data === d);
+  if (pg && pg.titulo) it.push({ h: '', t: 'Programação: ' + pg.titulo, l: '', k: 'culto' });
+  for (const e of (S.ev || []).filter(e => e.data <= d && (e.dataFim && e.dataFim > e.data ? e.dataFim : e.data) >= d).sort((a, b) => String(a.hora).localeCompare(String(b.hora))))
+    it.push({ h: e.hora || '', t: e.titulo, l: [e.local, e.dept].filter(Boolean).join(' · '), k: 'ev' });
+  for (const e of [...(st.diaPend[d] || []), ...st.pendEv.filter(x => x.data === d)].filter((x, i, a) => x.id !== ignorar && a.findIndex(y => y.id === x.id) === i))
+    it.push({ h: e.hora || '', t: e.titulo, l: [localTxt(e), e.dept].filter(Boolean).join(' · '), k: 'pend', meu: st.user && e.uid === st.user.uid });
+  return it;
+}
+const itensDia = it => `<ul>${it.map(i => `<li class="${i.k}"><span class="h">${esc(i.h) || '—'}</span><span><b>${esc(i.t)}</b>${i.l ? `<small>${esc(i.l)}</small>` : ''}${i.k === 'pend' ? `<em>${i.meu ? 'seu pedido · ' : ''}em análise</em>` : ''}</span></li>`).join('')}</ul>`;
+function diaHtml(d) {
+  const it = jaNoDia(d);
+  const t = dLonga(d);
+  return `<p class="xdt">${esc(t[0].toUpperCase() + t.slice(1))}</p>` + (it.length
+    ? `<p>Veja o que já está marcado nesse dia:</p>${itensDia(it)}<p class="mut">Confira se o seu evento não coincide em horário ou local com o que já existe. Se estiver tudo certo, continue o cadastro.</p>`
+    : '<p>Nenhum evento ou atividade marcado nesse dia até agora.</p>');
+}
+async function carregaDia(d) {
+  if (!db || st.diaPend[d] !== undefined) return;
+  st.diaPend[d] = [];
+  try {
+    const s = await F.getDocs(F.query(F.collection(db, 'solicitacoes'), F.where('data', '==', d)));
+    st.diaPend[d] = s.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.status === 'pendente');
+  } catch { st.diaPend[d] = []; }
+  const n = $('#edia'); if (n && st.dE.data === d) n.innerHTML = diaHtml(d);
+}
+
+// ---------- Aprovações (Gisely) ----------
+function telaAprov() {
+  const t = topo('Aprovações', 'Área de controle da Gisely: cadastros de perfil e eventos esperando análise.');
+  if (st.semConfig) return t + SEMCONFIG;
+  if (st.user === undefined) return t + carregando();
+  if (!st.user || !st.admin) return t + `<div class="xcx"><p>Esta área é só para quem aprova os cadastros (Gisely · Programação).</p>${st.user ? '' : '<a class="xbt" href="#perfil">Entrar</a>'}</div>`;
+  const pend = st.perfis.filter(p => p.status === 'pendente').sort((a, b) => tms(a.atualizadoEm) - tms(b.atualizadoEm));
+  const pev = [...st.pendEv].sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const decP = st.perfis.filter(p => p.status !== 'pendente').sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
+  return t + (st.msgAdm ? `<div class="xst ok" role="status">${st.msgAdm}</div>` : '') + `
+  <h3 class="xh3">Cadastros de perfil em análise <span class="cnt">${pend.length}</span></h3>
+  ${pend.length ? pend.map(cardPerfil).join('') : '<p class="empty">Nenhum cadastro esperando análise.</p>'}
+  <h3 class="xh3">Eventos e atividades em análise <span class="cnt">${pev.length}</span></h3>
+  ${pev.length ? pev.map(cardEvento).join('') : '<p class="empty">Nenhum evento esperando análise.</p>'}
+  <details class="xhist"><summary>Perfis já analisados (${decP.length})</summary>
+    ${decP.length ? `<ul class="xlist">${decP.map(p => `<li><div class="xlh"><b>${esc(p.nome)}</b>${selo(p.status)}</div><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>${esc(fone(p.whats))}</span>
+      <div class="xbts"><a class="xbt" target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">WhatsApp</a>${p.status === 'aprovado' ? `<button type="button" class="xbt" data-x="volta:${esc(p.id)}">Voltar para análise</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
+  </details>
+  <details class="xhist"><summary>Eventos já analisados (últimos ${st.decEv.length})</summary>
+    ${st.decEv.length ? `<ul class="xlist">${st.decEv.map(e => `<li><div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div><span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span><span>${esc(e.dept)} · por ${esc(e.autor)}</span>
+      <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEvento(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="tira:${esc(e.id)}">Tirar da agenda</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
+  </details>`;
+}
+const tms = t => (t && t.toMillis ? t.toMillis() : 0);
+const msgPerfil = p => p.status === 'aprovado'
+  ? `Olá, ${p.nome.split(' ')[0]}! Seu cadastro no app da Igreja Adventista de Botafogo foi aprovado. Agora você já pode cadastrar eventos e atividades pelo app, na área "Cadastrar evento".`
+  : p.status === 'recusado' ? `Olá, ${p.nome.split(' ')[0]}! Analisei seu cadastro no app da Igreja Adventista de Botafogo e ele precisa de um ajuste${p.motivo ? ': ' + p.motivo : ''}. Você pode corrigir em "Meu perfil".`
+  : `Olá, ${p.nome.split(' ')[0]}! Recebi seu cadastro no app da Igreja Adventista de Botafogo.`;
+const msgEvento = e => e.status === 'aprovado'
+  ? `Olá, ${String(e.autor).split(' ')[0]}! O evento "${e.titulo}" (${dLonga(e.data)}) foi aprovado e já está na agenda da igreja.`
+  : e.status === 'recusado' ? `Olá, ${String(e.autor).split(' ')[0]}! Sobre o evento "${e.titulo}" (${dLonga(e.data)}): ele não foi aprovado${e.motivo ? '. Motivo: ' + e.motivo : ''}.`
+  : `Olá, ${String(e.autor).split(' ')[0]}! Recebi o pedido do evento "${e.titulo}" (${dLonga(e.data)}).`;
+function recusa(k, id) {
+  if (!st.abertos.has(k + ':' + id)) return `<button type="button" class="xbt" data-x="abre:${k}:${esc(id)}">Não aprovar</button>`;
+  return `<div class="xmot"><label class="f">Motivo (aparece para a pessoa)<textarea id="mot-${k}-${esc(id)}" rows="2"></textarea></label><div class="xbts"><button type="button" class="xbt no" data-x="recusa:${k}:${esc(id)}">Confirmar: não aprovar</button><button type="button" class="xlink" data-x="abre:${k}:${esc(id)}">Cancelar</button></div></div>`;
+}
+const cardPerfil = p => `<article class="xcard">
+  <div class="pcard"><span class="av g">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="Foto de ${esc(p.nome)}">` : ''}</span>
+  <div><b>${esc(p.nome)}</b><span>${esc(p.funcao)} · ${esc(p.dept)}</span><span>Nascimento: ${esc(dBr(p.nasc))}</span><span>WhatsApp: <a target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">${esc(fone(p.whats))}</a></span>${p.email ? `<span>${esc(p.email)}</span>` : ''}</div></div>
+  <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:p:${esc(p.id)}">Aprovar cadastro</button>${recusa('p', p.id)}</div>
+</article>`;
+const cardEvento = e => { const it = jaNoDia(e.data, e.id); return `<article class="xcard">
+  <div class="xlh"><b class="xt">${esc(e.titulo)}</b></div>
+  <dl class="xdl"><dt>Data</dt><dd>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''}</dd><dt>Local</dt><dd>${esc(localTxt(e))}</dd><dt>Departamento</dt><dd>${esc(e.dept)}</dd>
+  <dt>Pedido por</dt><dd>${esc(e.autor)}${e.autorWhats ? ` · <a target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEvento(e)))}">${esc(fone(e.autorWhats))}</a>` : ''}</dd>
+  ${e.obs ? `<dt>Observações</dt><dd class="pre">${esc(e.obs)}</dd>` : ''}</dl>
+  <div class="xdia"><p>${it.length ? 'Nesse dia já tem:' : 'Nada mais marcado nesse dia.'}</p>${it.length ? itensDia(it) : ''}</div>
+  <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:e:${esc(e.id)}">Aprovar e pôr na agenda</button>${recusa('e', e.id)}</div>
+</article>`; };
+
+// ---------- Marcadores na tela de Início e avisos ----------
+function marcadores() {
+  const nA = st.admin ? st.perfis.filter(p => p.status === 'pendente').length + st.pendEv.length : 0;
+  for (const id of ['tapr', 'mapr']) { const n = document.getElementById(id); if (n) n.hidden = !st.admin; }
+  const na = $('#napr'); if (na) na.textContent = nA || '';
+  const np = $('#nperfil'); if (np) np.textContent = st.avisos.length || '';
+  const av = $('#avcad');
+  if (av) {
+    av.hidden = !st.avisos.length;
+    av.innerHTML = st.avisos.map(a => `<div class="xav ${a.ok ? 'ok' : 'no'}"><a href="#perfil">${esc(a.t)}<small>${esc(a.b)}</small></a><button type="button" data-x="okav:${esc(a.id)}" aria-label="Fechar aviso">×</button></div>`).join('');
+  }
+}
+
+async function notifica(t, b) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    const o = { body: b, icon: 'icones/icone-192.png', badge: 'icones/icone-192.png', tag: t + b, data: { url: './#perfil' } };
+    if (r) await r.showNotification(t, o); else new Notification(t, o);
+  } catch {}
+}
+
+// Mudança de situação de um cadastro ou evento da própria pessoa: guarda o aviso e notifica
+function mudou(chave, status, decidido, t, b) {
+  const k = 'cad-st:' + chave, antes = ls.get(k);
+  ls.set(k, status);
+  if (antes === status || status === 'pendente') return;
+  if (antes === null && Date.now() - tms(decidido) > 7 * 864e5) return; // decisão antiga vista num aparelho novo
+  const id = chave + ':' + status;
+  if (!st.avisos.some(a => a.id === id)) { st.avisos.push({ id, t, b, ok: status === 'aprovado' }); lsJ.set('cad-avisos', st.avisos); }
+  notifica(t, b);
+}
+
+// Para a Gisely: avisa quando chega algo novo para aprovar
+function novosParaAprovar() {
+  const ids = [...st.perfis.filter(p => p.status === 'pendente').map(p => 'p' + p.id + tms(p.atualizadoEm)), ...st.pendEv.map(e => 'e' + e.id)];
+  const vistos = lsJ.get('cad-vistos', null);
+  lsJ.set('cad-vistos', ids);
+  if (!vistos) return;
+  const novos = ids.filter(i => !vistos.includes(i));
+  if (novos.length) notifica('Aprovações', novos.length === 1 ? 'Chegou 1 novo pedido para analisar.' : `Chegaram ${novos.length} novos pedidos para analisar.`);
+}
+
+// ---------- Firebase ----------
+const paraPainel = e => ({ id: 'cad-' + e.id, titulo: e.titulo, data: e.data, hora: e.hora || '', local: e.local || '', dept: e.dept || '', obs: e.obs || '', div: {}, origem: 'cadastro' });
+
+async function iniciar() {
+  if (st.semConfig) { st.user = null; return rota(); }
+  try {
+    const [ap, au, fs] = await Promise.all([import(FBURL + 'firebase-app.js'), import(FBURL + 'firebase-auth.js'), import(FBURL + 'firebase-firestore.js')]);
+    A = au; F = fs;
+    const app = ap.initializeApp(firebaseConfig);
+    auth = A.getAuth(app); db = F.getFirestore(app);
+  } catch { st.erroInicio = true; st.user = null; return rota(); }
+  // Eventos aprovados: públicos, entram na agenda de todo mundo
+  F.onSnapshot(F.collection(db, 'eventos_app'), s => {
+    st.aprovados = s.docs.map(d => ({ ...d.data(), id: d.id }));
+    painel().eventosExtra(st.aprovados.map(paraPainel));
+    if (atual() === 'novo-evento' || atual() === 'aprovacoes') desenha();
+  }, () => {});
+  A.onAuthStateChanged(auth, u => {
+    ouvintes.forEach(f => f()); ouvintes = [];
+    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {} });
+    if (u) ouvir(u);
+    desenha();
+  });
+  rota();
+}
+
+function ouvir(u) {
+  const on = (ref, ok) => ouvintes.push(F.onSnapshot(ref, ok, () => {}));
+  on(F.doc(db, 'perfis', u.uid), s => {
+    st.perfil = s.exists() ? { ...s.data(), id: s.id } : null;
+    if (st.perfil) mudou('perfil:' + u.uid, st.perfil.status, st.perfil.decididoEm,
+      st.perfil.status === 'aprovado' ? 'Cadastro aprovado!' : 'Cadastro não aprovado',
+      st.perfil.status === 'aprovado' ? 'Você já pode cadastrar eventos e atividades no app.' : 'Abra “Meu perfil” para ver o motivo e corrigir.');
+    desenha();
+  });
+  on(F.query(F.collection(db, 'solicitacoes'), F.where('uid', '==', u.uid)), s => {
+    st.minhas = s.docs.map(d => ({ ...d.data(), id: d.id }));
+    for (const e of st.minhas) mudou('ev:' + e.id, e.status, e.decididoEm,
+      e.status === 'aprovado' ? 'Evento aprovado!' : 'Evento não aprovado',
+      e.status === 'aprovado' ? `“${e.titulo}” foi aprovado e já está na agenda da igreja.` : `“${e.titulo}” não foi aprovado. Veja o motivo em “Meu perfil”.`);
+    desenha();
+  });
+  F.getDoc(F.doc(db, 'admins', u.uid)).then(s => {
+    if (!s.exists() || auth.currentUser !== u) return;
+    st.admin = true;
+    on(F.collection(db, 'perfis'), s => { st.perfis = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
+    on(F.query(F.collection(db, 'solicitacoes'), F.where('status', '==', 'pendente')), s => { st.pendEv = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
+    on(F.query(F.collection(db, 'solicitacoes'), F.orderBy('decididoEm', 'desc'), F.limit(40)), s => { st.decEv = s.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
+    desenha();
+  }).catch(() => {});
+}
+
+const ERROS = {
+  'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Use “Já tenho conta”.', 'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'Não existe conta com esse e-mail. Use “Criar conta”.',
+  'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.', 'auth/network-request-failed': 'Sem conexão com a internet.',
+  'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'O navegador bloqueou a janela de login. Libere pop-ups ou use e-mail e senha.',
+  'auth/unauthorized-domain': 'Este endereço ainda não foi autorizado no Firebase (veja o passo a passo de ativação).'
+};
+const erroTxt = e => (e && ERROS[e.code] !== undefined) ? ERROS[e.code] : 'Não deu certo. Tente de novo.';
+const mostraErro = (id, t) => { const n = document.getElementById(id); if (n) n.textContent = t; };
+
+// Foto: reduz para no máximo 480 px e JPEG, para caber no banco
+function reduzFoto(arq) {
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(arq), img = new Image();
+    img.onload = () => {
+      const m = 480, k = Math.min(1, m / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      let q = .85, d = c.toDataURL('image/jpeg', q);
+      while (d.length > 300000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); }
+      ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(); };
+    img.src = url;
+  });
+}
+
+// ---------- Interações ----------
+document.addEventListener('input', e => {
+  const f = e.target.closest('#fperfil,#fevento'); if (!f || !e.target.name || e.target.type === 'file') return;
+  const alvo = f.id === 'fperfil' ? st.dP : st.dE;
+  if (e.target.name === 'whats') { const p = e.target.selectionStart === e.target.value.length; e.target.value = fone(e.target.value); if (p) e.target.selectionStart = e.target.selectionEnd = e.target.value.length; }
+  alvo[e.target.name] = e.target.value;
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'pfoto' && t.files && t.files[0]) {
+    try { st.dP.foto = await reduzFoto(t.files[0]); desenha(); } catch { mostraErro('perr', 'Não foi possível abrir essa imagem. Tente outra foto.'); }
+    return;
+  }
+  if (t.closest('#fevento')) {
+    if (t.name === 'local') { st.dE.local = t.value; desenha(); const n = $('#eoutro'); if (n) n.focus(); return; }
+    if (t.name === 'dept') st.dE.dept = t.value;
+    if (t.name === 'data') { st.dE.data = t.value; const n = $('#edia'); if (n) n.innerHTML = t.value ? diaHtml(t.value) : ''; if (t.value) carregaDia(t.value); }
+  }
+  if (t.closest('#fperfil') && t.name === 'dept') st.dP.dept = t.value;
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if (!['flog', 'fperfil', 'fevento'].includes(f.id)) return;
+  e.preventDefault();
+  const bt = f.querySelector('button.pri'); const tx = bt.textContent;
+  const trava = on => { bt.disabled = on; bt.textContent = on ? 'Enviando…' : tx; };
+  const val = n => (f.elements[n] ? f.elements[n].value.trim() : '');
+
+  if (f.id === 'flog') {
+    const mail = val('email'), s = f.elements.senha.value;
+    if (!/^\S+@\S+\.\S+$/.test(mail)) return mostraErro('lerr', 'Digite um e-mail válido.');
+    if (s.length < 6) return mostraErro('lerr', 'A senha precisa ter pelo menos 6 caracteres.');
+    if (st.authModo === 'criar' && s !== f.elements.senha2.value) return mostraErro('lerr', 'As duas senhas não são iguais.');
+    trava(true);
+    try { await (st.authModo === 'criar' ? A.createUserWithEmailAndPassword : A.signInWithEmailAndPassword)(auth, mail, s); }
+    catch (er) { mostraErro('lerr', erroTxt(er)); trava(false); }
+    return;
+  }
+
+  if (f.id === 'fperfil') {
+    const p = st.perfil || {}, d = st.dP;
+    const foto = d.foto ?? p.foto, nome = val('nome'), dept = val('dept'), funcao = val('funcao'), nasc = val('nasc'), whats = digitos(val('whats'));
+    const falta = [!fotoOk(foto) && 'a foto', nome.split(/\s+/).length < 2 && 'o nome completo', !dept && 'o departamento', !funcao && 'a função', !nasc && 'a data de nascimento', !/^\d{10,11}$/.test(whats) && 'o WhatsApp com DDD'].filter(Boolean);
+    if (falta.length) return mostraErro('perr', 'Falta preencher: ' + falta.join(', ') + '.');
+    if (nasc > hoje()) return mostraErro('perr', 'A data de nascimento não pode ser no futuro.');
+    trava(true);
+    try {
+      await F.setDoc(F.doc(db, 'perfis', st.user.uid), {
+        nome, foto, dept, funcao, nasc, whats, email: st.user.email || '', status: 'pendente', motivo: '',
+        criadoEm: p.criadoEm || F.serverTimestamp(), atualizadoEm: F.serverTimestamp()
+      });
+      st.editando = false; st.dP = {}; desenha(); scrollTo({ top: 0 });
+    } catch { mostraErro('perr', 'Não foi possível salvar. Verifique a internet e tente de novo.'); trava(false); }
+    return;
+  }
+
+  if (f.id === 'fevento') {
+    const d = { titulo: val('titulo'), dept: val('dept'), data: val('data'), hora: val('hora'), local: st.dE.local || '', localOutro: st.dE.local === 'Outro' ? val('localOutro') : '', obs: val('obs') };
+    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !d.local && 'o local', d.local === 'Outro' && !d.localOutro && 'a descrição do local'].filter(Boolean);
+    if (falta.length) return mostraErro('eerr', 'Falta preencher: ' + falta.join(', ') + '.');
+    if (d.data < hoje()) return mostraErro('eerr', 'Escolha uma data a partir de hoje.');
+    trava(true);
+    try {
+      const p = st.perfil;
+      await F.addDoc(F.collection(db, 'solicitacoes'), { ...d, uid: st.user.uid, autor: p.nome, autorDept: p.dept, autorWhats: p.whats, status: 'pendente', motivo: '', criadoEm: F.serverTimestamp() });
+      st.enviado = d.titulo; st.dE = { local: '' }; desenha(); scrollTo({ top: 0 });
+    } catch { mostraErro('eerr', 'Não foi possível enviar. Verifique a internet e tente de novo.'); trava(false); }
+  }
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  const [acao, k, id0] = b.dataset.x.split(':'); const id = id0 ?? k;
+  if (acao === 'okav') { st.avisos = st.avisos.filter(a => a.id !== b.dataset.x.slice(5)); lsJ.set('cad-avisos', st.avisos); return marcadores(); }
+  if (acao === 'modo') { st.authModo = k; return desenha(); }
+  if (acao === 'google') {
+    try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); } catch (er) { mostraErro('lerr', erroTxt(er)); }
+    return;
+  }
+  if (acao === 'esqueci') {
+    const mail = ($('#lmail') || {}).value || '';
+    if (!/^\S+@\S+\.\S+$/.test(mail.trim())) return mostraErro('lerr', 'Digite seu e-mail no campo acima e toque de novo em “Esqueci minha senha”.');
+    try { await A.sendPasswordResetEmail(auth, mail.trim()); mostraErro('lerr', 'Enviamos um e-mail para você criar uma nova senha. Confira também a caixa de spam.'); }
+    catch (er) { mostraErro('lerr', erroTxt(er)); }
+    return;
+  }
+  if (acao === 'sair') { st.authModo = 'entrar'; await A.signOut(auth); st.avisos = []; lsJ.set('cad-avisos', []); return; }
+  if (acao === 'editar') { st.editando = true; st.dP = {}; return desenha(); }
+  if (acao === 'cancelaEd') { st.editando = false; st.dP = {}; return desenha(); }
+  if (acao === 'outro') { st.enviado = null; return desenha(); }
+  if (acao === 'notif') { try { await Notification.requestPermission(); } catch {} return desenha(); }
+  if (acao === 'cancelaEv') {
+    if (!confirm('Cancelar este pedido de evento?')) return;
+    try { await F.deleteDoc(F.doc(db, 'solicitacoes', id)); } catch { alert('Não foi possível cancelar agora.'); }
+    return;
+  }
+  if (!st.admin) return;
+  if (acao === 'abre') { const c = k + ':' + id; st.abertos.has(c) ? st.abertos.delete(c) : st.abertos.add(c); desenha(); const t = document.getElementById(`mot-${k}-${id}`); if (t) t.focus(); return; }
+  const ts = F.serverTimestamp();
+  b.disabled = true;
+  try {
+    if (acao === 'aprova' && k === 'p') {
+      const p = st.perfis.find(x => x.id === id);
+      await F.updateDoc(F.doc(db, 'perfis', id), { status: 'aprovado', motivo: '', decididoEm: ts });
+      st.msgAdm = `Cadastro de ${esc(p ? p.nome : '')} aprovado. ${p ? `<a target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil({ ...p, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
+    } else if (acao === 'aprova' && k === 'e') {
+      const e2 = st.pendEv.find(x => x.id === id); if (!e2) return;
+      const lote = F.writeBatch(db);
+      lote.update(F.doc(db, 'solicitacoes', id), { status: 'aprovado', motivo: '', decididoEm: ts });
+      lote.set(F.doc(db, 'eventos_app', id), { titulo: e2.titulo, data: e2.data, hora: e2.hora || '', local: localTxt(e2), dept: e2.dept, obs: e2.obs || '', autor: e2.autor || '', aprovadoEm: ts });
+      await lote.commit();
+      st.msgAdm = `“${esc(e2.titulo)}” aprovado e incluído em Eventos, Calendário e Programação. ${e2.autorWhats ? `<a target="_blank" rel="noopener" href="${esc(wa(e2.autorWhats, msgEvento({ ...e2, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
+    } else if (acao === 'recusa') {
+      const t = document.getElementById(`mot-${k}-${id}`), motivo = t ? t.value.trim().slice(0, 500) : '';
+      await F.updateDoc(F.doc(db, k === 'p' ? 'perfis' : 'solicitacoes', id), { status: 'recusado', motivo, decididoEm: ts });
+      st.abertos.delete(k + ':' + id);
+      const o = k === 'p' ? st.perfis.find(x => x.id === id) : st.pendEv.find(x => x.id === id);
+      const num = o && (k === 'p' ? o.whats : o.autorWhats);
+      st.msgAdm = `Marcado como não aprovado. ${num ? `<a target="_blank" rel="noopener" href="${esc(wa(num, (k === 'p' ? msgPerfil : msgEvento)({ ...o, status: 'recusado', motivo })))}">Avisar no WhatsApp</a>` : ''}`;
+    } else if (acao === 'volta') {
+      await F.updateDoc(F.doc(db, 'perfis', id), { status: 'pendente', decididoEm: ts });
+      st.msgAdm = 'Cadastro voltou para análise.';
+    } else if (acao === 'tira') {
+      if (!confirm('Tirar este evento da agenda do app? A pessoa vai ver que ele não foi aprovado.')) return;
+      const lote = F.writeBatch(db);
+      lote.delete(F.doc(db, 'eventos_app', id));
+      lote.update(F.doc(db, 'solicitacoes', id), { status: 'recusado', motivo: 'Evento retirado da agenda', decididoEm: ts });
+      await lote.commit();
+      st.msgAdm = 'Evento retirado da agenda.';
+    }
+    desenha(); scrollTo({ top: 0 });
+  } catch { alert('Não foi possível salvar agora. Verifique a internet e tente de novo.'); }
+  finally { b.disabled = false; }
+});
+
+rota();
+iniciar();

@@ -212,7 +212,7 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Painel Adventistas Botafogo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=lid2027b">
+<link rel="stylesheet" href="app.css?v=cad1">
 </head>
 <body>
 <details class="interno" id="intn" role="note" open><summary class="wrap"><b>Planejamento interno da liderança da Igreja Adventista de Botafogo.</b></summary><div class="wrap">As informações deste painel podem mudar a qualquer momento. A comunicação oficial de eventos e programações para os membros continua sendo feita pelos canais oficiais da igreja: Instagram <a href="https://www.instagram.com/adventistasbotafogo/" target="_blank" rel="noopener">@adventistasbotafogo</a>, WhatsApp <a href="https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj" target="_blank" rel="noopener">“Informativos - Adventistas Botafogo”</a> e <a href="https://adventistasbotafogo.org.br/" target="_blank" rel="noopener">site</a>.</div></details>
@@ -629,12 +629,16 @@ document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_
  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const o=one('rec',id);if(!o)return;const{id:_,...body}=o;save('rec',id,{...body,feito:e.target.checked})});
 
 const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)};
+// Ponte para a camada de cadastro (cadastro.js): eventos aprovados no app entram em Eventos, Calendário e Programação
+let EVB=[],EVX=[];const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));S.ev=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))]};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}}};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
  if(!db){document.body.classList.add('ro');
   try{const r=await fetch('dados.json',{cache:'no-store'});if(!r.ok)throw 0;const c=await r.json();
    for(const k of ['esc','ev','rec','post','ext','alerta','prog','res'])S[k]=Array.isArray(c[k])?c[k]:[];
+   EVB=S.ev;mergeEv();
    S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));render();
    const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}
   catch(e){note('Não foi possível carregar as informações. Abra o app com internet.')}return}
@@ -650,7 +654,8 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=lid2027b"></script>
+<script src="app.js?v=cad1"></script>
+<script type="module" src="cadastro.js?v=cad1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>

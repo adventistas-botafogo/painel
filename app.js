@@ -14,6 +14,9 @@ const IC = {
   dept: svg('<path d="M12 3 3 8l9 5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/>'),
   atencao: svg('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'),
   recados: svg('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>'),
+  perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
+  novoev: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v6M9 16h6"/>'),
+  aprov: svg('<path d="M9 12l2 2 4-4"/><path d="M12 3l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9L3.2 14.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,15 +44,24 @@ inicio.innerHTML = `
   <a href="#redes"><span class="ic">${IC.redes}</span>Redes sociais</a>
   <a href="#mundo"><span class="ic">${IC.mundo}</span>Igreja no mundo</a>
   <a href="#ajustes" class="largo"><span class="ic">${IC.dept}</span>Departamentos e líderes</a>
+  <section class="part" aria-labelledby="partt">
+    <h2 id="partt">Participe</h2>
+    <div>
+      <a href="#perfil"><span class="n" id="nperfil"></span><span class="ic">${IC.perfil}</span><span>Meu perfil<small>cadastro de líderes</small></span></a>
+      <a href="#novo-evento"><span class="ic">${IC.novoev}</span><span>Cadastrar evento<small>ou atividade na igreja</small></span></a>
+    </div>
+  </section>
   <section class="ctrl" aria-labelledby="ctrlt">
     <h2 id="ctrlt">Controle da Gisely</h2>
     <div>
       <a href="#atencao"><span class="n" id="nat"></span><span class="ic">${IC.atencao}</span><span>Atenção<small>acompanhamento da Gisely</small></span></a>
       <a href="#recados"><span class="n" id="nrec"></span><span class="ic">${IC.recados}</span><span>Recados<small>lembretes da Gisely</small></span></a>
+      <a href="#aprovacoes" id="tapr" class="largo2" hidden><span class="n" id="napr"></span><span class="ic">${IC.aprov}</span><span>Aprovações<small>cadastros e eventos em análise</small></span></a>
     </div>
   </section>
 </nav>
 <p class="atual" id="atual"></p>`;
+inicio.querySelector('.topo').insertAdjacentHTML('afterend', '<div id="avcad" hidden></div>');
 $('header').before(inicio);
 
 // Próximo sábado e data da cópia, lidos da mesma cópia de dados do painel
@@ -85,6 +97,9 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#redes" role="menuitem">${IC.redes}Redes sociais</a>
     <a href="#mundo" role="menuitem">${IC.mundo}Igreja no mundo</a>
     <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e líderes</a>
+    <a href="#perfil" role="menuitem">${IC.perfil}Meu perfil</a>
+    <a href="#novo-evento" role="menuitem">${IC.novoev}Cadastrar evento ou atividade</a>
+    <a href="#aprovacoes" role="menuitem" id="mapr" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
     <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
     <a href="#recados" role="menuitem">${IC.recados}Recados · controle da Gisely</a>
   </div>`);

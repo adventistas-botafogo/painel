@@ -1,7 +1,7 @@
 // Painel Adventistas Botafogo: busca sempre a versão mais nova na internet
 // e guarda uma cópia para abrir mesmo sem conexão.
-const CACHE = 'painel-v4';
-const BASE = ['./', 'index.html', 'dados.json', 'manifest.webmanifest', 'app.css', 'app.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
+const CACHE = 'painel-v5';
+const BASE = ['./', 'index.html', 'dados.json', 'manifest.webmanifest', 'app.css', 'app.js', 'cadastro.js', 'firebase-config.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
@@ -23,4 +23,14 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
   );
+});
+
+// Toque numa notificação de aprovação: abre o app em "Meu perfil"
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './#perfil', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if ('focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

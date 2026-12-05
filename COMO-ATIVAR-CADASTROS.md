@@ -1,0 +1,68 @@
+# Como ativar "Meu perfil", "Cadastrar evento" e "Aprovações"
+
+O app fica no GitHub Pages, que só mostra páginas e não guarda nada que as pessoas enviam.
+Para ter login, cadastro com foto e aprovação, o app usa o **Firebase** (do Google), no plano gratuito.
+Enquanto o Firebase não estiver configurado, essas três áreas mostram "Esta área está sendo preparada"
+e o resto do app funciona normalmente.
+
+Leva uns 15 minutos. Use a sua conta Google.
+
+## 1. Criar o projeto
+
+1. Abra <https://console.firebase.google.com> e clique em **Criar um projeto**.
+2. Nome: `painel-botafogo` (ou outro). Pode desligar o Google Analytics. Clique em **Criar projeto**.
+
+## 2. Registrar o app e pegar a configuração
+
+1. Na página inicial do projeto, clique no ícone **`</>`** (Web).
+2. Apelido: `Painel`. **Não** marque "Firebase Hosting". Clique em **Registrar app**.
+3. Vai aparecer um bloco `const firebaseConfig = { apiKey: "...", authDomain: "...", ... }`.
+   **Copie esse bloco e mande para o Claude** (ou cole no arquivo `firebase-config.js`, no lugar de `null`).
+   Esses dados não são senha, podem ficar públicos.
+
+## 3. Ligar o login
+
+1. No menu da esquerda: **Criação › Authentication › Vamos começar**.
+2. Em **Método de login**, ative:
+   - **E-mail/senha** (só a primeira chave) › Salvar.
+   - **Google** › escolha seu e-mail de suporte › Salvar.
+3. Em **Configurações › Domínios autorizados › Adicionar domínio**, adicione: `giselychagas.github.io`
+
+## 4. Criar o banco de dados
+
+1. No menu: **Criação › Firestore Database › Criar banco de dados**.
+2. Local: **southamerica-east1 (São Paulo)**. Modo: **produção**. Criar.
+3. Abra a aba **Regras**, apague tudo, cole o conteúdo do arquivo `firestore.rules` deste projeto e clique em **Publicar**.
+
+## 5. Tornar você a pessoa que aprova
+
+1. Depois que o app estiver com a configuração (passo 2), abra o app › **Meu perfil** › crie sua conta (Google ou e-mail).
+2. No Firebase: **Authentication › Usuários**. Copie o **UID do usuário** da sua conta.
+3. **Firestore Database › Dados › Iniciar coleção**:
+   - ID da coleção: `admins`
+   - ID do documento: cole o seu **UID**
+   - Campo: `nome`, tipo string, valor `Gisely` › Salvar.
+4. Feche e abra o app. Na tela de Início, em "Controle da Gisely", aparece **Aprovações**.
+
+Para outra pessoa também aprovar (por exemplo, o pastor), repita o passo 5.3 com o UID dela.
+
+## Como funciona depois de ativado
+
+- **Meu perfil**: a pessoa entra (Google ou e-mail e senha) e preenche foto, nome completo, departamento
+  (lista dos Departamentos e líderes), função, data de nascimento e WhatsApp. Fica **Em análise** até você aprovar.
+  Se ela editar depois de aprovada, volta para análise.
+- **Cadastrar evento**: só abre para quem tem perfil aprovado. Ao escolher a data, aparece o que já está marcado
+  nesse dia (cultos, eventos da agenda e pedidos em análise). O pedido fica **Em análise**.
+- **Aprovações**: você vê os perfis e eventos em análise, aprova ou marca como não aprovado (com motivo),
+  e tem o botão **Avisar no WhatsApp** com a mensagem pronta.
+- Evento aprovado entra sozinho em **Eventos**, **Calendário (Agenda)** e na **Programação** do app.
+- **Avisos**: quando algo é aprovado, a pessoa vê um aviso na tela de Início e em Meu perfil, e recebe uma
+  notificação no aparelho se tiver ativado os avisos e estiver com o app aberto ou em segundo plano.
+  Notificação com o app totalmente fechado exige o plano pago do Firebase (Blaze, com Cloud Functions);
+  dá para adicionar depois, se quiser.
+
+## Observação sobre o painel do Claude
+
+Os eventos aprovados ficam no Firebase e aparecem no app. Eles **não** entram automaticamente no painel
+de planejamento do claude.ai. Se quiser que entrem lá também, é só pedir ao Claude para trazê-los na
+próxima atualização do app.
