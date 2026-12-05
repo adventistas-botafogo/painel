@@ -16,6 +16,7 @@ const IC = {
   recados: svg('<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/><path d="M8.5 9h7M8.5 12.5h4"/>'),
   perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
   novoev: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v6M9 16h6"/>'),
+  envesc: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M14 3l5 5v4"/><path d="M8 9h5M8 13h4"/><path d="M15 19h6M18 16l3 3-3 3"/>'),
   contatos: svg('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17.5c.8-2 2.5-3 4.5-3s3.7 1 4.5 3"/>'),
   aprov: svg('<path d="M9 12l2 2 4-4"/><path d="M12 3l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 21l-2.4-1.8-3 .2-.9-2.9L3.2 14.8l1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
@@ -50,6 +51,7 @@ inicio.innerHTML = `
     <div>
       <a href="#perfil"><span class="n" id="nperfil"></span><span class="ic">${IC.perfil}</span><span>Meu perfil<small>cadastro de líderes</small></span></a>
       <a href="#novo-evento"><span class="ic">${IC.novoev}</span><span>Cadastrar evento<small>ou atividade na igreja</small></span></a>
+      <a href="#enviar-escala" class="largo2"><span class="ic">${IC.envesc}</span><span>Enviar escala<small>mande a escala do seu departamento para a Gisely</small></span></a>
       <a href="#perfis" class="largo2"><span class="ic">${IC.contatos}</span><span>Perfis cadastrados<small>fale com os líderes pelo WhatsApp</small></span></a>
     </div>
   </section>
@@ -58,7 +60,7 @@ inicio.innerHTML = `
     <div>
       <a href="#atencao"><span class="n" id="nat"></span><span class="ic">${IC.atencao}</span><span>Atenção<small>acompanhamento da Gisely</small></span></a>
       <a href="#recados"><span class="n" id="nrec"></span><span class="ic">${IC.recados}</span><span>Recados<small>lembretes da Gisely</small></span></a>
-      <a href="#aprovacoes" id="tapr" class="largo2" hidden><span class="n" id="napr"></span><span class="ic">${IC.aprov}</span><span>Aprovações<small>cadastros e eventos em análise</small></span></a>
+      <a href="#aprovacoes" id="tapr" class="largo2" hidden><span class="n" id="napr"></span><span class="ic">${IC.aprov}</span><span>Aprovações<small>cadastros, eventos e escalas em análise</small></span></a>
     </div>
   </section>
 </nav>
@@ -101,6 +103,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e líderes</a>
     <a href="#perfil" role="menuitem">${IC.perfil}Meu perfil</a>
     <a href="#novo-evento" role="menuitem">${IC.novoev}Cadastrar evento ou atividade</a>
+    <a href="#enviar-escala" role="menuitem">${IC.envesc}Enviar escala para a Gisely</a>
     <a href="#perfis" role="menuitem">${IC.contatos}Perfis cadastrados · WhatsApp dos líderes</a>
     <a href="#aprovacoes" role="menuitem" id="mapr" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
     <a href="#atencao" role="menuitem">${IC.atencao}Atenção · controle da Gisely</a>
@@ -147,6 +150,18 @@ for (const [id, txt] of Object.entries(notaCtrl)) {
   const pôr = () => { if (v.querySelector('.ctrlnota')) return; const p = document.createElement('p'); p.className = 'ctrlnota'; p.textContent = txt; const h = v.querySelector('.bar'); if (h) h.after(p); else v.prepend(p); };
   new MutationObserver(pôr).observe(v, { childList: true }); pôr();
 }
+
+// Escalas: atalho para os líderes enviarem a escala do departamento
+const vesc = document.getElementById('v-escalas');
+const notaEsc = () => {
+  if (vesc.querySelector('.escnota')) return;
+  const h = vesc.querySelector('.bar'); if (!h) return;
+  const a = document.createElement('a'); a.className = 'escnota'; a.href = '#enviar-escala';
+  a.innerHTML = `<span class="ic">${IC.envesc}</span><span><b>É líder de departamento?</b> Envie a sua escala para a Gisely pelo app ou pelo WhatsApp.</span><span aria-hidden="true">›</span>`;
+  h.after(a);
+};
+new MutationObserver(notaEsc).observe(vesc, { childList: true });
+notaEsc();
 
 // Programação: tira as linhas de prazo de recados (são do controle da Gisely)
 const vsem = document.getElementById('v-semana');

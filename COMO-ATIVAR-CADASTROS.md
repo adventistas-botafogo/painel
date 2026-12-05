@@ -109,3 +109,22 @@ Você não precisa mais colar as regras à mão.
    - Secret: abra o arquivo `.json` baixado, copie **todo** o conteúdo e cole aqui › **Add secret**.
 3. Apague o arquivo `.json` do computador ou do celular. Ele é uma senha: **nunca** mande no chat nem cole em outro lugar.
 4. Para publicar agora: GitHub › **Actions** › **Regras do Firebase** › **Run workflow** (ou peça ao Claude).
+
+## Enviar escala (líderes) e aprovação de escalas
+
+- **Líderes**: na tela de Início, em "Participe", tocam em **Enviar escala**. Têm duas opções:
+  1. **WhatsApp**: botão que abre a conversa com a Gisely, (22) 99834-2568. Não precisa de cadastro.
+  2. **Pelo app** (precisa de perfil aprovado): escolhem o departamento e o mês, **digitam a escala** no campo
+     e/ou **carregam o PDF** (até 5 MB). Acompanham a resposta em "Enviar escala" e em "Meu perfil", com aviso.
+- **Gisely**: em **Aprovações**, a aba **Escalas** mostra o que chegou. O app tenta montar as linhas
+  (data, culto, função e pessoa) pelo texto digitado; para PDF, toque em **Carregar o PDF** e depois em
+  **Preencher as linhas pelo PDF** (funciona com PDF de texto; PDF que é foto/escaneado precisa preencher à mão).
+  Confira, ajuste, e toque em **Aprovar e pôr nas Escalas**: as linhas entram na aba **Escalas** do app.
+  **Não aprovar** pede um motivo e a escala fica como não aprovada para o líder. Depois de aprovada, dá para
+  **Tirar das Escalas** em "Escalas já analisadas".
+- O PDF fica guardado no próprio banco do Firebase (em pedaços), sem precisar do plano pago.
+- **Para ativar**: as regras novas (`escalas_envios` e `escalas_app` em `firestore.rules`) precisam ser publicadas.
+  Se a publicação automática estiver configurada, acontece sozinha quando isto entrar no ramo principal;
+  senão, cole o conteúdo de `firestore.rules` em Firebase › Firestore Database › **Regras** › **Publicar**.
+- Assim como os eventos, as escalas aprovadas aparecem no app (GitHub Pages), mas não entram sozinhas no
+  painel do claude.ai.

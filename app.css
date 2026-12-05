@@ -296,3 +296,34 @@ body.pga-dias #pghoje{display:none!important}
 @media(max-width:420px){.pglist li{grid-template-columns:minmax(0,1fr)}}
 #pgv .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #v-semana .day{scroll-margin-top:76px}
+
+/* Enviar escala e aprovação de escalas */
+.xopc{margin:0 0 8px}
+.xopc>.xh3{font-size:21px;margin-top:22px}
+.xopc>p{margin:0 0 12px;line-height:1.45}
+.xopc .xwa{min-height:56px;font-size:16px;padding:8px 18px;line-height:1.2}
+.xopc .xwa small{display:block;font-weight:400;font-size:14px;opacity:.9}
+@media(max-width:420px){.xopc .xwa{font-size:15px;gap:8px;padding:8px 14px}.xopc .xwa svg{width:24px;height:24px}}
+.xpdf{display:grid;gap:8px;justify-items:start}
+.xpdf .lb,.xesct .lb{font-weight:600}
+.xpdfa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;width:100%;box-sizing:border-box;margin:0 0 10px}
+.xpdfa>span{flex:1 1 180px;min-width:0;display:grid;overflow-wrap:anywhere}
+.xpdfa small{color:var(--mut)}
+.xesct{margin:0 0 12px}
+.xesct pre{margin:6px 0 0;padding:10px 12px;border-radius:10px;background:var(--sf);border:1px solid var(--ln);white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.45 "Source Sans 3",system-ui,sans-serif;max-height:340px;overflow:auto}
+.xlin{border-top:1px solid var(--ln);margin-top:12px;padding-top:12px;display:grid;gap:10px}
+.xlin h4{margin:0;display:flex;align-items:center;gap:8px;font-size:17px}
+.xlin ol{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:ln}
+.xlin ol>li{counter-increment:ln;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:end;padding:32px 10px 10px;border:1px solid var(--ln);border-radius:10px;position:relative}
+.xlin ol>li::before{content:"Linha " counter(ln);position:absolute;top:9px;left:10px;font-size:13px;font-weight:700;color:var(--mut)}
+.xlin ol>li .f{margin:0;font-size:13px}
+.xlin ol>li .f input{width:100%;box-sizing:border-box}
+.xlin ol>li .xlink{position:absolute;top:4px;right:8px;min-height:28px}
+@media(max-width:380px){.xlin ol>li{grid-template-columns:minmax(0,1fr)}}
+.xatabs{overflow-x:auto}
+.xatabs button{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.xatabs .cnt{font-size:12.5px;height:22px;line-height:22px;min-width:22px;padding:0 6px}
+.escnota{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px dashed var(--ln);color:inherit;text-decoration:none;font-size:15px;line-height:1.35}
+.escnota .ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:light-dark(#f1e6ea,#3a2129);color:var(--wine)}
+.escnota .ic svg{width:20px;height:20px}
+.escnota>span:last-child{margin-left:auto;font-size:22px;color:var(--mut)}

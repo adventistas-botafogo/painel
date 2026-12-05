@@ -1,4 +1,4 @@
-// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Perfis cadastrados" e "Aprovações".
+// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Enviar escala", "Perfis cadastrados" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
 import { firebaseConfig } from './firebase-config.js?v=cad7';
@@ -28,7 +28,10 @@ const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
 // Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
 const localTxt = e => (Array.isArray(e.locais) ? e.locais : [e.local]).filter(Boolean).map(l => l === 'Outro' ? (e.localOutro || 'Outro local') : l).join(', ');
-const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', perfis: 'Perfis cadastrados', aprovacoes: 'Aprovações' };
+const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', 'enviar-escala': 'Enviar escala', perfis: 'Perfis cadastrados', aprovacoes: 'Aprovações' };
+// WhatsApp da Gisely (Programação), para quem preferir mandar a escala por lá
+const WA_GISELY = '22998342568';
+const PDF_MAX = 5 * 1024 * 1024, PDF_PARTE = 900000;
 const ST = { pendente: ['Em análise', 'pend'], aprovado: ['Aprovado', 'ok'], recusado: ['Não aprovado', 'no'] };
 const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="selo ${c}">${t}</span>`; };
 
@@ -38,7 +41,8 @@ const st = {
   user: undefined, perfil: undefined, admin: false,
   minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', pdep: '',
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
-  dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', [])
+  dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', []),
+  minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}
 };
 let F = null, A = null, db = null, auth = null, ouvintes = [];
 
@@ -64,7 +68,7 @@ function desenha() {
   if (!v) return;
   const alvo = $('#x-' + v + ' .xw');
   const ae = document.activeElement, fid = ae && alvo.contains(ae) && ae.id, sel = fid && ae.selectionStart;
-  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, perfis: telaPerfis, aprovacoes: telaAprov })[v]();
+  alvo.innerHTML = ({ perfil: telaPerfil, 'novo-evento': telaEvento, 'enviar-escala': telaEscala, perfis: telaPerfis, aprovacoes: telaAprov })[v]();
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { if (sel != null) n.setSelectionRange(sel, sel); } catch {} } }
   if (v === 'novo-evento' && st.dE.data) carregaDia(st.dE.data);
 }
@@ -154,7 +158,7 @@ function cartaoPerfil() {
   </div>
   <div class="xst ${ST[s][1]}">${stx}</div>
   <div class="xbts">
-    ${s === 'aprovado' ? '<a class="pri xbt" href="#novo-evento">Cadastrar evento ou atividade</a>' : ''}
+    ${s === 'aprovado' ? '<a class="pri xbt" href="#novo-evento">Cadastrar evento ou atividade</a><a class="xbt" href="#enviar-escala">Enviar escala</a>' : ''}
     <button type="button" class="xbt" data-x="editar">${s === 'recusado' ? 'Corrigir cadastro' : 'Editar cadastro'}</button>
     ${st.admin ? '<a class="xbt" href="#aprovacoes">Aprovações</a>' : ''}
   </div>
@@ -169,6 +173,7 @@ function cartaoPerfil() {
       ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
       ${e.status === 'pendente' ? `<button type="button" class="xlink" data-x="cancelaEv:${esc(e.id)}">Cancelar este pedido</button>` : ''}
     </li>`).join('')}</ul>` : `<p class="empty">Você ainda não cadastrou nenhum evento.${s === 'aprovado' ? '' : ' Isso fica disponível depois que seu cadastro for aprovado.'}</p>`}
+  ${st.minhasEsc.length ? `<h3 class="xh3">Minhas escalas enviadas</h3>${listaMinhasEsc()}` : ''}
   <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>
   <p class="xuid">Código da conta (UID): <code>${esc(st.user.uid)}</code> <button type="button" class="xlink" data-x="uid">Copiar</button></p>`;
 }
@@ -247,6 +252,120 @@ async function carregaDia(d) {
   const n = $('#edia'); if (n && st.dE.data === d) n.innerHTML = diaHtml(d);
 }
 
+// ---------- Enviar escala ----------
+const ICWA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+const mesTxt = m => { const [a, b] = String(m || '').split('-').map(Number); return a && b ? MES[b - 1] + ' de ' + a : ''; };
+const mesPadrao = () => { const d = new Date(); d.setDate(1); if (new Date().getDate() > 15) d.setMonth(d.getMonth() + 1); return ymd(d).slice(0, 7); };
+const tamTxt = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const tituloEsc = e => `Escala de ${e.dept}${e.mes ? ' · ' + mesTxt(e.mes) : ''}`;
+
+function telaEscala() {
+  const t = topo('Enviar escala', 'Mande para a Gisely (Programação) a escala que você montou para o seu departamento. Depois de aprovada, ela entra na aba <b>Escalas</b> do app.');
+  const p = st.perfil, eu = p && p.nome ? `Aqui é ${primeiro(p.nome)}${cargosDe(p)[0] ? ', do ' + cargosDe(p)[0].dept : ''}. ` : '';
+  const zap = `<section class="xopc"><h3 class="xh3">Opção 1 · Pelo WhatsApp</h3>
+    <p>Se preferir, mande a escala (texto, foto ou PDF) direto no WhatsApp da Gisely. Não precisa de cadastro.</p>
+    <a class="xwa" target="_blank" rel="noopener" href="${esc(wa(WA_GISELY, `Olá, Gisely! ${eu}Segue a escala do meu departamento:`))}">${ICWA}<span>Enviar pelo WhatsApp da Gisely<small>(22) 99834-2568</small></span></a></section>`;
+  const cab = t + zap + '<section class="xopc"><h3 class="xh3">Opção 2 · Pelo aplicativo</h3><p>Digite a escala no campo abaixo ou carregue o PDF. Ela chega na área de Aprovações da Gisely, e você acompanha a resposta aqui e em “Meu perfil”.</p>';
+  const fim = '</section>';
+  if (st.semConfig) return cab + SEMCONFIG + fim;
+  if (st.erroInicio) return cab + aviso('Não foi possível conectar agora. Verifique a internet e abra esta tela de novo.') + fim;
+  if (st.user === undefined || (st.user && st.perfil === undefined)) return cab + carregando() + fim;
+  const bloq = msg => cab + `<div class="xcx">${msg}</div>` + fim;
+  if (!st.user) return bloq('<p>Para enviar pelo app, entre com o seu <b>cadastro de perfil aprovado</b>. Se ainda não tem, use o WhatsApp acima.</p><a class="pri xbt" href="#perfil">Entrar ou fazer meu cadastro</a>');
+  if (!p) return bloq('<p>Você ainda não preencheu o seu cadastro de perfil. Enquanto isso, mande a escala pelo WhatsApp acima.</p><a class="xbt" href="#perfil">Preencher meu cadastro</a>');
+  if (p.status !== 'aprovado') return bloq(`<p>Seu cadastro de perfil está <b>${p.status === 'recusado' ? 'como não aprovado' : 'em análise'}</b>. Assim que for aprovado, você poderá enviar escalas por aqui. Enquanto isso, use o WhatsApp acima.</p><a class="xbt" href="#perfil">Ver meu perfil</a>`);
+  const hist = st.minhasEsc.length ? `<h3 class="xh3">Escalas que você já enviou</h3>${listaMinhasEsc()}` : '';
+  if (st.enviadoEsc) return cab + `<div class="xst pend"><b>Escala enviada!</b><br>“${esc(st.enviadoEsc)}” foi para a Gisely analisar. Você recebe um aviso quando ela responder.</div>
+    <div class="xbts"><button type="button" class="pri xbt" data-x="outraEsc">Enviar outra escala</button><a class="xbt" href="#escalas">Ver a aba Escalas</a></div>` + fim + hist;
+  const d = st.dS, pdf = st.pdf;
+  return cab + `<form id="fescala" class="xf" novalidate>
+    <label class="f">Departamento<select id="sdept" name="dept" required>${opcoesDept(d.dept ?? (cargosDe(p)[0] || {}).dept)}</select></label>
+    <label class="f">Mês da escala<input id="smes" type="month" name="mes" required value="${esc(d.mes ?? mesPadrao())}"></label>
+    <label class="f">Escala (digite ou cole aqui)<textarea id="stexto" name="texto" rows="10" maxlength="20000" placeholder="Uma pessoa por linha, com a data. Por exemplo:&#10;06/12 · Culto Divino&#10;Recepção da porta: Maria e João&#10;Mesa de som: Pedro&#10;&#10;13/12 · Culto Divino&#10;Recepção da porta: Ana">${esc(d.texto ?? '')}</textarea></label>
+    <div class="xpdf"><span class="lb">Ou carregue o PDF da escala</span>
+      ${pdf ? `<div class="xpdfa"><span><b>${esc(pdf.nome)}</b><small>${esc(tamTxt(pdf.tam))}</small></span><button type="button" class="xlink" data-x="tiraPdf">Remover</button></div>` : ''}
+      <label class="xbt2">${pdf ? 'Trocar PDF' : 'Escolher PDF'}<input type="file" id="spdf" accept="application/pdf,.pdf" hidden></label>
+      <small class="mut">Até 5 MB. Pode mandar o PDF e também escrever no campo acima.</small></div>
+    <label class="f">Observações para a Gisely (opcional)<textarea id="sobs" name="obs" rows="3" maxlength="3000" placeholder="Ex.: Fulano ainda vai confirmar o dia 20.">${esc(d.obs ?? '')}</textarea></label>
+    <p class="xerr" id="serr" role="alert"></p>
+    <button class="pri xbt">Enviar para a Gisely</button>
+  </form>` + fim + hist;
+}
+
+function listaMinhasEsc() {
+  const l = [...st.minhasEsc].sort((a, b) => tms(b.criadoEm) - tms(a.criadoEm));
+  return `<ul class="xlist">${l.map(e => `<li>
+    <div class="xlh"><b>${esc(tituloEsc(e))}</b>${selo(e.status)}</div>
+    <span>${[e.texto ? 'Texto' : '', e.pdfNome ? 'PDF: ' + e.pdfNome : ''].filter(Boolean).map(esc).join(' · ')}${tms(e.criadoEm) ? ' · enviada em ' + esc(dBr(ymd(new Date(tms(e.criadoEm))))) : ''}</span>
+    ${e.status === 'pendente' ? '<small>Em análise pela Gisely (Programação).</small>' : ''}
+    ${e.status === 'aprovado' ? '<small>Aprovada e incluída na aba Escalas.</small>' : ''}
+    ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
+    ${e.status === 'pendente' ? `<button type="button" class="xlink" data-x="cancelaEsc:${esc(e.id)}">Cancelar este envio</button>` : ''}
+  </li>`).join('')}</ul>`;
+}
+
+// Lê a escala digitada (ou o texto do PDF) e tenta montar as linhas: data, culto, função e pessoa.
+// É só um ponto de partida: a Gisely confere e ajusta antes de aprovar.
+const MESN = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+const CULTO_DIA = { 6: 'Culto Divino', 0: 'Culto de Domingo', 3: 'Culto de Oração (quarta)' };
+function lerEscala(texto, mes) {
+  const [ano0, mes0] = String(mes || hoje().slice(0, 7)).split('-').map(Number);
+  const cultos = (painel().cultos ? painel().cultos() : []).slice().sort((a, b) => b.length - a.length);
+  const out = []; let dia = null, culto = '';
+  for (let ln of String(texto || '').split(/\r?\n/)) {
+    ln = ln.replace(/^[\s•*·\-–—>]+/, '').replace(/\*|_/g, '').trim();
+    if (!ln) continue;
+    let resto = ln, achou = null, m;
+    if ((m = resto.match(/\b(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{2,4}))?\b/))) achou = [+m[1], +m[2], m[3] ? +m[3] : 0];
+    else if ((m = resto.match(/\b(\d{1,2})\s+de\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?:\s+de\s+(\d{4}))?/i))) achou = [+m[1], MESN[m[2].toLowerCase()], m[3] ? +m[3] : 0];
+    else if ((m = resto.match(/\bdia\s+(\d{1,2})\b/i))) achou = [+m[1], mes0, 0];
+    if (achou && achou[0] >= 1 && achou[0] <= 31 && achou[1] >= 1 && achou[1] <= 12) {
+      let a = achou[2] ? (achou[2] < 100 ? 2000 + achou[2] : achou[2]) : ano0;
+      if (!achou[2] && achou[1] < mes0 - 6) a++;
+      if (!achou[2] && achou[1] > mes0 + 6) a--;
+      dia = a + '-' + pad(achou[1]) + '-' + pad(achou[0]);
+      culto = CULTO_DIA[pd(dia).getDay()] || '';
+      resto = resto.replace(m[0], ' ');
+    }
+    const sa = semAcento(resto);
+    for (const c of cultos) { const i = sa.indexOf(semAcento(c)); if (i >= 0) { culto = c; resto = resto.slice(0, i) + ' ' + resto.slice(i + c.length); break; } }
+    resto = resto.replace(/\b(s[áa]bado|s[áa]b|domingo|dom|segunda|ter[çc]a|quarta|quinta|sexta)(-feira)?\b\.?/gi, ' ').replace(/^[\s,;:·•|()\-–—]+|[\s,;:·•|()\-–—]+$/g, '').replace(/\s{2,}/g, ' ');
+    if (!resto || !dia) continue;
+    let funcao = '', pessoa = resto;
+    const sep = resto.match(/\s*[:=]\s*|\s+[-–—]\s+/);
+    if (sep) { funcao = resto.slice(0, sep.index).trim(); pessoa = resto.slice(sep.index + sep[0].length).trim(); }
+    if (pessoa) out.push({ data: dia, culto, funcao: funcao.slice(0, 150), pessoa: pessoa.slice(0, 300) });
+  }
+  return out;
+}
+
+// Texto do PDF (para preencher as linhas). Usa o pdf.js, carregado só quando a Gisely pede.
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsP = null;
+const carregaPdfjs = () => pdfjsP ??= new Promise((ok, falha) => {
+  const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+  s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); };
+  s.onerror = () => { pdfjsP = null; falha(); };
+  document.head.append(s);
+});
+async function textoDoPdf(bytes) {
+  const lib = await carregaPdfjs(), doc = await lib.getDocument({ data: bytes }).promise, linhas = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const c = await (await doc.getPage(n)).getTextContent(), g = new Map();
+    for (const it of c.items) { if (!it.str || !it.str.trim()) continue; const y = Math.round(it.transform[5] / 3); if (!g.has(y)) g.set(y, []); g.get(y).push(it); }
+    for (const y of [...g.keys()].sort((a, b) => b - a)) linhas.push(g.get(y).sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str.trim()).join(' '));
+  }
+  return linhas.join('\n');
+}
+async function bytesDoPdf(id) {
+  const s = await F.getDocs(F.collection(db, 'escalas_envios', id, 'pdf'));
+  const b64 = s.docs.map(d => d.data()).sort((a, b) => a.i - b.i).map(d => d.parte).join('');
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+const lerArquivo = arq => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = falha; r.readAsDataURL(arq); });
+
 // ---------- Perfis cadastrados (contatos dos líderes) ----------
 const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const primeiro = n => String(n || '').trim().split(/\s+/)[0];
@@ -282,26 +401,39 @@ function telaPerfis() {
 
 // ---------- Aprovações (Gisely) ----------
 function telaAprov() {
-  const t = topo('Aprovações', 'Área de controle da Gisely: cadastros de perfil e eventos esperando análise.');
+  const t = topo('Aprovações', 'Área de controle da Gisely: cadastros de perfil, eventos e escalas esperando análise.');
   if (st.semConfig) return t + SEMCONFIG;
   if (st.user === undefined) return t + carregando();
   if (!st.user || !st.admin) return t + `<div class="xcx"><p>Esta área é só para quem aprova os cadastros (Gisely · Programação).</p>${st.user ? '' : '<a class="xbt" href="#perfil">Entrar</a>'}</div>`;
   const pend = st.perfis.filter(p => p.status === 'pendente').sort((a, b) => tms(a.atualizadoEm) - tms(b.atualizadoEm));
   const pev = [...st.pendEv].sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const pes = [...st.pendEsc].sort((a, b) => tms(a.criadoEm) - tms(b.criadoEm));
   const decP = st.perfis.filter(p => p.status !== 'pendente').sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
-  return t + (st.msgAdm ? `<div class="xst ok" role="status">${st.msgAdm}</div>` : '') + `
-  <h3 class="xh3">Cadastros de perfil em análise <span class="cnt">${pend.length}</span></h3>
+  const aba = st.aprTab || (pend.length ? 'p' : pev.length ? 'e' : pes.length ? 's' : 'p');
+  const tab = (k, nome, n) => `<button type="button" role="tab" id="atab-${k}" aria-selected="${aba === k}" data-x="aba:${k}">${nome}${n ? ` <span class="cnt">${n}</span>` : ''}</button>`;
+  let corpo;
+  if (aba === 'p') corpo = `<h3 class="xh3">Cadastros de perfil em análise <span class="cnt">${pend.length}</span></h3>
   ${pend.length ? pend.map(cardPerfil).join('') : '<p class="empty">Nenhum cadastro esperando análise.</p>'}
-  <h3 class="xh3">Eventos e atividades em análise <span class="cnt">${pev.length}</span></h3>
-  ${pev.length ? pev.map(cardEvento).join('') : '<p class="empty">Nenhum evento esperando análise.</p>'}
   <details class="xhist"><summary>Perfis já analisados (${decP.length})</summary>
     ${decP.length ? `<ul class="xlist">${decP.map(p => `<li><div class="xlh"><b>${esc(p.nome)}</b>${selo(p.status)}</div>${cargosHtml(p)}<span>${esc(fone(p.whats))}</span>
       <div class="xbts"><a class="xbt" target="_blank" rel="noopener" href="${esc(wa(p.whats, msgPerfil(p)))}">WhatsApp</a>${p.status === 'aprovado' ? `<button type="button" class="xbt" data-x="volta:${esc(p.id)}">Voltar para análise</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
-  </details>
+  </details>`;
+  else if (aba === 'e') corpo = `<h3 class="xh3">Eventos e atividades em análise <span class="cnt">${pev.length}</span></h3>
+  ${pev.length ? pev.map(cardEvento).join('') : '<p class="empty">Nenhum evento esperando análise.</p>'}
   <details class="xhist"><summary>Eventos já analisados (últimos ${st.decEv.length})</summary>
     ${st.decEv.length ? `<ul class="xlist">${st.decEv.map(e => `<li><div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div><span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span><span>${esc(e.dept)} · por ${esc(e.autor)}</span>
       <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEvento(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="tira:${esc(e.id)}">Tirar da agenda</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
   </details>`;
+  else corpo = `<h3 class="xh3">Escalas enviadas pelos líderes <span class="cnt">${pes.length}</span></h3>
+  <p class="mut">Confira as linhas que vão para a aba Escalas (o app tenta preencher pelo texto ou pelo PDF), ajuste o que precisar e aprove.</p>
+  ${pes.length ? pes.map(cardEscala).join('') : '<p class="empty">Nenhuma escala esperando análise.</p>'}
+  <details class="xhist"><summary>Escalas já analisadas (últimas ${st.decEsc.length})</summary>
+    ${st.decEsc.length ? `<ul class="xlist">${st.decEsc.map(e => `<li><div class="xlh"><b>${esc(tituloEsc(e))}</b>${selo(e.status)}</div><span>por ${esc(e.autor)}${e.status === 'aprovado' && e.linhas ? ` · ${e.linhas} ${e.linhas === 1 ? 'linha' : 'linhas'} na aba Escalas` : ''}</span>${e.status === 'recusado' && e.motivo ? `<span>Motivo: ${esc(e.motivo)}</span>` : ''}
+      <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEscala(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="tiraEsc:${esc(e.id)}">Tirar das Escalas</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhuma ainda.</p>'}
+  </details>`;
+  return t + (st.msgAdm ? `<div class="xst ok" role="status">${st.msgAdm}</div>` : '') + `
+  <div class="stabs xatabs" role="tablist" aria-label="Tipo de aprovação">${tab('p', 'Perfis', pend.length)}${tab('e', 'Eventos', pev.length)}${tab('s', 'Escalas', pes.length)}</div>
+  ${corpo}`;
 }
 const tms = t => (t && t.toMillis ? t.toMillis() : 0);
 const msgPerfil = p => p.status === 'aprovado'
@@ -312,6 +444,11 @@ const msgEvento = e => e.status === 'aprovado'
   ? `Olá, ${String(e.autor).split(' ')[0]}! O evento "${e.titulo}" (${dLonga(e.data)}) foi aprovado e já está na agenda da igreja.`
   : e.status === 'recusado' ? `Olá, ${String(e.autor).split(' ')[0]}! Sobre o evento "${e.titulo}" (${dLonga(e.data)}): ele não foi aprovado${e.motivo ? '. Motivo: ' + e.motivo : ''}.`
   : `Olá, ${String(e.autor).split(' ')[0]}! Recebi o pedido do evento "${e.titulo}" (${dLonga(e.data)}).`;
+const escDe = e => `escala de ${e.dept}${e.mes ? ' (' + mesTxt(e.mes) + ')' : ''}`;
+const msgEscala = e => e.status === 'aprovado'
+  ? `Olá, ${primeiro(e.autor)}! A ${escDe(e)} foi aprovada e já está na aba Escalas do app da igreja.`
+  : e.status === 'recusado' ? `Olá, ${primeiro(e.autor)}! Sobre a ${escDe(e)}: ela não foi aprovada${e.motivo ? '. Motivo: ' + e.motivo : ''}. Pode ajustar e me mandar de novo?`
+  : `Olá, ${primeiro(e.autor)}! Recebi a ${escDe(e)}.`;
 function recusa(k, id) {
   if (!st.abertos.has(k + ':' + id)) return `<button type="button" class="xbt" data-x="abre:${k}:${esc(id)}">Não aprovar</button>`;
   return `<div class="xmot"><label class="f">Motivo (aparece para a pessoa)<textarea id="mot-${k}-${esc(id)}" rows="2"></textarea></label><div class="xbts"><button type="button" class="xbt no" data-x="recusa:${k}:${esc(id)}">Confirmar: não aprovar</button><button type="button" class="xlink" data-x="abre:${k}:${esc(id)}">Cancelar</button></div></div>`;
@@ -330,9 +467,41 @@ const cardEvento = e => { const it = jaNoDia(e.data, e.id); return `<article cla
   <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:e:${esc(e.id)}">Aprovar e pôr na agenda</button>${recusa('e', e.id)}</div>
 </article>`; };
 
+// Linhas da escala (editáveis pela Gisely antes de aprovar)
+const linhasDe = e => st.linhas[e.id] ??= lerEscala(e.texto, e.mes);
+function cardEscala(e) {
+  const L = linhasDe(e), dep = st.deptEsc[e.id] ?? e.dept, id = esc(e.id), url = st.pdfUrl[e.id];
+  const cultos = painel().cultos ? painel().cultos() : [], deps = [...new Set([...(painel().deptsEscala ? painel().deptsEscala() : []), e.dept])];
+  return `<article class="xcard">
+  <div class="xlh"><b class="xt">${esc(tituloEsc(e))}</b></div>
+  <dl class="xdl"><dt>Enviada por</dt><dd>${esc(e.autor)}${e.autorWhats ? ` · <a target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEscala(e)))}">${esc(fone(e.autorWhats))}</a>` : ''}</dd>
+  ${tms(e.criadoEm) ? `<dt>Enviada em</dt><dd>${esc(dLonga(ymd(new Date(tms(e.criadoEm)))))}</dd>` : ''}
+  ${e.obs ? `<dt>Observações</dt><dd class="pre">${esc(e.obs)}</dd>` : ''}</dl>
+  ${e.texto ? `<div class="xesct"><span class="lb">Escala digitada</span><pre>${esc(e.texto)}</pre></div>` : ''}
+  ${e.pdfPartes ? `<div class="xpdfa"><span><b>PDF: ${esc(e.pdfNome || 'escala.pdf')}</b><small>${esc(tamTxt(e.pdfTam || 0))}</small></span>
+    ${url ? `<a class="xbt" href="${esc(url)}" target="_blank" rel="noopener">Abrir o PDF</a><a class="xbt" href="${esc(url)}" download="${esc(e.pdfNome || 'escala.pdf')}">Baixar</a><button type="button" class="xbt" data-x="lerPdf:${id}">Preencher as linhas pelo PDF</button>`
+      : `<button type="button" class="xbt" data-x="pdf:${id}">Carregar o PDF</button>`}</div>${st.pdfMsg[e.id] ? `<p class="mut" role="status">${esc(st.pdfMsg[e.id])}</p>` : ''}` : ''}
+  <div class="xlin">
+    <h4>O que vai para a aba Escalas <span class="cnt">${L.length}</span></h4>
+    <label class="f">Departamento<input id="ldep-${id}" list="dl-deps" data-ld="${id}" value="${esc(dep)}"></label>
+    <datalist id="dl-deps">${deps.map(d => `<option value="${esc(d)}">`).join('')}</datalist><datalist id="dl-cultos">${cultos.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    ${L.length ? `<ol>${L.map((l, i) => `<li>
+      <label class="f">Data<input type="date" id="l-${id}-${i}-data" data-l="${id}:${i}:data" value="${esc(l.data)}"></label>
+      <label class="f">Culto<input id="l-${id}-${i}-culto" list="dl-cultos" data-l="${id}:${i}:culto" value="${esc(l.culto)}"></label>
+      <label class="f">Função<input id="l-${id}-${i}-funcao" data-l="${id}:${i}:funcao" value="${esc(l.funcao)}" placeholder="Ex.: Recepção da porta"></label>
+      <label class="f">Pessoa(s)<input id="l-${id}-${i}-pessoa" data-l="${id}:${i}:pessoa" value="${esc(l.pessoa)}"></label>
+      <button type="button" class="xlink" data-x="rmLin:${id}:${i}" aria-label="Remover a linha ${i + 1}">Remover</button></li>`).join('')}</ol>`
+      : `<p class="empty">${e.texto ? 'Não consegui ler as linhas pelo texto. ' : ''}${e.pdfPartes ? 'Carregue o PDF e toque em “Preencher as linhas pelo PDF”, ou ' : ''}adicione as linhas olhando a escala.</p>`}
+    <div class="xbts"><button type="button" class="xbt2" data-x="addLin:${id}">+ Adicionar linha</button>${e.texto ? `<button type="button" class="xlink" data-x="relin:${id}">Ler o texto de novo</button>` : ''}</div>
+  </div>
+  <p class="xerr" id="lerr-${id}" role="alert"></p>
+  <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:s:${id}">Aprovar e pôr nas Escalas</button>${recusa('s', e.id)}</div>
+</article>`;
+}
+
 // ---------- Marcadores na tela de Início e avisos ----------
 function marcadores() {
-  const nA = st.admin ? st.perfis.filter(p => p.status === 'pendente').length + st.pendEv.length : 0;
+  const nA = st.admin ? st.perfis.filter(p => p.status === 'pendente').length + st.pendEv.length + st.pendEsc.length : 0;
   for (const id of ['tapr', 'mapr']) { const n = document.getElementById(id); if (n) n.hidden = !st.admin; }
   const na = $('#napr'); if (na) na.textContent = nA || '';
   const np = $('#nperfil'); if (np) np.textContent = st.avisos.length || '';
@@ -365,7 +534,7 @@ function mudou(chave, status, decidido, t, b) {
 
 // Para a Gisely: avisa quando chega algo novo para aprovar
 function novosParaAprovar() {
-  const ids = [...st.perfis.filter(p => p.status === 'pendente').map(p => 'p' + p.id + tms(p.atualizadoEm)), ...st.pendEv.map(e => 'e' + e.id)];
+  const ids = [...st.perfis.filter(p => p.status === 'pendente').map(p => 'p' + p.id + tms(p.atualizadoEm)), ...st.pendEv.map(e => 'e' + e.id), ...st.pendEsc.map(e => 's' + e.id)];
   const vistos = lsJ.get('cad-vistos', null);
   lsJ.set('cad-vistos', ids);
   if (!vistos) return;
@@ -393,9 +562,13 @@ async function iniciar() {
     painel().eventosExtra(st.aprovados.map(paraPainel));
     if (atual() === 'novo-evento' || atual() === 'aprovacoes') desenha();
   }, () => {});
+  // Escalas aprovadas: públicas, entram na aba Escalas de todo mundo
+  F.onSnapshot(F.collection(db, 'escalas_app'), s => {
+    if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
+  }, () => {});
   A.onAuthStateChanged(auth, u => {
     ouvintes.forEach(f => f()); ouvintes = [];
-    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {} });
+    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {}, minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, linhas: {}, deptEsc: {} });
     if (u) ouvir(u);
     dispatchEvent(new Event('cadastro:admin'));
     desenha();
@@ -423,6 +596,13 @@ function ouvir(u) {
       e.status === 'aprovado' ? `“${e.titulo}” foi aprovado e já está na agenda da igreja.` : `“${e.titulo}” não foi aprovado. Veja o motivo em “Meu perfil”.`);
     desenha();
   });
+  on(F.query(F.collection(db, 'escalas_envios'), F.where('uid', '==', u.uid)), s => {
+    st.minhasEsc = s.docs.map(d => ({ ...d.data(), id: d.id }));
+    for (const e of st.minhasEsc) mudou('esc:' + e.id, e.status, e.decididoEm,
+      e.status === 'aprovado' ? 'Escala aprovada!' : 'Escala não aprovada',
+      e.status === 'aprovado' ? `${tituloEsc(e)} foi aprovada e já está na aba Escalas.` : `${tituloEsc(e)} não foi aprovada. Veja o motivo em “Meu perfil”.`);
+    desenha();
+  });
   F.getDoc(F.doc(db, 'admins', u.uid)).then(s => {
     if (!s.exists() || auth.currentUser !== u) return;
     st.admin = true;
@@ -430,6 +610,8 @@ function ouvir(u) {
     on(F.collection(db, 'perfis'), s => { st.perfis = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
     on(F.query(F.collection(db, 'solicitacoes'), F.where('status', '==', 'pendente')), s => { st.pendEv = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
     on(F.query(F.collection(db, 'solicitacoes'), F.orderBy('decididoEm', 'desc'), F.limit(40)), s => { st.decEv = s.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
+    on(F.query(F.collection(db, 'escalas_envios'), F.where('status', '==', 'pendente')), s => { st.pendEsc = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
+    on(F.query(F.collection(db, 'escalas_envios'), F.orderBy('decididoEm', 'desc'), F.limit(40)), s => { st.decEsc = s.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
     desenha();
   }).catch(() => {});
 }
@@ -467,8 +649,11 @@ const cargosRascunho = () => (st.dP.cargos ??= (cargosDe(st.perfil).length ? car
 const mexeCargo = (i, k, v) => { const c = cargosRascunho(); if (c[i]) c[i][k] = v; };
 document.addEventListener('input', e => {
   if (e.target.id === 'pqbus') { st.pq = e.target.value; return desenha(); }
-  const f = e.target.closest('#fperfil,#fevento'); if (!f || !e.target.name || e.target.type === 'file') return;
-  const alvo = f.id === 'fperfil' ? st.dP : st.dE;
+  const dl = e.target.dataset.l, dd = e.target.dataset.ld;
+  if (dd) { st.deptEsc[dd] = e.target.value; return; }
+  if (dl) { const [id, i, k] = dl.split(':'), l = (st.linhas[id] || [])[+i]; if (l) l[k] = e.target.value; return; }
+  const f = e.target.closest('#fperfil,#fevento,#fescala'); if (!f || !e.target.name || e.target.type === 'file') return;
+  const alvo = f.id === 'fperfil' ? st.dP : f.id === 'fescala' ? st.dS : st.dE;
   if (e.target.dataset.ci !== undefined) { mexeCargo(+e.target.dataset.ci, e.target.name === 'cdept' ? 'dept' : 'funcao', e.target.value); return; }
   if (e.target.name === 'whats') { const p = e.target.selectionStart === e.target.value.length; e.target.value = fone(e.target.value); if (p) e.target.selectionStart = e.target.selectionEnd = e.target.value.length; }
   alvo[e.target.name] = e.target.value;
@@ -480,6 +665,14 @@ document.addEventListener('change', async e => {
     try { st.dP.foto = await reduzFoto(t.files[0]); desenha(); } catch { mostraErro('perr', 'Não foi possível abrir essa imagem. Tente outra foto.'); }
     return;
   }
+  if (t.id === 'spdf' && t.files && t.files[0]) {
+    const arq = t.files[0];
+    if (!/\.pdf$/i.test(arq.name) && arq.type !== 'application/pdf') return mostraErro('serr', 'Escolha um arquivo em PDF.');
+    if (arq.size > PDF_MAX) return mostraErro('serr', `Esse PDF tem ${tamTxt(arq.size)}. O limite é 5 MB: mande pelo WhatsApp da Gisely ou diminua o arquivo.`);
+    try { st.pdf = { nome: arq.name.slice(0, 200), tam: arq.size, b64: await lerArquivo(arq) }; desenha(); } catch { mostraErro('serr', 'Não foi possível abrir esse arquivo. Tente de novo.'); }
+    return;
+  }
+  if (t.closest('#fescala') && t.name) { st.dS[t.name] = t.value; return; }
   if (t.closest('#fevento')) {
     if (t.name === 'local') { st.dE.locais = LOCAIS.filter(l => (l === t.value ? t.checked : st.dE.locais.includes(l))); desenha(); const n = t.value === 'Outro' && t.checked ? $('#eoutro') : document.getElementById(t.id); if (n) n.focus(); return; }
     if (t.name === 'dept') st.dE.dept = t.value;
@@ -490,7 +683,7 @@ document.addEventListener('change', async e => {
 
 document.addEventListener('submit', async e => {
   const f = e.target;
-  if (!['flog', 'fperfil', 'fevento'].includes(f.id)) return;
+  if (!['flog', 'fperfil', 'fevento', 'fescala'].includes(f.id)) return;
   e.preventDefault();
   const bt = f.querySelector('button.pri'); const tx = bt.textContent;
   const trava = on => { bt.disabled = on; bt.textContent = on ? 'Enviando…' : tx; };
@@ -523,6 +716,22 @@ document.addEventListener('submit', async e => {
       });
       st.editando = false; st.dP = {}; desenha(); scrollTo({ top: 0 });
     } catch { mostraErro('perr', 'Não foi possível salvar. Verifique a internet e tente de novo.'); trava(false); }
+    return;
+  }
+
+  if (f.id === 'fescala') {
+    const d = { dept: val('dept'), mes: val('mes'), texto: f.elements.texto.value.trim().slice(0, 20000), obs: val('obs').slice(0, 3000) }, pdf = st.pdf;
+    const falta = [!d.dept && 'o departamento', !/^\d{4}-\d{2}$/.test(d.mes) && 'o mês da escala', !d.texto && !pdf && 'a escala (digite no campo ou carregue o PDF)'].filter(Boolean);
+    if (falta.length) return mostraErro('serr', 'Falta preencher: ' + falta.join(', ') + '.');
+    trava(true);
+    try {
+      const p = st.perfil, ref = F.doc(F.collection(db, 'escalas_envios')), lote = F.writeBatch(db);
+      const partes = pdf ? Array.from({ length: Math.ceil(pdf.b64.length / PDF_PARTE) }, (_, i) => pdf.b64.slice(i * PDF_PARTE, (i + 1) * PDF_PARTE)) : [];
+      lote.set(ref, { ...d, uid: st.user.uid, autor: p.nome, autorWhats: p.whats, pdfNome: pdf ? pdf.nome : '', pdfTam: pdf ? pdf.tam : 0, pdfPartes: partes.length, status: 'pendente', motivo: '', criadoEm: F.serverTimestamp() });
+      partes.forEach((parte, i) => lote.set(F.doc(db, 'escalas_envios', ref.id, 'pdf', String(i)), { i, parte }));
+      await lote.commit();
+      st.enviadoEsc = tituloEsc(d); st.dS = {}; st.pdf = null; desenha(); scrollTo({ top: 0 });
+    } catch { mostraErro('serr', 'Não foi possível enviar. Verifique a internet e tente de novo, ou mande pelo WhatsApp da Gisely.'); trava(false); }
     return;
   }
 
@@ -563,6 +772,17 @@ document.addEventListener('click', async e => {
   if (acao === 'editar') { st.editando = true; st.dP = {}; return desenha(); }
   if (acao === 'cancelaEd') { st.editando = false; st.dP = {}; return desenha(); }
   if (acao === 'outro') { st.enviado = null; return desenha(); }
+  if (acao === 'outraEsc') { st.enviadoEsc = null; return desenha(); }
+  if (acao === 'tiraPdf') { st.pdf = null; return desenha(); }
+  if (acao === 'cancelaEsc') {
+    if (!confirm('Cancelar o envio desta escala?')) return;
+    try {
+      const e2 = st.minhasEsc.find(x => x.id === id), lote = F.writeBatch(db);
+      for (let i = 0; i < ((e2 && e2.pdfPartes) || 0); i++) lote.delete(F.doc(db, 'escalas_envios', id, 'pdf', String(i)));
+      lote.delete(F.doc(db, 'escalas_envios', id)); await lote.commit();
+    } catch { alert('Não foi possível cancelar agora.'); }
+    return;
+  }
   if (acao === 'notif') { try { await Notification.requestPermission(); } catch {} return desenha(); }
   if (acao === 'cancelaEv') {
     if (!confirm('Cancelar este pedido de evento?')) return;
@@ -570,6 +790,30 @@ document.addEventListener('click', async e => {
     return;
   }
   if (!st.admin) return;
+  if (acao === 'aba') { st.aprTab = k; st.msgAdm = ''; desenha(); const n = document.getElementById('atab-' + k); if (n) n.focus(); return; }
+  if (acao === 'addLin' || acao === 'rmLin' || acao === 'relin') {
+    const e2 = st.pendEsc.find(x => x.id === k); if (!e2) return;
+    const L = linhasDe(e2);
+    if (acao === 'addLin') { const u = L[L.length - 1]; L.push({ data: u ? u.data : '', culto: u ? u.culto : '', funcao: '', pessoa: '' }); desenha(); const n = document.getElementById(`l-${k}-${L.length - 1}-${u ? 'funcao' : 'data'}`); if (n) n.focus(); return; }
+    if (acao === 'rmLin') { L.splice(+id0, 1); return desenha(); }
+    if (!confirm('Ler o texto de novo? As mudanças feitas nas linhas vão ser perdidas.')) return;
+    st.linhas[k] = lerEscala(e2.texto, e2.mes); return desenha();
+  }
+  if (acao === 'pdf' || acao === 'lerPdf') {
+    const e2 = st.pendEsc.find(x => x.id === k); if (!e2) return;
+    b.disabled = true; st.pdfMsg[k] = acao === 'pdf' ? 'Carregando o PDF…' : 'Lendo o PDF…'; b.textContent = st.pdfMsg[k];
+    try {
+      const bytes = await bytesDoPdf(k);
+      if (!st.pdfUrl[k]) st.pdfUrl[k] = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      st.pdfMsg[k] = '';
+      if (acao === 'lerPdf') {
+        const L = lerEscala(await textoDoPdf(bytes), e2.mes);
+        if (!L.length) st.pdfMsg[k] = 'Não consegui ler as linhas desse PDF (ele pode ser uma imagem). Abra o PDF e adicione as linhas.';
+        else if (!linhasDe(e2).length || confirm(`Encontrei ${L.length} ${L.length === 1 ? 'linha' : 'linhas'} no PDF. Trocar as linhas atuais por elas?`)) { st.linhas[k] = L; st.pdfMsg[k] = `${L.length} ${L.length === 1 ? 'linha preenchida' : 'linhas preenchidas'} pelo PDF. Confira antes de aprovar.`; }
+      }
+    } catch { st.pdfMsg[k] = 'Não foi possível abrir o PDF agora. Verifique a internet e tente de novo.'; }
+    return desenha();
+  }
   if (acao === 'abre') { const c = k + ':' + id; st.abertos.has(c) ? st.abertos.delete(c) : st.abertos.add(c); desenha(); const t = document.getElementById(`mot-${k}-${id}`); if (t) t.focus(); return; }
   const ts = F.serverTimestamp();
   b.disabled = true;
@@ -585,13 +829,29 @@ document.addEventListener('click', async e => {
       lote.set(F.doc(db, 'eventos_app', id), { titulo: e2.titulo, data: e2.data, hora: e2.hora || '', local: localTxt(e2), dept: e2.dept, obs: e2.obs || '', autor: e2.autor || '', aprovadoEm: ts });
       await lote.commit();
       st.msgAdm = `“${esc(e2.titulo)}” aprovado e incluído em Eventos, Calendário e Programação. ${e2.autorWhats ? `<a target="_blank" rel="noopener" href="${esc(wa(e2.autorWhats, msgEvento({ ...e2, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
+    } else if (acao === 'aprova' && k === 's') {
+      const e2 = st.pendEsc.find(x => x.id === id); if (!e2) return;
+      const dep = String(st.deptEsc[id] ?? e2.dept).trim().slice(0, 150);
+      const L = linhasDe(e2).map(l => ({ data: String(l.data || ''), culto: String(l.culto || '').trim().slice(0, 150), funcao: String(l.funcao || '').trim().slice(0, 150), pessoa: String(l.pessoa || '').trim().slice(0, 300) }));
+      const ruim = L.findIndex(l => !/^\d{4}-\d{2}-\d{2}$/.test(l.data) || !l.culto || !l.pessoa);
+      if (!dep) return mostraErro('lerr-' + id, 'Preencha o departamento.');
+      if (!L.length) return mostraErro('lerr-' + id, 'Adicione pelo menos uma linha (data, culto e pessoa) para pôr na aba Escalas.');
+      if (ruim >= 0) return mostraErro('lerr-' + id, `A linha ${ruim + 1} está incompleta: precisa de data, culto e pessoa.`);
+      if (L.length > 300) return mostraErro('lerr-' + id, 'São linhas demais de uma vez (máximo 300).');
+      const lote = F.writeBatch(db);
+      L.forEach((l, i) => lote.set(F.doc(db, 'escalas_app', id + '-' + i), { ...l, dept: dep, envio: id, autor: e2.autor || '', aprovadoEm: ts }));
+      lote.update(F.doc(db, 'escalas_envios', id), { status: 'aprovado', motivo: '', linhas: L.length, deptFinal: dep, decididoEm: ts });
+      await lote.commit();
+      delete st.linhas[id];
+      st.msgAdm = `${esc(tituloEsc(e2))} aprovada: ${L.length} ${L.length === 1 ? 'linha incluída' : 'linhas incluídas'} na aba Escalas. ${e2.autorWhats ? `<a target="_blank" rel="noopener" href="${esc(wa(e2.autorWhats, msgEscala({ ...e2, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
     } else if (acao === 'recusa') {
       const t = document.getElementById(`mot-${k}-${id}`), motivo = t ? t.value.trim().slice(0, 500) : '';
-      await F.updateDoc(F.doc(db, k === 'p' ? 'perfis' : 'solicitacoes', id), { status: 'recusado', motivo, decididoEm: ts });
+      const col = { p: 'perfis', e: 'solicitacoes', s: 'escalas_envios' }[k];
+      await F.updateDoc(F.doc(db, col, id), { status: 'recusado', motivo, decididoEm: ts });
       st.abertos.delete(k + ':' + id);
-      const o = k === 'p' ? st.perfis.find(x => x.id === id) : st.pendEv.find(x => x.id === id);
+      const o = (k === 'p' ? st.perfis : k === 'e' ? st.pendEv : st.pendEsc).find(x => x.id === id);
       const num = o && (k === 'p' ? o.whats : o.autorWhats);
-      st.msgAdm = `Marcado como não aprovado. ${num ? `<a target="_blank" rel="noopener" href="${esc(wa(num, (k === 'p' ? msgPerfil : msgEvento)({ ...o, status: 'recusado', motivo })))}">Avisar no WhatsApp</a>` : ''}`;
+      st.msgAdm = `Marcado como não aprovado. ${num ? `<a target="_blank" rel="noopener" href="${esc(wa(num, ({ p: msgPerfil, e: msgEvento, s: msgEscala })[k]({ ...o, status: 'recusado', motivo })))}">Avisar no WhatsApp</a>` : ''}`;
     } else if (acao === 'volta') {
       await F.updateDoc(F.doc(db, 'perfis', id), { status: 'pendente', decididoEm: ts });
       st.msgAdm = 'Cadastro voltou para análise.';
@@ -602,6 +862,14 @@ document.addEventListener('click', async e => {
       lote.update(F.doc(db, 'solicitacoes', id), { status: 'recusado', motivo: 'Evento retirado da agenda', decididoEm: ts });
       await lote.commit();
       st.msgAdm = 'Evento retirado da agenda.';
+    } else if (acao === 'tiraEsc') {
+      const e2 = st.decEsc.find(x => x.id === id); if (!e2) return;
+      if (!confirm('Tirar esta escala da aba Escalas? A pessoa vai ver que ela não foi aprovada.')) return;
+      const lote = F.writeBatch(db);
+      for (let i = 0; i < (e2.linhas || 0); i++) lote.delete(F.doc(db, 'escalas_app', id + '-' + i));
+      lote.update(F.doc(db, 'escalas_envios', id), { status: 'recusado', motivo: 'Escala retirada da aba Escalas', decididoEm: ts });
+      await lote.commit();
+      st.msgAdm = 'Escala retirada da aba Escalas.';
     }
     desenha(); scrollTo({ top: 0 });
   } catch { alert('Não foi possível salvar agora. Verifique a internet e tente de novo.'); }

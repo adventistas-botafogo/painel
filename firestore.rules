@@ -9,6 +9,9 @@ rules_version = '2';
 // - solicitacoes/{id}: pedidos de evento. Só quem tem perfil aprovado cria.
 // - eventos_app/{id}: eventos aprovados. Todo mundo lê (aparecem na agenda do app); só admin grava.
 // - programacoes_app/{data}: programação dos cultos. Todo mundo lê; só admin grava.
+// - escalas_envios/{id}: escalas enviadas pelos líderes (texto e/ou PDF, o PDF em pedaços na subcoleção pdf/).
+//   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
+// - escalas_app/{id}: linhas de escala aprovadas. Todo mundo lê (aba Escalas); só admin grava.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -49,6 +52,19 @@ service cloud.firestore {
         && texto(d.autor, 150) && texto(d.autorDept, 150) && texto(d.autorWhats, 11);
     }
 
+    function escalaValida(d) {
+      return d.keys().hasOnly(['uid', 'autor', 'autorWhats', 'dept', 'mes', 'texto', 'obs', 'pdfNome', 'pdfTam', 'pdfPartes', 'status', 'motivo', 'criadoEm'])
+        && d.uid == request.auth.uid
+        && d.status == 'pendente' && d.motivo == ''
+        && texto(d.dept, 150) && d.dept.size() > 0
+        && d.mes is string && d.mes.matches('[0-9]{4}-[0-9]{2}')
+        && texto(d.texto, 20000) && texto(d.obs, 3000) && texto(d.pdfNome, 200)
+        && d.pdfTam is int && d.pdfTam >= 0 && d.pdfTam <= 5242880
+        && d.pdfPartes is int && d.pdfPartes >= 0 && d.pdfPartes <= 8
+        && (d.texto.size() > 0 || d.pdfPartes > 0)
+        && texto(d.autor, 150) && texto(d.autorWhats, 11);
+    }
+
     match /admins/{uid} {
       allow read: if eu(uid);
       allow write: if false;
@@ -80,6 +96,30 @@ service cloud.firestore {
         && request.resource.data.itens is list && request.resource.data.itens.size() <= 80
         && request.resource.data.equipe is list && request.resource.data.equipe.size() <= 20;
       allow delete: if admin();
+    }
+
+    match /escalas_envios/{id} {
+      allow read: if admin() || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if aprovado() && escalaValida(request.resource.data);
+      allow update: if admin();
+      allow delete: if admin() || (logado() && resource.data.uid == request.auth.uid && resource.data.status == 'pendente');
+
+      // PDF da escala, em pedaços de texto (base64) de até 900 mil caracteres
+      match /pdf/{n} {
+        allow read: if admin() || (logado() && get(/databases/$(database)/documents/escalas_envios/$(id)).data.uid == request.auth.uid);
+        allow create: if logado()
+          && getAfter(/databases/$(database)/documents/escalas_envios/$(id)).data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/escalas_envios/$(id)).data.status == 'pendente'
+          && request.resource.data.keys().hasOnly(['i', 'parte'])
+          && request.resource.data.i is int && request.resource.data.parte is string && request.resource.data.parte.size() <= 950000;
+        allow delete: if admin() || (logado() && get(/databases/$(database)/documents/escalas_envios/$(id)).data.uid == request.auth.uid);
+      }
+    }
+
+    // Escalas aprovadas (aba Escalas do app): todo mundo vê; só admin grava.
+    match /escalas_app/{id} {
+      allow read: if true;
+      allow write: if admin();
     }
 
     match /{outro=**} {
