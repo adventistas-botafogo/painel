@@ -27,7 +27,7 @@ const inicio = document.createElement('div');
 inicio.id = 'inicio';
 inicio.innerHTML = `
 <div class="topo">
-  <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>Adventistas Botafogo</b><span>${esc(longa(hoje))}</span></div></div>
+  <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>Adventistas Botafogo</b><span class="dep">Departamento de Programação e Comunicação</span><span>${esc(longa(hoje))}</span></div></div>
   <p class="resp">Responsável: Gisely Chagas · Contato (22) 99834-2568</p>
   <a class="prox" href="#semana" id="prox"><small>Próximo sábado</small><strong>Carregando…</strong></a>
 </div>
