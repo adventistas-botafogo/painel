@@ -70,3 +70,7 @@ body{padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom) + 8px)!import
 #inicio .ctrl .n{position:absolute;top:10px;right:10px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--wine);color:#fff;font-size:13px;line-height:24px;text-align:center}
 #inicio .ctrl .n:empty{display:none}
 .ctrlnota{margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px dashed var(--ln);color:var(--mut);font-size:14px;line-height:1.4}
+
+/* Programação (aba Semana): sem "Recados pendentes" e "Falta divulgar" no app */
+#v-semana .cols>div:nth-child(2){display:none}
+#v-semana .cols{grid-template-columns:minmax(0,1fr)}

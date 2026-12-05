@@ -129,4 +129,16 @@ for (const [id, txt] of Object.entries(notaCtrl)) {
   const pôr = () => { if (v.querySelector('.ctrlnota')) return; const p = document.createElement('p'); p.className = 'ctrlnota'; p.textContent = txt; const h = v.querySelector('.bar'); if (h) h.after(p); else v.prepend(p); };
   new MutationObserver(pôr).observe(v, { childList: true }); pôr();
 }
+
+// Programação: tira as linhas de prazo de recados (são do controle da Gisely)
+const vsem = document.getElementById('v-semana');
+const semRecados = () => {
+  for (const h of vsem.querySelectorAll('.day .it > .h')) {
+    if (h.textContent.trim() !== 'Prazo') continue;
+    const it = h.parentElement, box = it.parentElement; it.remove();
+    if (!box.querySelector('.it')) box.innerHTML = '<div class="empty">Nada marcado.</div>';
+  }
+};
+new MutationObserver(semRecados).observe(vsem, { childList: true });
+semRecados();
 }
