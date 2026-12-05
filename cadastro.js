@@ -1,7 +1,7 @@
 // Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad4';
+import { firebaseConfig } from './firebase-config.js?v=cad5';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
@@ -26,7 +26,8 @@ const painel = () => window.painel || { dados: () => ({ ev: [], prog: [] }), dep
 const cargosDe = p => (p && Array.isArray(p.cargos) && p.cargos.length) ? p.cargos : (p && p.dept ? [{ dept: p.dept, funcao: p.funcao || '' }] : []);
 const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.dept)}</span>`).join('');
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
-const localTxt = e => e.local === 'Outro' ? (e.localOutro || 'Outro local') : e.local;
+// Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
+const localTxt = e => (Array.isArray(e.locais) ? e.locais : [e.local]).filter(Boolean).map(l => l === 'Outro' ? (e.localOutro || 'Outro local') : l).join(', ');
 const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', aprovacoes: 'Aprovações' };
 const ST = { pendente: ['Em análise', 'pend'], aprovado: ['Aprovado', 'ok'], recusado: ['Não aprovado', 'no'] };
 const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="selo ${c}">${t}</span>`; };
@@ -37,7 +38,7 @@ const st = {
   user: undefined, perfil: undefined, admin: false,
   minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {},
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
-  dP: {}, dE: { local: '' }, msgAdm: '', avisos: lsJ.get('cad-avisos', [])
+  dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', [])
 };
 let F = null, A = null, db = null, auth = null, ouvintes = [];
 
@@ -203,9 +204,10 @@ function telaEvento() {
     <div id="edia" class="xdia" aria-live="polite">${d.data ? diaHtml(d.data) : ''}</div>
     <label class="f">Horário de início<input id="ehora" type="time" name="hora" required value="${v('hora')}"></label>
     <fieldset class="xloc"><legend>Local</legend>
-      ${LOCAIS.map((l, i) => `<label><input type="radio" name="local" id="eloc${i}" value="${esc(l)}"${d.local === l ? ' checked' : ''}> ${esc(l)}</label>`).join('')}
+      <p class="mut">Marque todos os locais que vão ser usados.</p>
+      ${LOCAIS.map((l, i) => `<label><input type="checkbox" name="local" id="eloc${i}" value="${esc(l)}"${d.locais.includes(l) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}
     </fieldset>
-    ${d.local === 'Outro' ? `<label class="f">Qual é o local?<input id="eoutro" name="localOutro" required value="${v('localOutro')}" placeholder="Descreva o local"></label>` : ''}
+    ${d.locais.includes('Outro') ? `<label class="f">Qual é o outro local?<input id="eoutro" name="localOutro" required value="${v('localOutro')}" placeholder="Ex.: Cozinha da igreja"></label>` : ''}
     <label class="f">Observações e descrição do evento ou atividade<textarea id="eobs" name="obs" rows="5" placeholder="Conte o que for importante: objetivo, público, horário de montagem, equipamentos, quem vai participar…">${v('obs')}</textarea></label>
     <p class="xerr" id="eerr" role="alert"></p>
     <button class="pri xbt">Enviar para análise</button>
@@ -435,7 +437,7 @@ document.addEventListener('change', async e => {
     return;
   }
   if (t.closest('#fevento')) {
-    if (t.name === 'local') { st.dE.local = t.value; desenha(); const n = $('#eoutro'); if (n) n.focus(); return; }
+    if (t.name === 'local') { st.dE.locais = LOCAIS.filter(l => (l === t.value ? t.checked : st.dE.locais.includes(l))); desenha(); const n = t.value === 'Outro' && t.checked ? $('#eoutro') : document.getElementById(t.id); if (n) n.focus(); return; }
     if (t.name === 'dept') st.dE.dept = t.value;
     if (t.name === 'data') { st.dE.data = t.value; const n = $('#edia'); if (n) n.innerHTML = t.value ? diaHtml(t.value) : ''; if (t.value) carregaDia(t.value); }
   }
@@ -481,15 +483,15 @@ document.addEventListener('submit', async e => {
   }
 
   if (f.id === 'fevento') {
-    const d = { titulo: val('titulo'), dept: val('dept'), data: val('data'), hora: val('hora'), local: st.dE.local || '', localOutro: st.dE.local === 'Outro' ? val('localOutro') : '', obs: val('obs') };
-    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !/^\d{2}:\d{2}$/.test(d.hora) && 'o horário', !d.local && 'o local', d.local === 'Outro' && !d.localOutro && 'a descrição do local'].filter(Boolean);
+    const d = { titulo: val('titulo'), dept: val('dept'), data: val('data'), hora: val('hora'), locais: [...st.dE.locais], localOutro: st.dE.locais.includes('Outro') ? val('localOutro') : '', obs: val('obs') };
+    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !/^\d{2}:\d{2}$/.test(d.hora) && 'o horário', !d.locais.length && 'o local', d.locais.includes('Outro') && !d.localOutro && 'a descrição do local'].filter(Boolean);
     if (falta.length) return mostraErro('eerr', 'Falta preencher: ' + falta.join(', ') + '.');
     if (d.data < hoje()) return mostraErro('eerr', 'Escolha uma data a partir de hoje.');
     trava(true);
     try {
       const p = st.perfil;
       await F.addDoc(F.collection(db, 'solicitacoes'), { ...d, uid: st.user.uid, autor: p.nome, autorDept: cargosDe(p).map(c => c.dept).join(', ').slice(0, 150), autorWhats: p.whats, status: 'pendente', motivo: '', criadoEm: F.serverTimestamp() });
-      st.enviado = d.titulo; st.dE = { local: '' }; desenha(); scrollTo({ top: 0 });
+      st.enviado = d.titulo; st.dE = { locais: [] }; desenha(); scrollTo({ top: 0 });
     } catch { mostraErro('eerr', 'Não foi possível enviar. Verifique a internet e tente de novo.'); trava(false); }
   }
 });
