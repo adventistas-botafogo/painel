@@ -1,7 +1,7 @@
 // Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad2';
+import { firebaseConfig } from './firebase-config.js?v=cad3';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
@@ -125,7 +125,8 @@ function formPerfil() {
     <p class="xerr" id="perr" role="alert"></p>
     <div class="xbts"><button class="pri xbt">${st.perfil ? 'Salvar e enviar para análise' : 'Enviar cadastro'}</button>${st.perfil ? '<button type="button" class="xbt" data-x="cancelaEd">Cancelar</button>' : ''}</div>
   </form>
-  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>`;
+  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>
+  <p class="xuid">Código da conta (UID): <code>${esc(st.user.uid)}</code> <button type="button" class="xlink" data-x="uid">Copiar</button></p>`;
 }
 
 function cartaoPerfil() {
@@ -157,7 +158,8 @@ function cartaoPerfil() {
       ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
       ${e.status === 'pendente' ? `<button type="button" class="xlink" data-x="cancelaEv:${esc(e.id)}">Cancelar este pedido</button>` : ''}
     </li>`).join('')}</ul>` : `<p class="empty">Você ainda não cadastrou nenhum evento.${s === 'aprovado' ? '' : ' Isso fica disponível depois que seu cadastro for aprovado.'}</p>`}
-  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>`;
+  <button type="button" class="xlink" data-x="sair">Sair da conta (${esc(st.user.email || '')})</button>
+  <p class="xuid">Código da conta (UID): <code>${esc(st.user.uid)}</code> <button type="button" class="xlink" data-x="uid">Copiar</button></p>`;
 }
 
 function caixaNotif() {
@@ -494,6 +496,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (acao === 'sair') { st.authModo = 'entrar'; await A.signOut(auth); st.avisos = []; lsJ.set('cad-avisos', []); return; }
+  if (acao === 'uid') { try { await navigator.clipboard.writeText(st.user.uid); b.textContent = 'Copiado!'; } catch { b.textContent = 'Selecione e copie o código'; } return; }
   if (acao === 'editar') { st.editando = true; st.dP = {}; return desenha(); }
   if (acao === 'cancelaEd') { st.editando = false; st.dP = {}; return desenha(); }
   if (acao === 'outro') { st.enviado = null; return desenha(); }

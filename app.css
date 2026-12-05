@@ -172,3 +172,4 @@ body.extra header,body.extra main{display:none!important}
 .xhist{margin-top:22px;border-top:1px solid var(--ln)}
 .xhist summary{min-height:48px;display:flex;align-items:center}
 @media(max-width:420px){.xloc{grid-template-columns:minmax(0,1fr)}.xdl{grid-template-columns:minmax(0,1fr)}.xdl dt{margin-top:4px}}
+.xuid{margin:4px 0 0;font-size:13px;color:var(--mut);word-break:break-all}.xuid code{font-size:13px;color:var(--ink);user-select:all}.xuid .xlink{min-height:36px;padding:4px 6px}
