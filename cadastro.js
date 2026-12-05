@@ -1,7 +1,7 @@
 // Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
-import { firebaseConfig } from './firebase-config.js?v=cad1';
+import { firebaseConfig } from './firebase-config.js?v=cad2';
 
 const FBV = '10.12.2', FBURL = `https://www.gstatic.com/firebasejs/${FBV}/`;
 const $ = s => document.querySelector(s);
