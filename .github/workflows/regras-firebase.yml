@@ -1,0 +1,35 @@
+# Publica o arquivo firestore.rules no Firebase sempre que ele muda no ramo principal.
+# Precisa do segredo FIREBASE_SERVICE_ACCOUNT (chave da conta de serviço do Firebase, em JSON),
+# cadastrado uma única vez em GitHub › Settings › Secrets and variables › Actions.
+name: Regras do Firebase
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publicar regras
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::warning::Falta o segredo FIREBASE_SERVICE_ACCOUNT. Veja COMO-ATIVAR-CADASTROS.md."
+            exit 0
+          fi
+          npm install --no-save --silent firebase-admin@12.7.0
+          node -e "
+            const a = require('firebase-admin'), fs = require('fs');
+            a.initializeApp({ credential: a.credential.cert(JSON.parse(process.env.SA)) });
+            a.securityRules().releaseFirestoreRulesetFromSource(fs.readFileSync('firestore.rules', 'utf8'))
+              .then(r => { console.log('Regras publicadas:', r.name); process.exit(0); })
+              .catch(e => { console.error(e.message || e); process.exit(1); });
+          "

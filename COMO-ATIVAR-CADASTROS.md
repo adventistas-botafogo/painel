@@ -96,3 +96,16 @@ Na edição, cada horário tem linhas de três tipos:
 
 "Começar a partir de" copia uma programação anterior (por padrão a do mesmo dia da semana) e
 "Recalcular horários pelos minutos" refaz todos os horários a partir do primeiro.
+
+## Regras publicadas sozinhas (configurar uma vez só)
+
+Com isto, sempre que o arquivo `firestore.rules` mudar, o GitHub publica as regras no Firebase sozinho.
+Você não precisa mais colar as regras à mão.
+
+1. Firebase › ícone de engrenagem › **Configurações do projeto** › aba **Contas de serviço** ›
+   **Gerar nova chave privada** › **Gerar chave**. Baixa um arquivo `.json`.
+2. GitHub › repositório `painel` › **Settings** › **Secrets and variables** › **Actions** › **New repository secret**.
+   - Name: `FIREBASE_SERVICE_ACCOUNT`
+   - Secret: abra o arquivo `.json` baixado, copie **todo** o conteúdo e cole aqui › **Add secret**.
+3. Apague o arquivo `.json` do computador ou do celular. Ele é uma senha: **nunca** mande no chat nem cole em outro lugar.
+4. Para publicar agora: GitHub › **Actions** › **Regras do Firebase** › **Run workflow** (ou peça ao Claude).
