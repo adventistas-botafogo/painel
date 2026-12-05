@@ -1,7 +1,7 @@
 {
-  "name": "Painel Adventistas Botafogo",
-  "short_name": "Painel Adventistas Botafogo",
-  "description": "Planejamento interno da liderança da Igreja Adventista de Botafogo: programação, escalas, eventos e recados.",
+  "name": "Adventistas Botafogo",
+  "short_name": "Adventistas Botafogo",
+  "description": "App oficial da Igreja Adventista de Botafogo: Agenda oficial, Instagram, YouTube, WhatsApp e site da igreja. Líderes aprovados também veem programação, escalas e eventos.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
@@ -11,8 +11,23 @@
   "background_color": "#ffffff",
   "theme_color": "#6e1a37",
   "icons": [
-    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icones/icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -1,5 +1,5 @@
 // Programação dos cultos no app (aba Programação):
-// - todo mundo toca num dia da semana e vê a programação daquele culto;
+// - os líderes tocam num dia da semana e veem a programação daquele culto;
 // - só a Gisely (conta de administradora no Firebase) vê o botão Editar e consegue gravar;
 //   quem garante isso de verdade são as regras do arquivo firestore.rules (programacoes_app);
 // - botão que gera o PDF no mesmo modelo que a Gisely usa (tabela Horário | Atividade | Tempo).
@@ -174,7 +174,8 @@ document.addEventListener('click', e => {
 let ouvindo = false;
 function liga() {
   const c = cad();
-  if (!c.db || ouvindo) return;
+  // Só líderes aprovados e a Gisely leem as programações (regras do firestore.rules)
+  if (!c.db || ouvindo || !['lider', 'admin'].includes(c.nivel)) return;
   ouvindo = true;
   const F = c.F;
   F.onSnapshot(F.query(F.collection(c.db, COL), F.where('data', '>=', addD(hoje(), -180))), s => {
@@ -182,6 +183,7 @@ function liga() {
   }, () => {});
 }
 addEventListener('cadastro:pronto', liga);
+addEventListener('cadastro:nivel', liga);
 addEventListener('cadastro:admin', () => encaixa());
 liga();
 

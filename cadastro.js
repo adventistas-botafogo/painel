@@ -1,4 +1,4 @@
-// Cadastros do Painel Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Enviar escala", "Equipes" e "Aprovações".
+// Cadastros do app Adventistas Botafogo: "Meu perfil", "Cadastrar evento", "Enviar escala", "Equipes" e "Aprovações".
 // Usa o Firebase (login + banco Firestore). Sem configuração em firebase-config.js,
 // as três áreas só mostram um aviso e o resto do app segue funcionando.
 import { firebaseConfig } from './firebase-config.js?v=cad7';
@@ -38,7 +38,7 @@ const selo = s => { const [t, c] = ST[s] || ST.pendente; return `<span class="se
 // Estado
 const st = {
   semConfig: !firebaseConfig, erroInicio: false,
-  user: undefined, perfil: undefined, admin: false,
+  user: undefined, perfil: undefined, admin: false, adminVisto: false, nivel: null, lidOn: false, ctrlOn: false,
   minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', eqAb: new Set(),
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
   dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', []),
@@ -58,14 +58,15 @@ function rota() {
   const v = atual();
   document.body.classList.toggle('extra', !!v);
   for (const k in NOMES) $('#x-' + k).hidden = k !== v;
-  if (v) { document.title = NOMES[v] + ' · Painel Adventistas Botafogo'; desenha(); }
-  else document.title = 'Painel Adventistas Botafogo';
+  if (v) { document.title = NOMES[v] + ' · Adventistas Botafogo'; desenha(); }
+  else document.title = 'Adventistas Botafogo';
 }
 addEventListener('hashchange', rota);
 // Equipes: lembra quais departamentos ficaram abertos quando a tela é redesenhada
 document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.eq; if (d === undefined || semAcento(st.pq).trim()) return; if (e.target.open) st.eqAb.add(d); else st.eqAb.delete(d); }, true);
 
 function desenha() {
+  confereNivel();
   marcadores();
   const v = atual();
   if (!v) return;
@@ -96,8 +97,8 @@ function telaPerfil() {
 function telaLogin() {
   const criar = st.authModo === 'criar';
   return `<div class="xcx">
-  <p>Aqui os líderes e responsáveis de departamento fazem o <b>cadastro de perfil</b>. Depois que a Gisely (Programação) aprovar o seu cadastro, você pode <b>cadastrar eventos e atividades</b> da igreja pelo app.</p>
-  <p class="mut">Quem não tem cadastro continua usando normalmente todas as outras áreas do app.</p>
+  <p><b>Área dos líderes.</b> Aqui os líderes e responsáveis de departamento fazem o <b>cadastro de perfil</b>. Depois que a Gisely (Programação) aprovar o seu cadastro, o app passa a mostrar a programação, as escalas, os eventos e as ferramentas da liderança.</p>
+  <p class="mut">Membros não precisam de cadastro: os canais oficiais da igreja e a Agenda oficial ficam na tela de Início.</p>
   <button type="button" class="pri xbt" data-x="google">Entrar com a conta Google</button>
   <p class="ou"><span>ou com e-mail e senha</span></p>
   <div class="stabs" role="tablist"><button type="button" role="tab" aria-selected="${!criar}" data-x="modo:entrar">Já tenho conta</button><button type="button" role="tab" aria-selected="${criar}" data-x="modo:criar">Criar conta</button></div>
@@ -121,7 +122,7 @@ function formPerfil() {
   const v = k => esc(d[k] ?? p[k] ?? '');
   const foto = d.foto ?? p.foto;
   const ap = p.status === 'aprovado';
-  return `${st.perfil ? '' : '<p class="xsub">Preencha seus dados. Seu cadastro vai para análise e, depois de aprovado, você poderá cadastrar eventos e atividades.</p>'}
+  return `${st.perfil ? '' : '<p class="xsub">Preencha seus dados. Seu cadastro vai para análise e, depois de aprovado, a área da liderança é liberada no app.</p>'}
   ${st.editando && ap ? aviso('Ao salvar alterações, seu cadastro volta para análise até ser aprovado de novo.') : ''}
   <form id="fperfil" class="xf" novalidate>
     <div class="xfoto">
@@ -150,8 +151,8 @@ function formPerfil() {
 function cartaoPerfil() {
   const p = st.perfil, s = p.status || 'pendente';
   const stx = {
-    pendente: '<b>Cadastro em análise.</b> A Gisely (Programação) vai analisar o seu cadastro. Assim que for aprovado, aparece aqui e você recebe um aviso.',
-    aprovado: '<b>Cadastro aprovado!</b> Você já pode cadastrar eventos e atividades da igreja.',
+    pendente: '<b>Cadastro em análise.</b> A Gisely (Programação) vai analisar o seu cadastro. Assim que for aprovado, a área da liderança aparece no app e você recebe um aviso.',
+    aprovado: '<b>Cadastro aprovado!</b> A área da liderança está liberada: programação, escalas, eventos e o cadastro de eventos e atividades.',
     recusado: `<b>Cadastro não aprovado.</b>${p.motivo ? ' Motivo: ' + esc(p.motivo) + '.' : ''} Você pode corrigir os dados e enviar de novo.`
   }[s];
   const minhas = [...st.minhas].sort((a, b) => String(b.data).localeCompare(String(a.data)));
@@ -588,24 +589,16 @@ async function iniciar() {
     const [ap, au, fs] = await Promise.all([import(FBURL + 'firebase-app.js'), import(FBURL + 'firebase-auth.js'), import(FBURL + 'firebase-firestore.js')]);
     A = au; F = fs;
     const app = ap.initializeApp(firebaseConfig);
-    auth = A.getAuth(app); db = F.getFirestore(app);
+    auth = A.getAuth(app);
+    // Guarda uma cópia no aparelho para os líderes abrirem o app mesmo sem internet
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); } catch { db = F.getFirestore(app); }
   } catch { st.erroInicio = true; st.user = null; return rota(); }
   // Ponte para programacao.js (programação dos cultos editável só pela administradora)
-  window.cadastro = { F, db, get admin() { return st.admin; }, get user() { return st.user; } };
+  window.cadastro = { F, db, get admin() { return st.admin; }, get user() { return st.user; }, get nivel() { return st.nivel; } };
   dispatchEvent(new Event('cadastro:pronto'));
-  // Eventos aprovados: públicos, entram na agenda de todo mundo
-  F.onSnapshot(F.collection(db, 'eventos_app'), s => {
-    st.aprovados = s.docs.map(d => ({ ...d.data(), id: d.id }));
-    painel().eventosExtra(st.aprovados.map(paraPainel));
-    if (atual() === 'novo-evento' || atual() === 'aprovacoes') desenha();
-  }, () => {});
-  // Escalas aprovadas: públicas, entram na aba Escalas de todo mundo
-  F.onSnapshot(F.collection(db, 'escalas_app'), s => {
-    if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
-  }, () => {});
   A.onAuthStateChanged(auth, u => {
     ouvintes.forEach(f => f()); ouvintes = [];
-    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {}, minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, linhas: {}, deptEsc: {} });
+    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, adminVisto: !u, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {}, minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, linhas: {}, deptEsc: {} });
     if (u) ouvir(u);
     dispatchEvent(new Event('cadastro:admin'));
     desenha();
@@ -623,7 +616,7 @@ function ouvir(u) {
     }
     if (st.perfil) mudou('perfil:' + u.uid, st.perfil.status, st.perfil.decididoEm,
       st.perfil.status === 'aprovado' ? 'Cadastro aprovado!' : 'Cadastro não aprovado',
-      st.perfil.status === 'aprovado' ? 'Você já pode cadastrar eventos e atividades no app.' : 'Abra “Meu perfil” para ver o motivo e corrigir.');
+      st.perfil.status === 'aprovado' ? 'A área da liderança já está liberada no app.' : 'Abra “Meu perfil” para ver o motivo e corrigir.');
     desenha();
   });
   on(F.query(F.collection(db, 'solicitacoes'), F.where('uid', '==', u.uid)), s => {
@@ -641,7 +634,9 @@ function ouvir(u) {
     desenha();
   });
   F.getDoc(F.doc(db, 'admins', u.uid)).then(s => {
-    if (!s.exists() || auth.currentUser !== u) return;
+    if (auth.currentUser !== u) return;
+    st.adminVisto = true;
+    if (!s.exists()) return desenha();
     st.admin = true;
     dispatchEvent(new Event('cadastro:admin'));
     on(F.collection(db, 'perfis'), s => { st.perfis = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
@@ -650,7 +645,57 @@ function ouvir(u) {
     on(F.query(F.collection(db, 'escalas_envios'), F.where('status', '==', 'pendente')), s => { st.pendEsc = s.docs.map(d => ({ ...d.data(), id: d.id })); novosParaAprovar(); desenha(); });
     on(F.query(F.collection(db, 'escalas_envios'), F.orderBy('decididoEm', 'desc'), F.limit(40)), s => { st.decEsc = s.docs.map(d => ({ ...d.data(), id: d.id })); desenha(); });
     desenha();
-  }).catch(() => {});
+  }).catch(() => { if (auth.currentUser === u) { st.adminVisto = true; desenha(); } });
+}
+
+// ---------- Quem vê o quê ----------
+// membro: só os canais oficiais e a Agenda oficial (sem login ou com cadastro ainda não aprovado)
+// lider: + tudo da liderança (cadastro aprovado)
+// admin: + Controle da Gisely (quem está em admins/)
+// Esconder na tela é só aparência: quem protege os dados são as regras do firestore.rules.
+const NIVEIS = ['membro', 'lider', 'admin'];
+function calculaNivel() {
+  if (st.semConfig) return 'membro';
+  if (st.erroInicio || st.user === undefined) return null;
+  if (!st.user) return 'membro';
+  if (st.admin) return 'admin';
+  if (st.perfil === undefined) return null;
+  if (st.perfil && st.perfil.status === 'aprovado') return 'lider';
+  return st.adminVisto ? 'membro' : null;
+}
+function confereNivel() {
+  const n = calculaNivel();
+  if (!n || n === st.nivel) return;
+  const antes = st.nivel;
+  st.nivel = n;
+  ls.set('nivel', n);
+  // Perdeu acesso (saiu da conta ou cadastro voltou para análise): recomeça do zero para não sobrar dado na memória
+  if (antes && NIVEIS.indexOf(n) < NIVEIS.indexOf(antes)) { location.replace('#inicio'); return location.reload(); }
+  document.documentElement.dataset.nivel = n;
+  if (n !== 'membro') lideranca();
+  if (n === 'admin') controle();
+  dispatchEvent(new Event('cadastro:nivel'));
+}
+const lerJson = s => { try { return s.exists() ? JSON.parse(s.data().json || '{}') : null; } catch { return null; } };
+function lideranca() {
+  if (st.lidOn) return;
+  st.lidOn = true;
+  F.onSnapshot(F.doc(db, 'painel', 'dados'), s => { const c = lerJson(s); if (c) painel().carregar && painel().carregar(c); }, () => {});
+  // Eventos aprovados: entram na agenda dos líderes
+  F.onSnapshot(F.collection(db, 'eventos_app'), s => {
+    st.aprovados = s.docs.map(d => ({ ...d.data(), id: d.id }));
+    painel().eventosExtra(st.aprovados.map(paraPainel));
+    if (atual() === 'novo-evento' || atual() === 'aprovacoes') desenha();
+  }, () => {});
+  // Escalas aprovadas: entram na aba Escalas dos líderes
+  F.onSnapshot(F.collection(db, 'escalas_app'), s => {
+    if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
+  }, () => {});
+}
+function controle() {
+  if (st.ctrlOn) return;
+  st.ctrlOn = true;
+  F.onSnapshot(F.doc(db, 'painel', 'controle'), s => { const c = lerJson(s); if (c) painel().carregar && painel().carregar(c); }, () => {});
 }
 
 const ERROS = {
