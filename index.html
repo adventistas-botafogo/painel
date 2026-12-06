@@ -177,6 +177,7 @@ dialog.wide{width:min(880px,96vw)}
 .prog .o{font-size:14px;color:var(--mut)}
 .prog .mn{font-size:13px;color:var(--mut);white-space:nowrap}
 .ro .w{display:none!important}
+.ro.evadm #v-eventos .act.w{display:flex!important}.ro.evadm #v-eventos button.w{display:inline-block!important}.ro.evadm #v-eventos [data-chip]{pointer-events:auto}
 .ro [data-done],.ro [data-pstat],.ro [data-chip],.ro [data-res]{pointer-events:none}
 .lid{margin:0 0 34px;max-width:760px}
 .lidh{display:grid;gap:10px;margin-bottom:6px}
@@ -540,7 +541,8 @@ let tt=null,undo=null;
 function toast(m,fn){$('#tmsg').textContent=m;undo=fn||null;$('#tbtn').classList.toggle('hid',!fn);$('#toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('#toast').style.display='none';undo=null},7000)}
 $('#tbtn').onclick=()=>{if(undo)undo();$('#toast').style.display='none'};
 
-async function save(k,id,data){if(!db){toast('Abra pelo claude.ai, com sua conta, para salvar.');return}
+async function save(k,id,data){if(!db&&k==='ev'&&EVH){try{await EVH.salvar(id,data);toast(id?'Alterações salvas.':'Evento criado.')}catch(e){toast('Não foi possível salvar. Verifique a internet e tente de novo.')}return}
+ if(!db){toast('Abra pelo claude.ai, com sua conta, para salvar.');return}
  try{const ref=id?db.collection(C[k]).doc(id):db.collection(C[k]).doc();await ref.set(data);toast(id?'Alterações salvas.':'Salvo.')}
  catch(e){toast(e&&e.code==='invalid_argument'?'Você só tem permissão para consultar.':'Não foi possível salvar. Tente de novo.')}}
 
@@ -625,7 +627,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.dup)return form('dup',null,ds.dup);
  if(ds.copy){if(!S.esc.some(x=>x.data===ds.copy))return toast('Ainda não há ninguém escalado nessa data.');return copy(txtEsc(ds.copy))}
  if(ds.aviso){const ev=one('ev',ds.aviso);if(ev)copy(txtEv(ev));return}
- if(ds.del){const[k,id]=ds.del.split(':'),o=one(k,id);if(!o||!db)return;const{id:_,...body}=o;
+ if(ds.del){const[k,id]=ds.del.split(':'),o=one(k,id);if(o&&!db&&k==='ev'&&EVH){if(!confirm('Apagar o evento “'+o.titulo+'”?'))return;try{await EVH.apagar(id,o);toast('Evento apagado.',()=>EVH.desfaz(id).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
+  if(!o||!db)return;const{id:_,...body}=o;
   try{await db.collection(C[k]).doc(id).delete();toast('Apagado.',()=>db.collection(C[k]).doc(id).set(body).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
  if(ds.chip){const[id,f]=ds.chip.split(':'),o=one('ev',id);if(!o)return;const{id:_,...body}=o;await save('ev',id,{...body,div:{...(o.div||{}),[f]:!(o.div||{})[f]}})}});
 document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
@@ -636,8 +639,10 @@ const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)}
 // Ponte para a camada de cadastro (cadastro.js): eventos aprovados no app entram em Eventos, Calendário e Programação
 let PB=[],PX=[];const mergeProg=()=>{const ds=new Set(PX.map(p=>p.data));S.prog=[...PX,...PB.filter(p=>!ds.has(p.data))]};
 let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))]};
-let EVB=[],EVX=[];const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));S.ev=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))]};
-window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
+// EVA: ajustes feitos pela Gisely no app (eventos editados, apagados ou criados), por id do evento
+let EVB=[],EVX=[],EVA={},EVH=null;const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));const L=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))],vis=new Set(L.map(e=>e.id));
+ S.ev=[...L,...Object.keys(EVA).filter(id=>!vis.has(id)&&EVA[id].novo).map(id=>({id}))].map(e=>{const a=EVA[e.id];return a?(a.apagado?null:{...e,...a.ev,id:e.id}):e}).filter(e=>e&&e.titulo&&e.data)};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},ajustesEv:m=>{EVA=m||{};mergeEv();render()},editorEv:h=>{EVH=h;document.body.classList.toggle('evadm',!!h);render()},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
@@ -657,7 +662,7 @@ render();
 }
 </script>
 <script src="app.js?v=dp1"></script>
-<script type="module" src="cadastro.js?v=pt1"></script>
+<script type="module" src="cadastro.js?v=ev1"></script>
 <script src="programacao.js?v=mb1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>

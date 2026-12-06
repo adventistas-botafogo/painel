@@ -11,6 +11,7 @@ rules_version = '2';
 //   Só líder aprovado (e admin) lê; ninguém grava pelo app (quem grava é o robô, com a chave de serviço).
 // - painel/controle: recados e alertas do "Controle da Gisely". Só admin lê.
 // - eventos_app/{id}: eventos aprovados. Só líder aprovado e admin leem; só admin grava.
+// - eventos_ajustes/{id}: eventos editados, apagados ou criados pela Gisely na aba Eventos. Só líder aprovado e admin leem; só admin grava.
 // - programacoes_app/{data}: programação dos cultos. Só líder aprovado e admin leem; só admin grava.
 // - escalas_envios/{id}: escalas enviadas pelos líderes (texto e/ou PDF, o PDF em pedaços na subcoleção pdf/).
 //   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
@@ -100,6 +101,16 @@ service cloud.firestore {
     match /eventos_app/{id} {
       allow read: if aprovado() || admin();
       allow write: if admin();
+    }
+
+    // Ajustes nos eventos (horário, local, nome…): líderes aprovados veem; só quem está em admins/ (a Gisely) grava.
+    match /eventos_ajustes/{id} {
+      allow read: if aprovado() || admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['ref', 'ev', 'apagado', 'novo', 'em'])
+        && texto(request.resource.data.ref, 300) && request.resource.data.ev is map
+        && request.resource.data.apagado is bool && request.resource.data.novo is bool;
+      allow delete: if admin();
     }
 
     // Programação dos cultos (aba Programação do app): líderes aprovados veem; só quem está em admins/ (a Gisely) cria, edita ou apaga.
