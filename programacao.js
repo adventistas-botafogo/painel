@@ -22,7 +22,8 @@ const COL = 'programacoes_app';
 const painel = () => window.painel;
 const cad = () => window.cadastro || {};
 const ehAdmin = () => cad().admin === true;
-const toast = m => { const t = $('#toast'), s = $('#tmsg'), b = $('#tbtn'); if (!t) return alert(m); s.textContent = m; b.style.display = 'none'; t.style.display = 'flex'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = ''; b.style.display = ''; }, 3200); };
+// Com a janela de edição aberta, o aviso vai para dentro dela (senão fica escondido atrás)
+const toast = m => { const t = $('#toast'), s = $('#tmsg'), b = $('#tbtn'); if (!t) return alert(m); const dg = document.getElementById('pgdlg'); (dg && dg.open ? dg : document.body).append(t); s.textContent = m; b.style.display = 'none'; t.style.display = 'flex'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = ''; b.style.display = ''; }, Math.max(3200, m.length * 70)); };
 
 // ---------- Modelo ----------
 // Cada momento: { hora, min, linhas: [...] }. Cada linha tem um tipo:
@@ -194,6 +195,7 @@ dlg.id = 'pgdlg';
 dlg.innerHTML = '<form method="dialog" id="pgfrm"></form>';
 document.body.append(dlg);
 const frm = dlg.querySelector('form');
+dlg.addEventListener('close', () => { const t = $('#toast'); if (t && dlg.contains(t)) document.body.append(t); });
 
 function editar(d) {
   if (!ehAdmin()) return toast('Só a Gisely pode editar a programação.');
@@ -263,10 +265,11 @@ frm.addEventListener('change', async e => {
   pdfLendo = true; desenhaEd();
   try {
     const r = await lerPdf(await arq.arrayBuffer());
-    if (!r.itens.length) { toast(r.semTexto ? 'Esse PDF não tem texto (parece uma foto). Use um PDF exportado do Docs ou do app.' : 'Não encontrei a tabela de horários nesse PDF.'); return; }
+    if (!r.itens.length) { toast(r.semTexto ? 'Esse PDF não tem texto (parece uma foto). Use um PDF exportado do Docs ou do app.' : 'Não consegui ler a programação desse PDF. Preencha os campos olhando o PDF.'); return; }
     ed.itens = r.itens;
     if (r.equipe.length) ed.equipe = r.equipe;
-    toast(r.data && r.data !== ed.data ? `Preenchido. Atenção: o PDF é de ${dBr(r.data)}. Confira antes de salvar.` : `Preenchido pelo PDF: ${r.itens.length} horários. Confira antes de salvar.`);
+    if (r.titulo && !ed.titulo) ed.titulo = r.titulo;
+    toast(r.data && r.data !== ed.data ? `Preenchido. Atenção: o PDF é de ${dBr(r.data)}. Confira antes de salvar.` : `Preenchido pelo PDF: ${r.itens.length} ${r.itens.length === 1 ? 'momento' : 'momentos'}. Confira antes de salvar.`);
   } catch { toast('Não foi possível ler esse PDF. Confira a internet e tente de novo.'); }
   finally { pdfLendo = false; desenhaEd(); }
 });
@@ -312,11 +315,11 @@ function montaProg(pecas) {
   const txt = l => l.reduce((t, p, k) => t + (k && !/\s$/.test(t) && !/^\s/.test(p.s) && p.x - (l[k - 1].x + l[k - 1].w) > p.tam * 0.12 ? ' ' : '') + p.s, '').replace(/\s+/g, ' ').trim();
   // Data pelo título "IASD BOTAFOGO – SÁBADO – 12-12-2026"
   let data = '';
-  for (const r of rows.slice(0, 6)) { const m = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(txt(r.it)); if (m) { const a = +m[3] < 100 ? 2000 + +m[3] : +m[3]; data = a + '-' + pad(+m[2]) + '-' + pad(+m[1]); break; } }
+  for (const r of rows.slice(0, 6)) { data = dataDe(txt(r.it)); if (data) break; }
   // Cabeçalho da tabela (repete a cada página)
   const ehCab = r => /hor[áa]rio/i.test(txt(r.it)) && /atividade/i.test(txt(r.it));
   const iCab = rows.findIndex(ehCab);
-  if (iCab < 0) return { ...vazio, data };
+  if (iCab < 0) return lista(rows, txt, data) || { ...vazio, data };
   const cab = rows[iCab].it, acha = re => cab.find(q => re.test(q.s));
   const pH = acha(/hor[áa]rio/i), pT = acha(/tempo|dura/i);
   // Horário: texto com cara de hora, à esquerda; Tempo: número à direita, a partir do título "Tempo"
@@ -363,6 +366,44 @@ function montaProg(pecas) {
   const itens = linhasRow.map(r => ({ hora: r.hora, min: r.min ?? '', linhas: linhasDe(r.gs.flat()) })).filter(it => it.hora || it.linhas.length);
   itens.forEach(it => { if (!it.linhas.length) it.linhas.push(linhaVazia('m')); });
   return { data, equipe, itens, semTexto: false };
+}
+// Data escrita como "12-12-2026", "12/12/26" ou "06 de dezembro de 2026"
+const dataDe = t => {
+  let m = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(t);
+  if (m) return (+m[3] < 100 ? 2000 + +m[3] : +m[3]) + '-' + pad(+m[2]) + '-' + pad(+m[1]);
+  m = /(\d{1,2})º?\s+de\s+([a-zç]+)(?:\s+de\s+(\d{4}))?/i.exec(t);
+  const k = m ? MES.indexOf(m[2].toLowerCase()) : -1;
+  return k < 0 ? '' : (m[3] || new Date().getFullYear()) + '-' + pad(k + 1) + '-' + pad(+m[1]);
+};
+// PDF sem a tabela (programa em lista, como o do Docs): cada bloco separado por linha em branco vira
+// um momento; linhas com marcador ("- Música – Autor") viram músicas; "Oração: Pastor X" vira momento + responsável.
+const MARC = /^[-–—•·*▪◦]\s*/, RESP = /^(pr|pra|pastora?|anci[ãa]o?|di[áa]con|irm[ãa]o?|prof|dr|dra|min|maestr|coral|grupo|quarteto|trio|minist[ée]rio|equipe|jovens|crian[çc]as|desbravadores|aventureiros)/i;
+function lista(rows, txt) {
+  const ls = rows.map(r => ({ y: r.y, x: r.it[0].x, tam: Math.max(...r.it.map(p => p.tam)), t: txt(r.it).replace(/[\u200b-\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim() })).filter(l => l.t);
+  if (ls.length < 2) return null;
+  let titulo = '';
+  if (ls[0].tam > ls[1].tam + 0.5 || dataDe(ls[0].t)) titulo = ls.shift().t.replace(/\s*[:–—-]?\s*\d{1,2}º?(\s+de\s+[a-zç]+(\s+de\s+\d{4})?|[-\/.]\d{1,2}[-\/.]\d{2,4}).*$/i, '').trim();
+  const gaps = ls.slice(1).map((l, k) => l.y - ls[k].y).filter(g => g > 0).sort((a, b) => a - b);
+  const passo = gaps[Math.floor(gaps.length / 2)] || ls[0].tam * 1.2, xMin = Math.min(...ls.map(l => l.x));
+  const itens = [];
+  ls.forEach((l, k) => {
+    const ant = ls[k - 1];
+    let t = l.t;
+    const hm = /^(\d{1,2})\s*[:h]\s*(\d{2})\b\s*[–—-]?\s*/.exec(t);
+    let it = itens[itens.length - 1];
+    if (!it || !ant || l.y - ant.y > passo * 1.4 || (hm && it.linhas.length)) itens.push(it = { hora: '', min: '', linhas: [] });
+    if (hm) { it.hora = +hm[1] + ':' + hm[2]; t = t.slice(hm[0].length); if (!t) return; }
+    const L = it.linhas, u = L[L.length - 1], marc = MARC.test(t);
+    t = t.replace(MARC, '');
+    if (marc) { L.push({ ...linhaVazia('s'), a: t }); return; }
+    // Continuação de linha quebrada: recuada ou começando com minúscula
+    if (u && (l.x - xMin > l.tam * 0.8 || /^[a-zà-ú(]/.test(t))) { const c = u.t !== 'm' ? 'a' : u.r ? 'r' : u.c ? 'c' : 'a'; u[c] += ' ' + t; return; }
+    const m = /^([^:]{1,40}):\s*(.+)$/.exec(t), n = linhaVazia('m');
+    if (m) { n.a = m[1].trim(); if (RESP.test(m[2]) && m[2].length <= 45) n.r = m[2].trim(); else n.c = m[2].trim(); } else n.a = t;
+    L.push(n);
+  });
+  const ok = itens.filter(it => it.linhas.length);
+  return ok.length ? { data: dataDe(rows.slice(0, 6).map(r => txt(r.it)).join(' ')), titulo, equipe: [], itens: ok, semTexto: false } : null;
 }
 // Transforma as linhas visuais de uma célula em linhas do editor (momento, música ou texto pequeno)
 function linhasDe(vis) {
