@@ -1,6 +1,6 @@
 // App Adventistas Botafogo: busca sempre a versão mais nova na internet
 // e guarda uma cópia para abrir mesmo sem conexão.
-const CACHE = 'painel-v22';
+const CACHE = 'painel-v23';
 const BASE = ['./', 'index.html', 'instalar.html', 'manifest.webmanifest', 'app.css', 'app.js', 'cadastro.js', 'programacao.js', 'firebase-config.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
