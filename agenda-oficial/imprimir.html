@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda oficial · Adventistas Botafogo</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="boletim.css">
+<style>
+  @page{size:A4;margin:0}
+  html,body{margin:0;background:#f7f2e8;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #b{max-width:210mm;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="b"></div>
+<script src="boletim.js"></script>
+<script>
+  // Usada pelo robô (.github/boletim-pdf.cjs) para gerar agenda-oficial.pdf. ?agora=2026-12-06T12:00:00-03:00 simula outra data.
+  const q = new URLSearchParams(location.search).get('agora');
+  fetch('boletim.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+    Boletim.montar(document.getElementById('b'), d, { impressao: true, agora: q ? new Date(q) : new Date() });
+    return Promise.all([document.fonts.ready, ...Array.from(document.images, i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; }))]);
+  }).then(() => { document.body.dataset.pronto = '1'; });
+</script>
+</body>
+</html>

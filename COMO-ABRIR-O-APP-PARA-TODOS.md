@@ -11,7 +11,7 @@ O app passou a ter três níveis:
 Os dados da liderança **não ficam mais no site público**. Eles ficam no repositório privado
 `giselychagas/painel-dados` e vão para o Firebase, que só entrega para quem tem permissão.
 
-Faça os passos **nesta ordem**. Só divulgue o link para os membros depois do passo 6.
+Faça os passos **nesta ordem**. Só divulgue o link para os membros depois do passo 5.
 
 ---
 
@@ -28,42 +28,34 @@ Faça os passos **nesta ordem**. Só divulgue o link para os membros depois do p
    cadastre também em <https://github.com/giselychagas/painel/settings/secrets/actions> com o mesmo nome e conteúdo.
 6. Apague o arquivo `.json` do computador (ele funciona como uma senha).
 
-## 2. Proteger o arquivo do boletim (importante)
+## 2. Agenda oficial (boletim ilustrado)
 
-Hoje o arquivo **Anúncios** (Google Slides) está como **"Qualquer pessoa com o link: Editor"**.
-Isso quer dizer que qualquer pessoa que tenha o link consegue **alterar** o boletim mostrado no culto.
+A Agenda oficial agora é um boletim ilustrado montado a partir do arquivo `agenda-oficial/boletim.json`
+(textos e datas) e das imagens em `agenda-oficial/img/`. Ela não baixa mais o Google Slides "Anúncios".
+Quando o slide "Boletim do aplicativo" mudar, é só pedir ao Claude para atualizar o boletim.
 
-1. Abra o arquivo na conta Google da igreja (a dona do arquivo) › **Compartilhar**.
-2. Em **Acesso geral**, mude de **Editor** para **Leitor**. › **Concluído**.
-3. Quem precisa editar (por exemplo, a sonoplastia) deve estar na lista **pelo e-mail**.
-   A conta da sonoplastia já está na lista como Editor.
+- Eventos saem sozinhos no fim do dia em que acontecem; os demais avisos saem na data do campo `ate`.
+- O PDF ("Abrir em PDF") é gerado pelo robô a partir de `agenda-oficial/imprimir.html`, com o mesmo conteúdo.
+- O segredo `AGENDA_OFICIAL_ID` não é mais usado e pode ser apagado em
+  <https://github.com/giselychagas/painel/settings/secrets/actions>.
 
-O robô continua conseguindo baixar o boletim com o acesso de Leitor.
-
-## 3. Código do boletim no GitHub (Agenda oficial automática)
-
-1. Abra <https://github.com/giselychagas/painel/settings/secrets/actions> › **New repository secret**.
-   - Name: `AGENDA_OFICIAL_ID`
-   - Secret: o código do arquivo, que é o trecho do link do Google Slides entre `/d/` e `/edit`. › **Add secret**.
-   (O código fica só no segredo, nunca escrito nos arquivos deste repositório, porque ele dá acesso ao boletim.)
-
-## 4. Trocar a forma de publicar o site
+## 3. Trocar a forma de publicar o site
 
 1. Abra <https://github.com/giselychagas/painel/settings/pages>.
 2. Em **Build and deployment › Source**, escolha **GitHub Actions**.
 
-(O site que está no ar continua no ar até o passo 5.)
+(O site que está no ar continua no ar até o passo 4.)
 
-## 5. Publicar a nova versão
+## 4. Publicar a nova versão
 
 Aprovar e juntar (merge) o pull request com as mudanças. O GitHub então:
 - publica as novas regras do Firebase (dados da liderança só para aprovados);
 - publica o site novo, já com a Agenda oficial.
 
-Depois disso, a Agenda oficial se atualiza sozinha **todo dia às 6h17 e às 18h17**.
+Depois disso, o PDF da Agenda oficial é refeito sozinho **todo dia às 6h17 e às 18h17** (para tirar os eventos que já passaram).
 Para atualizar na hora: <https://github.com/giselychagas/painel/actions> › **Publicar site** › **Run workflow**.
 
-## 6. Conferir
+## 5. Conferir
 
 - Abra o app num celular sem login: só devem aparecer os canais oficiais, a Agenda oficial e "É líder?".
 - Entre com a sua conta: aparece tudo, inclusive o Controle da Gisely.

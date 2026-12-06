@@ -1,15 +1,11 @@
-# Publica o app no GitHub Pages e atualiza a "Agenda oficial" (o boletim "Anúncios" do Google Slides).
+# Publica o app no GitHub Pages e gera o PDF da "Agenda oficial" (o boletim de agenda-oficial/boletim.json).
 #
 # Roda sozinho:
 #   - sempre que algo muda no ramo principal;
-#   - todo dia às 6h17 e às 18h17 (horário de Brasília), para pegar as mudanças do boletim;
+#   - todo dia às 6h17 e às 18h17 (horário de Brasília), para tirar do PDF os eventos que já passaram;
 #   - quando alguém toca em "Run workflow" (GitHub › Actions › Publicar site).
 #
-# Precisa, uma única vez:
-#   - GitHub › Settings › Pages › Source: "GitHub Actions";
-#   - o segredo AGENDA_OFICIAL_ID com o código do arquivo do Google Slides
-#     (o trecho entre /d/ e /edit no link). O código fica em segredo porque o link dá acesso ao arquivo.
-# Sem o segredo, o site é publicado com a última agenda que já estava no ar (ou a que está no repositório).
+# Precisa, uma única vez: GitHub › Settings › Pages › Source: "GitHub Actions".
 name: Publicar site
 on:
   push:
@@ -36,42 +32,17 @@ jobs:
         run: |
           mkdir _site
           rsync -a --exclude '.git' --exclude '.github' --exclude '_site' --exclude '*.md' --exclude 'firestore.rules' --exclude 'dados.json' ./ _site/
-      - name: Agenda oficial
-        env:
-          ID: ${{ secrets.AGENDA_OFICIAL_ID }}
-          SITE: ${{ steps.pages.outputs.base_url }}
+      - name: Agenda oficial (PDF do boletim)
         run: |
-          set -u
-          sudo apt-get install -y -qq poppler-utils >/dev/null
-          A=_site/agenda-oficial
-          T=$(mktemp -d)
-          marca() { rm -f "$T"/h*.ppm; pdftoppm -r 20 "$1" "$T/h" && cat "$T"/h*.ppm | sha256sum | cut -c1-16; }
-          # A versão que está no ar vale mais que a do repositório (é a mais recente que o robô já viu)
-          if curl -fsSL "$SITE/agenda-oficial/agenda-oficial.json" -o "$T/ar.json" && curl -fsSL "$SITE/agenda-oficial/agenda-oficial.pdf" -o "$T/ar.pdf" && head -c4 "$T/ar.pdf" | grep -q '%PDF'; then
-            ATUAL="$T/ar.pdf"; ATUALJ="$T/ar.json"
+          # Gera o PDF a partir de agenda-oficial/imprimir.html (o mesmo boletim do app), já sem os eventos que passaram.
+          # Se algo falhar, o site sai com o PDF que está no repositório.
+          P="$RUNNER_TEMP/pw"; mkdir -p "$P"
+          if (cd "$P" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 >/dev/null && npx playwright install --with-deps chromium >/dev/null) \
+             && NODE_PATH="$P/node_modules" node .github/boletim-pdf.cjs _site; then
+            echo "PDF da agenda oficial atualizado."
           else
-            ATUAL="$A/agenda-oficial.pdf"; ATUALJ="$A/agenda-oficial.json"
+            echo "::warning::Não foi possível gerar o PDF da agenda oficial. Mantido o do repositório."
           fi
-          VELHA=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('versao',''))" "$ATUALJ" 2>/dev/null || echo '')
-          PDF="$ATUAL"; QUANDO=""
-          if [ -n "$ID" ] && curl -fsSL "https://docs.google.com/presentation/d/$ID/export/pdf" -o "$T/nova.pdf" && head -c4 "$T/nova.pdf" | grep -q '%PDF'; then
-            NOVA=$(marca "$T/nova.pdf")
-            if [ "$NOVA" != "$VELHA" ]; then PDF="$T/nova.pdf"; QUANDO=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "Agenda oficial mudou: $VELHA -> $NOVA"; else echo "Agenda oficial sem mudanças."; fi
-          else
-            echo "::warning::Não foi possível baixar a agenda do Google Slides (falta o segredo AGENDA_OFICIAL_ID ou o arquivo não está compartilhado por link). Mantida a versão anterior."
-          fi
-          if [ "$PDF" != "$A/agenda-oficial.pdf" ]; then
-            rm -f "$A"/*.jpg "$A"/agenda-oficial.pdf
-            cp "$PDF" "$A/agenda-oficial.pdf"
-            pdftoppm -jpeg -jpegopt quality=78 -scale-to-x 1280 -scale-to-y -1 "$A/agenda-oficial.pdf" "$T/s"
-            i=0; for f in $(ls "$T"/s-*.jpg | sort -V); do i=$((i+1)); mv "$f" "$A/$i.jpg"; done
-            if [ -n "$QUANDO" ]; then
-              printf '{"atualizada":"%s","paginas":%s,"versao":"%s"}\n' "$QUANDO" "$i" "$(marca "$A/agenda-oficial.pdf")" > "$A/agenda-oficial.json"
-            else
-              cp "$ATUALJ" "$A/agenda-oficial.json"
-            fi
-          fi
-          cat "$A/agenda-oficial.json"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
