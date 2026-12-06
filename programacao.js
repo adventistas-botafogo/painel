@@ -221,6 +221,8 @@ function desenhaEd(foco) {
   const mesmoDia = outras.find(p => pd(p.data).getDay() === pd(ed.data).getDay());
   frm.innerHTML = `<div class="pgedh"><h3>Programação · ${esc(dLonga(ed.data))}</h3><button type="button" class="pgx" data-pgclose aria-label="Fechar">✕</button></div>
   ${!ed.itens.length && outras.length ? `<p class="pgcopy">Começar a partir de: <select id="pgbase">${outras.map(p => `<option value="${p.data}"${mesmoDia && p.data === mesmoDia.data ? ' selected' : ''}>${esc(dLonga(p.data))}</option>`).join('')}</select><button type="button" data-pgbase>Usar como base</button></p>` : ''}
+  <div class="pgpdfin"><label class="xbt2">${pdfLendo ? 'Lendo o PDF…' : 'Preencher pelo PDF'}<input type="file" id="pg_pdf" accept="application/pdf,.pdf" hidden${pdfLendo ? ' disabled' : ''}></label>
+  <small class="mut">Mande o PDF da programação (no modelo Horário | Atividade | Tempo) e o app preenche os campos. Depois é só conferir e salvar.</small></div>
   <label class="f">Título do culto (aparece no app, não no PDF)<input id="pg_tit" value="${esc(ed.titulo)}" placeholder="Ex.: Encerramento do Mutirão de Natal"></label>
   <fieldset class="pgs"><legend>Equipe do dia (cabeçalho do PDF)</legend>
   ${ed.equipe.map((e, i) => `<div class="pe" data-i="${i}"><input data-k="funcao" value="${esc(e.funcao)}" placeholder="Função (ex.: Pianista)" aria-label="Função"><input data-k="pessoa" value="${esc(e.pessoa)}" placeholder="Pessoa" aria-label="Pessoa"><button type="button" class="pgx" data-pgxe="${i}" aria-label="Remover da equipe">✕</button></div>`).join('')}
@@ -248,6 +250,165 @@ function sincroniza() {
     });
   });
 }
+// Preencher pelo PDF: lê o arquivo e troca equipe e momentos pelo que estiver nele
+let pdfLendo = false;
+frm.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id !== 'pg_pdf' || !t.files || !t.files[0]) return;
+  const arq = t.files[0]; t.value = '';
+  if (!/\.pdf$/i.test(arq.name) && arq.type !== 'application/pdf') return toast('Escolha um arquivo em PDF.');
+  if (arq.size > 15 * 1024 * 1024) return toast('Esse PDF é grande demais (limite de 15 MB).');
+  sincroniza();
+  if (ed.itens.some(it => it.linhas.some(l => l.a || l.r)) && !confirm('Trocar os momentos já preenchidos pelos do PDF?')) return;
+  pdfLendo = true; desenhaEd();
+  try {
+    const r = await lerPdf(await arq.arrayBuffer());
+    if (!r.itens.length) { toast(r.semTexto ? 'Esse PDF não tem texto (parece uma foto). Use um PDF exportado do Docs ou do app.' : 'Não encontrei a tabela de horários nesse PDF.'); return; }
+    ed.itens = r.itens;
+    if (r.equipe.length) ed.equipe = r.equipe;
+    toast(r.data && r.data !== ed.data ? `Preenchido. Atenção: o PDF é de ${dBr(r.data)}. Confira antes de salvar.` : `Preenchido pelo PDF: ${r.itens.length} horários. Confira antes de salvar.`);
+  } catch { toast('Não foi possível ler esse PDF. Confira a internet e tente de novo.'); }
+  finally { pdfLendo = false; desenhaEd(); }
+});
+
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsP = null;
+const carregaPdfjs = () => pdfjsP || (pdfjsP = new Promise((ok, no) => {
+  const pronto = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); };
+  if (window.pdfjsLib) return pronto();
+  const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+  s.onload = pronto; s.onerror = () => { pdfjsP = null; no(new Error('pdfjs')); };
+  document.head.append(s);
+}));
+
+// Lê o PDF da programação: título (data), equipe e a tabela Horário | Atividade | Tempo.
+// Usa a posição de cada texto e a fonte (negrito = momento/música, negrito itálico = responsável).
+async function lerPdf(bytes) {
+  const lib = await carregaPdfjs(), doc = await lib.getDocument({ data: bytes }).promise, pecas = [];
+  let topo = 0;
+  for (let n = 1; n <= doc.numPages; n++) {
+    const pg = await doc.getPage(n), alt = pg.view[3];
+    try { await pg.getOperatorList(); } catch { /* sem fontes: lê só pelo texto */ }
+    const c = await pg.getTextContent();
+    for (const it of c.items) {
+      if (!it.str || !it.str.trim()) continue;
+      let fn = '', bold = false, ital = false;
+      try { if (pg.commonObjs.has(it.fontName)) { const f = pg.commonObjs.get(it.fontName); fn = f.name || ''; bold = !!f.bold; ital = !!f.italic; } } catch { }
+      fn += ' ' + ((c.styles[it.fontName] || {}).fontFamily || '');
+      const tam = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+      pecas.push({ s: it.str, x: it.transform[4], y: topo + alt - it.transform[5], w: it.width || 0, tam,
+        b: bold || /bold|black|heavy|semibold|demi/i.test(fn), i: ital || /italic|oblique/i.test(fn) });
+    }
+    topo += alt;
+  }
+  return montaProg(pecas);
+}
+function montaProg(pecas) {
+  const vazio = { data: '', equipe: [], itens: [], semTexto: !pecas.length };
+  // Linhas visuais
+  const ord = pecas.slice().sort((a, b) => a.y - b.y || a.x - b.x), rows = [];
+  for (const p of ord) { const r = rows[rows.length - 1]; if (r && Math.abs(p.y - r.y) < Math.max(2, p.tam * 0.35)) r.it.push(p); else rows.push({ y: p.y, it: [p] }); }
+  rows.forEach(r => r.it.sort((a, b) => a.x - b.x));
+  const txt = l => l.reduce((t, p, k) => t + (k && !/\s$/.test(t) && !/^\s/.test(p.s) && p.x - (l[k - 1].x + l[k - 1].w) > p.tam * 0.12 ? ' ' : '') + p.s, '').replace(/\s+/g, ' ').trim();
+  // Data pelo título "IASD BOTAFOGO – SÁBADO – 12-12-2026"
+  let data = '';
+  for (const r of rows.slice(0, 6)) { const m = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/.exec(txt(r.it)); if (m) { const a = +m[3] < 100 ? 2000 + +m[3] : +m[3]; data = a + '-' + pad(+m[2]) + '-' + pad(+m[1]); break; } }
+  // Cabeçalho da tabela (repete a cada página)
+  const ehCab = r => /hor[áa]rio/i.test(txt(r.it)) && /atividade/i.test(txt(r.it));
+  const iCab = rows.findIndex(ehCab);
+  if (iCab < 0) return { ...vazio, data };
+  const cab = rows[iCab].it, acha = re => cab.find(q => re.test(q.s));
+  const pH = acha(/hor[áa]rio/i), pT = acha(/tempo|dura/i);
+  // Horário: texto com cara de hora, à esquerda; Tempo: número à direita, a partir do título "Tempo"
+  const lim1 = pH ? pH.x + pH.w + 20 : cab[0].x + 60, lim2 = pT ? pT.x - 20 : Infinity;
+  const ehHora = t => /^\d{1,2}\s*([:h.]\s*\d{2}|h)$/i.test(t);
+  // Equipe: "Função: Pessoa" entre o título e a tabela (pode haver duas por linha)
+  const equipe = [];
+  for (const r of rows.slice(0, iCab)) {
+    const blocos = [[]];
+    r.it.forEach((p, k) => { const a = r.it[k - 1]; if (a && p.x - (a.x + a.w) > 25) blocos.push([]); blocos[blocos.length - 1].push(p); });
+    for (const b of blocos) for (const par of txt(b).split(/\s{2,}/)) { const m = /^([^:]{2,40}):\s*(.+)$/.exec(par); if (m && !/iasd|botafogo/i.test(m[1])) equipe.push({ funcao: m[1].trim(), pessoa: m[2].trim() }); }
+  }
+  // Corpo: separa as colunas
+  const corpo = rows.slice(iCab + 1).filter(r => !ehCab(r)), horas = [], tempos = [], ativ = [];
+  for (const r of corpo) {
+    let H = r.it.filter(p => p.x + p.w <= lim1), T = r.it.filter(p => p.x >= lim2);
+    if (!ehHora(txt(H))) H = [];
+    if (!/\d/.test(txt(T))) T = [];
+    const A = r.it.filter(p => !H.includes(p) && !T.includes(p));
+    if (H.length) horas.push({ y: r.y, t: txt(H).replace(/\s/g, '').replace(/[h.](?=\d)/i, ':').replace(/h$/i, ':00') });
+    if (T.length) { const t = txt(T); const u = tempos[tempos.length - 1]; if (u && r.y - u.y < r.it[0].tam * 1.5 && !/\d/.test(t)) u.t += ' ' + t; else tempos.push({ y: r.y, t }); }
+    if (A.length) ativ.push({ y: r.y, it: A, tam: Math.max(...A.map(p => p.tam)) });
+  }
+  if (!horas.length && !ativ.length) return { ...vazio, data, equipe };
+  // Blocos de atividade (linhas próximas = mesma célula)
+  const grupos = [];
+  ativ.forEach((l, k) => { const a = ativ[k - 1]; if (a && l.y - a.y <= Math.max(l.tam, a.tam) * 1.3 + 1.5) grupos[grupos.length - 1].push(l); else grupos.push([l]); });
+  // Cada horário pega o bloco mais próximo; blocos sem horário perto viram um horário vazio
+  const centro = g => (g[0].y + g[g.length - 1].y) / 2;
+  const linhasRow = horas.map(h => ({ y: h.y, hora: h.t, gs: [] }));
+  for (const g of grupos) {
+    let melhor = null, dist = Infinity;
+    for (const r of linhasRow) { const d = Math.abs(r.y - centro(g)); if (d < dist) { dist = d; melhor = r; } }
+    const meia = (g[g.length - 1].y - g[0].y) / 2 + g[0].tam * 1.6;
+    if (melhor && dist <= meia) melhor.gs.push(g); else linhasRow.push({ y: centro(g), hora: '', gs: [g] });
+  }
+  linhasRow.sort((a, b) => a.y - b.y);
+  // Tempo de cada horário: o mais próximo
+  for (const t of tempos) {
+    let melhor = null, dist = Infinity;
+    for (const r of linhasRow) { const d = Math.abs(r.y - t.y); if (d < dist) { dist = d; melhor = r; } }
+    if (melhor && melhor.min == null) { const m = /^(\d+)\s*(min|minutos?)?\.?$/i.exec(t.t.trim()); melhor.min = m ? +m[1] : t.t.trim(); }
+  }
+  const itens = linhasRow.map(r => ({ hora: r.hora, min: r.min ?? '', linhas: linhasDe(r.gs.flat()) })).filter(it => it.hora || it.linhas.length);
+  itens.forEach(it => { if (!it.linhas.length) it.linhas.push(linhaVazia('m')); });
+  return { data, equipe, itens, semTexto: false };
+}
+// Transforma as linhas visuais de uma célula em linhas do editor (momento, música ou texto pequeno)
+function linhasDe(vis) {
+  const L = [];
+  const temFonte = vis.some(v => v.it.some(p => p.b));
+  const louvor = vis.length && /louvor|mensagem musical|m[úu]sica/i.test(vis[0].it.map(p => p.s).join(''));
+  const junta = ps => ps.map(p => p.s).join('').replace(/\s+/g, ' ').trim();
+  const momento = (ps, t) => {
+    const l = linhaVazia('m');
+    let s = t;
+    if (/(^|\s)Em pé(?=\s|$|\s*[–—-])/i.test(s)) { l.p = true; s = s.replace(/(^|\s)Em pé(?=\s|$|\s*[–—-])/i, ' ').replace(/\s+/g, ' ').trim(); }
+    // Responsável: depois do travessão, ou o trecho em negrito itálico
+    const d = /^(.*?)\s+[–—-]\s+(.+)$/.exec(s);
+    let ant = s;
+    if (d) { ant = d[1].trim(); l.r = d[2].trim(); }
+    else if (temFonte) { const ri = ps.filter(p => p.b && p.i); if (ri.length && ri.length < ps.length) { const r = junta(ri); l.r = r; ant = s.slice(0, s.lastIndexOf(r) >= 0 ? s.lastIndexOf(r) : s.length).replace(/[\s:–—-]+$/, ''); } }
+    // Momento em negrito; o resto (ex.: "(1 música)") é detalhe
+    const neg = temFonte ? junta(ps.filter(p => p.b && !p.i)) : '';
+    if (neg && ant.startsWith(neg) && neg.length < ant.length) { l.a = neg; l.c = ant.slice(neg.length).trim(); }
+    else { const m = /^(.*?)\s*(\([^)]*\))$/.exec(ant); if (m && m[1]) { l.a = m[1]; l.c = m[2]; } else l.a = ant; }
+    return l;
+  };
+  vis.forEach((v, k) => {
+    const t = v.it.map(p => p.s).join('').replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    const ps = v.it.filter(p => p.s.trim()), tudoNeg = ps.every(p => p.b), algumNeg = ps.some(p => p.b), u = L[L.length - 1];
+    const tam = Math.max(...ps.map(p => p.tam)), pequeno = temFonte && !algumNeg && tam < 9.6;
+    // Continuação de uma linha quebrada (começa com minúscula ou é só o nome do responsável)
+    if (u && u.t === 'm' && (/^[a-zà-ú(]/.test(t) && !pequeno || (temFonte && ps.every(p => p.b && p.i) && !/[–—]$/.test(u.r || '__')))) {
+      if (temFonte && ps.every(p => p.b && p.i) && u.r) { u.r += ' ' + t; return; }
+      if (temFonte && ps.every(p => p.b && p.i) && !u.r) { u.r = t.replace(/^[–—-]\s*/, ''); return; }
+      if (u.r) u.r += ' ' + t; else if (u.c) u.c += ' ' + t; else u.a += ' ' + t;
+      return;
+    }
+    if (k === 0) { L.push(momento(ps, t)); return; }
+    if (temFonte) {
+      if (!algumNeg && !/\s[–—-]\s/.test(t)) { L.push({ ...linhaVazia('x'), a: t }); return; }
+      if (tudoNeg && !ps.some(p => p.i) && louvor && !/[–—:]/.test(t)) { L.push({ ...linhaVazia('s'), a: t }); return; }
+      L.push(momento(ps, t)); return;
+    }
+    if (/\s[–—-]\s|:/.test(t)) L.push(momento(ps, t));
+    else L.push({ ...linhaVazia(louvor ? 's' : 'x'), a: t });
+  });
+  return L;
+}
+
 const paraMin = h => { const m = /^(\d{1,2})[:h](\d{2})$/.exec(String(h).trim()); return m ? +m[1] * 60 + +m[2] : null; };
 frm.addEventListener('change', e => { if (e.target.matches('.pgl select[data-k=t]')) { sincroniza(); desenhaEd(); } });
 frm.addEventListener('click', async e => {
@@ -423,5 +584,5 @@ function baixar(blob, nome) {
 }
 
 // Para testes e para o resto do app
-window.programacao = { gerarPDF: d => { const p = progDe(d); return p ? gerarPDF(p) : null; }, progDe };
+window.programacao = { gerarPDF: d => { const p = progDe(d); return p ? gerarPDF(p) : null; }, progDe, lerPdf };
 }
