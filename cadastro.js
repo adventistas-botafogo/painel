@@ -355,14 +355,99 @@ const carregaPdfjs = () => pdfjsP ??= new Promise((ok, falha) => {
   s.onerror = () => { pdfjsP = null; falha(); };
   document.head.append(s);
 });
-async function textoDoPdf(bytes) {
-  const lib = await carregaPdfjs(), doc = await lib.getDocument({ data: bytes }).promise, linhas = [];
+// Lê o PDF e monta as linhas. Primeiro tenta como tabela (datas nas colunas, funções nas linhas);
+// se não achar tabela, lê o texto linha por linha como uma escala digitada.
+async function linhasDoPdf(bytes, mes) {
+  const lib = await carregaPdfjs(), doc = await lib.getDocument({ data: bytes }).promise, linhas = [], grade = [];
+  const cultos = painel().cultos ? painel().cultos() : [];
   for (let n = 1; n <= doc.numPages; n++) {
-    const c = await (await doc.getPage(n)).getTextContent(), g = new Map();
-    for (const it of c.items) { if (!it.str || !it.str.trim()) continue; const y = Math.round(it.transform[5] / 3); if (!g.has(y)) g.set(y, []); g.get(y).push(it); }
-    for (const y of [...g.keys()].sort((a, b) => b - a)) linhas.push(g.get(y).sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str.trim()).join(' '));
+    const pg = await doc.getPage(n), alt = pg.view[3], c = await pg.getTextContent(), g = new Map();
+    const itens = c.items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: alt - it.transform[5], w: it.width || 0 }));
+    grade.push(...lerGrade(itens, mes, cultos));
+    for (const it of itens) { const y = Math.round(it.y / 3); if (!g.has(y)) g.set(y, []); g.get(y).push(it); }
+    for (const y of [...g.keys()].sort((a, b) => a - b)) linhas.push(g.get(y).sort((a, b) => a.x - b.x).map(i => i.s.trim()).join(' '));
   }
-  return linhas.join('\n');
+  return grade.length ? grade : lerEscala(linhas.join('\n'), mes);
+}
+
+// Escala em tabela: cada bloco tem uma linha de datas (colunas); embaixo, cada função (à esquerda)
+// com as pessoas de cada data. Uma função pode ocupar várias linhas da tabela (ex.: dois na recepção).
+// itens: [{ s: texto, x, y (de cima para baixo), w: largura }]
+function lerGrade(itens, mes, cultos) {
+  const [ano0, mes0] = String(mes || hoje().slice(0, 7)).split('-').map(Number);
+  const RDATA = /(\d{1,2})\s*[\/.]\s*(\d{1,2})(?:\s*[\/.]\s*(\d{2,4}))?/;
+  const SODIA = /^(s[áa]bado|domingo|segunda|ter[çc]a|quarta|quinta|sexta)(-feira)?$/i;
+  // Agrupa os pedaços de texto em linhas pela altura
+  const ord = itens.slice().sort((a, b) => a.y - b.y || a.x - b.x), rows = [];
+  for (const it of ord) { const r = rows[rows.length - 1]; if (r && Math.abs(it.y - r.y) < 3) r.it.push(it); else rows.push({ y: it.y, it: [it] }); }
+  rows.forEach(r => r.it.sort((a, b) => a.x - b.x));
+  const juntar = l => l.reduce((t, i, k) => t + (k && !/\s$/.test(t) && i.x - (l[k - 1].x + l[k - 1].w) > 1 ? ' ' : '') + i.s, '').replace(/\s+/g, ' ').trim();
+  const cx = i => i.x + i.w / 2;
+  const isoDe = (d, m, a) => {
+    if (!(d >= 1 && d <= 31 && m >= 1 && m <= 12)) return null;
+    let y = a ? (a < 100 ? 2000 + a : a) : ano0;
+    if (!a && m < mes0 - 6) y++;
+    if (!a && m > mes0 + 6) y--;
+    const dt = new Date(y, m - 1, d);
+    return dt.getMonth() === m - 1 ? ymd(dt) : null;
+  };
+  const somaDias = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const cab = rows.map((r, i) => r.it.filter(it => RDATA.test(it.s) && /^\D{0,12}\d{1,2}\s*[\/.]\s*\d{1,2}(\s*[\/.]\s*\d{2,4})?\D{0,3}$/.test(it.s.trim())).length >= 2 ? i : -1).filter(i => i >= 0);
+  const out = [];
+  cab.forEach((ci, s) => {
+    const hdr = rows[ci].it.filter(it => RDATA.test(it.s));
+    const cols = hdr.map(it => cx(it));
+    const passo = cols.length > 1 ? (cols[cols.length - 1] - cols[0]) / (cols.length - 1) : 80;
+    const esq = cols[0] - passo / 2;
+    // Datas das colunas; data com erro de digitação (ex.: 16/26) vira a anterior + 7 dias
+    const datas = hdr.map(it => { const m = it.s.match(RDATA); return isoDe(+m[1], +m[2], m[3] ? +m[3] : 0); });
+    for (let k = 0; k < datas.length; k++) if (!datas[k]) { if (k > 0 && datas[k - 1]) datas[k] = somaDias(datas[k - 1], 7); }
+    for (let k = datas.length - 1; k >= 0; k--) if (!datas[k] && datas[k + 1]) datas[k] = somaDias(datas[k + 1], -7);
+    const colDe = it => { let b = 0; cols.forEach((c, k) => { if (Math.abs(cx(it) - c) < Math.abs(cx(it) - cols[b])) b = k; }); return b; };
+    // Linhas de dados deste bloco: até o próximo cabeçalho ou até o rodapé (Liderança, versículo…)
+    const fim = s + 1 < cab.length ? cab[s + 1] : rows.length, dados = [], rotulos = [];
+    let ini = ci; while (ini > 0 && (s === 0 || ini - 1 > cab[s - 1]) && rows[ini - 1].it.every(it => cx(it) < esq) && ci - ini < 4) ini--;
+    for (let i = ci + 1; i < fim; i++) {
+      const r = rows[i], dir = r.it.filter(it => cx(it) >= esq), txt = juntar(r.it);
+      if (/:\s/.test(txt + ' ') || /lideran[çc]a|[“”"]/i.test(txt)) break;
+      if (dir.length && SODIA.test(juntar(dir)) && !r.it.some(it => cx(it) < esq)) continue;
+      if (dir.length) dados.push({ y: r.y, cel: dir, i });
+    }
+    if (!dados.length) return;
+    const y0 = dados[0].y - 6, y1 = dados[dados.length - 1].y + 6;
+    // Texto à esquerda: dentro da faixa das linhas de dados é função; antes delas é o nome do culto
+    let desc = '';
+    for (let i = ini; i < fim && i <= dados[dados.length - 1].i + 1; i++) {
+      const l = rows[i].it.filter(it => cx(it) < esq); if (!l.length) continue;
+      const y = rows[i].y;
+      if (y >= y0 && y <= y1 && i > ci) rotulos.push({ y, t: juntar(l) });
+      else if (i <= dados[0].i) desc += ' ' + juntar(l);
+    }
+    let culto = cultos.slice().sort((a, b) => b.length - a.length).find(c => semAcento(desc).includes(semAcento(c))) || '';
+    const cultoDe = d => culto || CULTO_DIA[pd(d).getDay()] || desc.replace(/[()]/g, '').trim().slice(0, 150);
+    // Cada função fica no meio das linhas que ocupa: divide as linhas em grupos seguidos, um por função
+    const n = dados.length, m = rotulos.length, grupos = [];
+    if (!m) dados.forEach(d => grupos.push({ t: '', l: [d] }));
+    else if (m >= n) dados.forEach(d => { let b = rotulos[0]; for (const r of rotulos) if (Math.abs(r.y - d.y) < Math.abs(b.y - d.y)) b = r; const u = grupos[grupos.length - 1]; if (u && u.t === b.t) u.l.push(d); else grupos.push({ t: b.t, l: [d] }); });
+    else {
+      const custo = (a, b, r) => Math.abs(rotulos[r].y - (dados[a].y + dados[b].y) / 2);
+      const C = Array.from({ length: m + 1 }, () => Array(n + 1).fill(Infinity)), P = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+      C[0][0] = 0;
+      for (let r = 1; r <= m; r++) for (let b = r; b <= n - (m - r); b++) for (let a = r - 1; a < b; a++) {
+        const v = C[r - 1][a] + custo(a, b - 1, r - 1); if (v < C[r][b]) { C[r][b] = v; P[r][b] = a; }
+      }
+      const cortes = []; for (let r = m, b = n; r > 0; r--) { const a = P[r][b]; cortes.unshift([a, b]); b = a; }
+      cortes.forEach(([a, b], r) => grupos.push({ t: rotulos[r].t, l: dados.slice(a, b) }));
+    }
+    for (const gr of grupos) cols.forEach((_, k) => {
+      if (!datas[k]) return;
+      const nomes = gr.l.map(d => juntar(d.cel.filter(it => colDe(it) === k))).filter((t, j, l) => t && !/^[-–—.]+$/.test(t) && l.findIndex(u => semAcento(u) === semAcento(t)) === j);
+      if (!nomes.length) return;
+      const pessoa = nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0];
+      out.push({ data: datas[k], culto: cultoDe(datas[k]), funcao: gr.t.slice(0, 150), pessoa: pessoa.slice(0, 300), _o: out.length });
+    });
+  });
+  return out.sort((a, b) => a.data.localeCompare(b.data) || a._o - b._o).map(({ _o, ...l }) => l);
 }
 async function bytesDoPdf(id) {
   const s = await F.getDocs(F.collection(db, 'escalas_envios', id, 'pdf'));
@@ -891,7 +976,7 @@ document.addEventListener('click', async e => {
       if (!st.pdfUrl[k]) st.pdfUrl[k] = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       st.pdfMsg[k] = '';
       if (acao === 'lerPdf') {
-        const L = lerEscala(await textoDoPdf(bytes), e2.mes);
+        const L = await linhasDoPdf(bytes, e2.mes);
         if (!L.length) st.pdfMsg[k] = 'Não consegui ler as linhas desse PDF (ele pode ser uma imagem). Abra o PDF e adicione as linhas.';
         else if (!linhasDe(e2).length || confirm(`Encontrei ${L.length} ${L.length === 1 ? 'linha' : 'linhas'} no PDF. Trocar as linhas atuais por elas?`)) { st.linhas[k] = L; st.pdfMsg[k] = `${L.length} ${L.length === 1 ? 'linha preenchida' : 'linhas preenchidas'} pelo PDF. Confira antes de aprovar.`; }
       }
