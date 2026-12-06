@@ -389,3 +389,7 @@ body.agof header,body.agof main,body.agof #inicio{display:none!important}
 .agbts svg{width:22px;height:22px}
 #agsl{display:grid;gap:12px}
 #agsl img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--ln);background:var(--sf)}
+
+/* Membros na aba Departamentos e líderes: sem o cabeçalho e os avisos da liderança */
+:root:not([data-nivel=lider]):not([data-nivel=admin]) header.band,:root:not([data-nivel=lider]):not([data-nivel=admin]) #aviso{display:none!important}
+#inicio .oficial .souLider.deps{border-style:solid;background:light-dark(#faf4f6,#22161b)}

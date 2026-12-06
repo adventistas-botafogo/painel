@@ -68,6 +68,7 @@ inicio.innerHTML = `
   <div class="canais">
     ${CANAIS.map(c => `<a class="${c.cls}" href="${esc(c.href)}" target="_blank" rel="noopener"><span class="ic">${c.ic}</span><span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span></a>`).join('')}
   </div>
+  <a class="souLider deps so-membro" href="#ajustes"><span class="ic">${IC.dept}</span><span><b>Departamentos e líderes</b><small>conheça quem lidera cada departamento e ministério</small></span><span class="seta" aria-hidden="true">›</span></a>
   <a class="souLider so-membro" href="#perfil"><span class="ic">${IC.perfil}</span><span><b>É líder ou responsável de departamento?</b><small>Entre ou cadastre seu perfil para ver a área da liderança</small></span><span class="seta" aria-hidden="true">›</span></a>
 </section>
 <nav class="grade so-lider" aria-label="Atalhos da liderança">
@@ -156,7 +157,8 @@ for (const a of tabs.querySelectorAll('a')) a.classList.add('orig');
 tabs.insertAdjacentHTML('beforeend', `
   <a class="it" href="#inicio" data-v="inicio">${IC.inicio}Início</a>
   <a class="it so-membro" href="#agenda-oficial" data-v="agof">${IC.agof}Agenda oficial</a>
-  <a class="it so-membro" href="#perfil">${IC.perfil}Líderes</a>
+  <a class="it so-membro" href="#ajustes">${IC.dept}Líderes</a>
+  <a class="it so-membro" href="#perfil">${IC.perfil}Entrar</a>
   <a class="it so-lider" href="#calendario">${IC.agenda}Agenda</a>
   <a class="it so-lider" href="#escalas">${IC.escalas}Escalas</a>
   <a class="it so-lider" href="#eventos">${IC.eventos}Eventos</a>
@@ -184,7 +186,7 @@ $('#mais').addEventListener('click', e => { if (e.target.closest('a')) mais(fals
 addEventListener('keydown', e => { if (e.key === 'Escape') mais(false); });
 
 // Qual tela está aberta, e quem pode abrir cada uma
-const LIVRES = ['', '#', '#inicio', '#perfil', '#agenda-oficial'];
+const LIVRES = ['', '#', '#inicio', '#perfil', '#agenda-oficial', '#ajustes'];
 const SO_ADMIN = ['#atencao', '#recados', '#aprovacoes'];
 const ehInicio = () => ['', '#', '#inicio'].includes(location.hash);
 function guarda() {
@@ -207,14 +209,15 @@ addEventListener('hashchange', () => { marca(); scrollTo({ top: 0 }); });
 addEventListener('cadastro:nivel', marca);
 marca();
 
-// Departamentos e líderes: mostra a lista de cultos só para leitura (os departamentos já aparecem na lista de líderes)
+// Departamentos e líderes (aberta para todos: só nome, cargo e foto; o WhatsApp fica em Equipes, só para a liderança).
+// Mostra a lista de cultos só para leitura, e só para a liderança (os departamentos já aparecem na lista de líderes)
 const vaj = document.getElementById('v-ajustes');
 const listaDept = () => {
   if (vaj.querySelector('.dlist')) return;
   const cd = vaj.querySelector('#cd'), cc = vaj.querySelector('#cc');
   if (!cd || !cc) return;
   const li = t => t.split('\n').map(x => x.trim()).filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('');
-  const d = document.createElement('div'); d.className = 'dlist';
+  const d = document.createElement('div'); d.className = 'dlist so-lider';
   d.innerHTML = '<h3>Cultos e programações</h3><ul>' + li(cc.value) + '</ul>';
   vaj.append(d);
 };
