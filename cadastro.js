@@ -781,6 +781,17 @@ function lideranca() {
     painel().eventosExtra(st.aprovados.map(paraPainel));
     if (atual() === 'novo-evento' || atual() === 'aprovacoes') desenha();
   }, () => {});
+  // Comunicação: o que já foi enviado do plano de divulgação e o checklist (iguais para todos os líderes)
+  F.onSnapshot(F.collection(db, 'comunicacao_feito'), s => {
+    const m = {};
+    for (const d of s.docs) { const x = d.data(); m[d.id] = { feito: !!x.feito, por: x.por || '', em: x.em && x.em.toMillis ? x.em.toMillis() : null }; }
+    if (painel().feitos) painel().feitos(m);
+  }, () => {});
+  if (painel().marcador) painel().marcador((plano, item, feito) => {
+    const lim = (v, n) => String(v ?? '').slice(0, n);
+    const por = lim((st.perfil && st.perfil.nome) || (st.user && st.user.displayName) || (st.admin ? 'Gisely' : ''), 150);
+    return F.setDoc(F.doc(db, 'comunicacao_feito', lim(plano, 100) + '__' + lim(item, 60)), { plano: lim(plano, 100), item: lim(item, 60), feito: !!feito, por, em: F.serverTimestamp() });
+  });
   // Escalas aprovadas: entram na aba Escalas dos líderes
   F.onSnapshot(F.collection(db, 'escalas_app'), s => {
     if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));

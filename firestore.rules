@@ -16,6 +16,8 @@ rules_version = '2';
 // - escalas_envios/{id}: escalas enviadas pelos líderes (texto e/ou PDF, o PDF em pedaços na subcoleção pdf/).
 //   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
 // - escalas_app/{id}: linhas de escala aprovadas. Só líder aprovado e admin leem (aba Escalas); só admin grava.
+// - comunicacao_feito/{plano__item}: o que já foi enviado nos planos de divulgação (aba Comunicação) e o checklist.
+//   Líder aprovado e admin leem e marcam; só admin apaga.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -119,6 +121,18 @@ service cloud.firestore {
       allow create, update: if admin() && dataOk(dia) && request.resource.data.data == dia
         && request.resource.data.itens is list && request.resource.data.itens.size() <= 80
         && request.resource.data.equipe is list && request.resource.data.equipe.size() <= 20;
+      allow delete: if admin();
+    }
+
+    // Planos de divulgação (aba Comunicação): mensagens enviadas e checklist, marcados por qualquer líder aprovado.
+    match /comunicacao_feito/{id} {
+      allow read: if aprovado() || admin();
+      allow create, update: if (aprovado() || admin())
+        && request.resource.data.keys().hasOnly(['plano', 'item', 'feito', 'por', 'em'])
+        && texto(request.resource.data.plano, 100) && texto(request.resource.data.item, 60)
+        && id == request.resource.data.plano + '__' + request.resource.data.item
+        && request.resource.data.feito is bool && texto(request.resource.data.por, 150)
+        && request.resource.data.em == request.time;
       allow delete: if admin();
     }
 
