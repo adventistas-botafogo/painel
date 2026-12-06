@@ -720,7 +720,18 @@ $('#dlg').addEventListener('close',()=>{$('#dlg').classList.remove('wide');$('#f
 function txtDep(dp){const xs=sortEsc(S.esc.filter(x=>x.dept===dp&&String(x.data).startsWith(S.mes)));const m=pd(S.mes+'-01');return '*Escala de '+dp+' · '+MES[m.getMonth()]+' de '+m.getFullYear()+'*\n\n'+xs.map(x=>'• '+dw(x.data)+', '+dm(x.data)+' · '+x.culto+(x.funcao?' · '+x.funcao:'')+': '+x.pessoa).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
 function txtProg(d){const p=S.prog.find(x=>x.data===d);if(!p)return '';const NL=String.fromCharCode(10);return '*Programação · '+dw(d)+', '+dm(d)+'*'+(p.titulo?NL+p.titulo:'')+NL+NL+(p.itens||[]).map(i=>(i.hora?i.hora+' · ':'')+i.atividade+(i.resp?' – '+i.resp:'')+(i.obs?' ('+i.obs+')':'')).join(NL)+NL+NL+'Igreja Adventista do Sétimo Dia de Botafogo'}
 function txtEsc(d){const xs=S.esc.filter(x=>x.data===d);return `*Escala · ${dw(d)}, ${dm(d)}*\n`+[...grp(sortEsc(xs),'culto')].map(([c,l])=>`\n_${c}_\n`+l.map(x=>`• ${x.dept}${x.funcao?' · '+x.funcao:''}: ${x.pessoa}`).join('\n')).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
-function txtEv(e){return `*${e.titulo}*\n${dw(e.data)}, ${dm(e.data)}${fim(e)!==e.data?' a '+dw(fim(e))+', '+dm(fim(e)):''}${e.hora?' às '+e.hora.replace(':','h'):''}${e.local?'\nLocal: '+e.local:''}${e.obs?'\n'+e.obs:''}\n\nIgreja Adventista do Sétimo Dia de Botafogo`}
+// Aviso do evento para divulgar no WhatsApp. Não leva as observações (podem ter anotações internas).
+// Local: evento na igreja (Nave, Salão jovem, Quadra ou sem local) → espaço + endereço da igreja;
+// só na Nave basta o endereço. Evento em outro lugar → o local escrito no evento.
+const END_IGREJA='Rua da Matriz, 16 – Botafogo, Rio de Janeiro',ESP_IGREJA=['nave da igreja','salão jovem','quadra'];
+function localAviso(l){const ps=String(l||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if(ps.some(x=>!ESP_IGREJA.includes(x.toLowerCase())))return ps.join(', ');
+ const esp=ps.length===1&&ps[0].toLowerCase()==='nave da igreja'?[]:ps;
+ return (esp.length?esp.join(' e ')+'\n     ':'')+END_IGREJA}
+function txtEv(e){const M=s=>s.charAt(0).toUpperCase()+s.slice(1),dia=d=>dw(d)+', '+dm(d),h=String(e.hora||'').match(/^(\d{1,2}):(\d{2})/);
+ const quando=fim(e)!==e.data?'De '+dia(e.data)+', a '+dia(fim(e)):M(dia(e.data));
+ const info=['🗓️ '+quando,h?'⏰ '+Number(h[1])+'h'+(h[2]==='00'?'':h[2]):'','📍 '+localAviso(e.local),e.dept?'🤝 Realização: '+e.dept:''].filter(Boolean);
+ return ['📢 *'+String(e.titulo||'').trim()+'*',info.join('\n'),'Venha participar e convide sua família e seus amigos! 🙌','_Adventistas Botafogo_'].join('\n\n')}
 function copy(t,m){const fb=()=>{$('#frm').innerHTML=`<h3>Copie o texto</h3><textarea rows=10 id=ctx></textarea><div class=ft><button type=button id=fx class=pri>Fechar</button></div>`;$('#ctx').value=t;$('#fx').onclick=()=>$('#dlg').close();$('#frm').onsubmit=e=>e.preventDefault();$('#dlg').showModal();$('#ctx').select()};
  try{navigator.clipboard.writeText(t).then(()=>toast(m||'Texto copiado. É só colar no WhatsApp.'),fb)}catch(e){fb()}}
 
