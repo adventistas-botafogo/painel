@@ -213,9 +213,10 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Adventistas Botafogo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="app.css?v=mb1">
+<link rel="stylesheet" href="app.css?v=dp1">
 </head>
 <body>
+<details class="interno so-lider" id="intn" role="note" open><summary class="wrap"><b>Planejamento interno da liderança da Igreja Adventista de Botafogo.</b></summary><div class="wrap">As informações desta área podem mudar a qualquer momento. A comunicação oficial de eventos e programações para os membros continua sendo feita pelos canais oficiais da igreja: Instagram <a href="https://www.instagram.com/adventistasbotafogo/" target="_blank" rel="noopener">@adventistasbotafogo</a>, WhatsApp <a href="https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj" target="_blank" rel="noopener">“Informativos - Adventistas Botafogo”</a> e <a href="https://adventistasbotafogo.org.br/" target="_blank" rel="noopener">site</a>.</div></details>
 <header class="band">
  <div class="wrap top">
   <div>
@@ -291,7 +292,7 @@ const OPT={prioA:['Urgente','Importante'],prio:['Normal','Alta'],status:ST,nivel
 const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastorado','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
-const LID=[['Liderança da igreja',[['Pastorado',[['Pr. Patrick Duarte','Pastor titular','patrick-duarte'],['Pr. Fábio Reis','Pastor auxiliar','fabio-reis']]],['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
+const LID=[['Liderança da igreja',[['Pastorado',[['Pr. Patrick Duarte','Pastor titular','patrick-duarte'],['Pr. Fábio Reis','Pastor auxiliar','fabio-reis'],['Pr. Thiarlles Boeker','Presidente da Associação Rio Central','thiarlles-boeker']]],['Ancionato',[['Abner Tavares Barreto','Primeiro ancião','abner-tavares-barreto'],['Pr. Artur Elias Marski','Ancião','artur-elias-marski'],['Célio Matheus','Ancião','celio-matheus'],['Felipe Cerqueira Matheus','Ancião','felipe-cerqueira-matheus'],['Igor Siqueira da Silva','Ancião','igor-siqueira-da-silva'],['Karen Aparecida Fazekas Kalbermatter','Anciã','karen-aparecida-fazekas-kalbermatter'],['Kleber da Silva de Souza','Ancião','kleber-da-silva-de-souza'],['Leandro da Silva Reis','Ancião','leandro-da-silva-reis'],['Nelson Barg','Ancião','nelson-barg'],['Ronie Muniz Marques','Ancião','ronie-muniz-marques'],['Thiago Somolinos Soldani','Ancião','thiago-somolinos-soldani'],['Virgílio Gomes do Nascimento','Ancião','virgilio-gomes-do-nascimento']]],
  ['Tesouraria',[['Ronie Muniz Marques','Tesoureiro','ronie-muniz-marques']]],
  ['Secretaria',[['Sejaine Ferreira Cerqueira','Secretária','sejaine-ferreira-cerqueira']]],
  ['Diaconato',[['Gilvando Marcolino da Silveira','Diácono chefe','gilvando-marcolino-da-silveira']]],
@@ -526,6 +527,7 @@ function render(){head();const c=cur();document.body.classList.toggle('home',c==
  for(const a of document.querySelectorAll('#tabs a')){if(a.hash==='#'+c)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  const f=document.activeElement&&document.activeElement.id;VIEWS[c]();if(f&&$('#'+f)&&f!=='qt')$('#'+f).focus()}
 const celular=()=>matchMedia('(max-width:600px)').matches;
+if(celular())$('#intn').open=false;
 
 function centraAba(){if(!celular())return;const t=$('#tabs'),a=t.querySelector('[aria-current]');if(a)t.scrollLeft=a.offsetLeft-(t.clientWidth-a.offsetWidth)/2}
 addEventListener('hashchange',()=>{render();centraAba();if(!foco())scrollTo({top:celular()?0:$('nav').offsetTop})});
@@ -652,7 +654,7 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=mb1"></script>
+<script src="app.js?v=dp1"></script>
 <script type="module" src="cadastro.js?v=mb1"></script>
 <script src="programacao.js?v=mb1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
