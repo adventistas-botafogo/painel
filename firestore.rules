@@ -44,10 +44,13 @@ service cloud.firestore {
     }
 
     function pedidoValido(d) {
-      return d.keys().hasOnly(['titulo', 'dept', 'data', 'hora', 'locais', 'localOutro', 'obs', 'uid', 'autor', 'autorDept', 'autorWhats', 'status', 'motivo', 'criadoEm'])
+      return d.keys().hasOnly(['titulo', 'tipo', 'tipoOutro', 'culto', 'dept', 'data', 'hora', 'locais', 'localOutro', 'obs', 'uid', 'autor', 'autorDept', 'autorWhats', 'status', 'motivo', 'criadoEm'])
         && d.uid == request.auth.uid
         && d.status == 'pendente' && d.motivo == ''
         && texto(d.titulo, 200) && d.titulo.size() > 0
+        && d.tipo in ['Culto', 'Atividade dentro do culto', 'Reunião', 'Musical', 'Outro']
+        && texto(d.tipoOutro, 100) && (d.tipo != 'Outro' || d.tipoOutro.size() > 0)
+        && d.culto in ['', 'Culto Divino', 'Culto de Domingo', 'Culto de Oração (quarta)'] && (d.tipo != 'Atividade dentro do culto' || d.culto != '')
         && texto(d.dept, 150) && d.dept.size() > 0
         && dataOk(d.data)
         && d.hora is string && d.hora.matches('[0-9]{2}:[0-9]{2}')

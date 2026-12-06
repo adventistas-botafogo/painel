@@ -42,6 +42,8 @@ ul.rows{list-style:none;margin:0;padding:0}
 .rows .dp{color:var(--mut);font-size:14px}
 .rows b{font-weight:600}
 .tag{font-size:13px;color:var(--mut);border:1px solid var(--ln);border-radius:20px;padding:0 7px;margin-left:6px;font-weight:400;white-space:nowrap}
+.tag.tipo{background:var(--sf);color:var(--ink);font-size:14px;vertical-align:middle}
+label.f[hidden]{display:none}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
 nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
 nav a{flex:none;padding:14px 14px 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
@@ -304,6 +306,10 @@ const hoje=()=>ymd(new Date());
 const proxSab=()=>{const d=new Date();d.setDate(d.getDate()+(6-d.getDay()));return ymd(d)};
 const C={esc:'escalas',ev:'eventos',rec:'recados',post:'posts',ext:'externos',alerta:'alertas',prog:'programacoes'};
 const HOR={'Culto Divino':'9h30','Culto de Domingo':'19h','Culto de Oração (quarta)':'19h30'};
+// Tipo do evento: culto, atividade dentro de um culto (ex.: Santa Ceia no Culto Divino), reunião, musical ou outro (escrito à mão)
+const TIPOS=['Culto','Atividade dentro do culto','Reunião','Musical','Outro'],CULTOS_EV=Object.keys(HOR);
+const tipoEv=e=>!e||!e.tipo?'':e.tipo==='Outro'?String(e.tipoOutro||'').trim()||'Outro':e.tipo==='Atividade dentro do culto'?(e.culto?'Atividade no '+e.culto:'Atividade dentro do culto'):e.tipo;
+const tagTipo=e=>tipoEv(e)?`<span class="tag tipo">${esc(tipoEv(e))}</span>`:'';
 const ARTES=[{id:'musical-tia-ingrid',titulo:'Musical com a tia Ingrid',data:'2026-12-06',pasta:'artes/musical-tia-ingrid/',itens:[
  ['feed-1-capa.png','Feed 1 · Capa','4:5'],['feed-2-programa-1.png','Feed 2 · Programa, 1ª parte','4:5'],['feed-3-programa-2.png','Feed 3 · Programa, 2ª parte','4:5'],
  ['stories-1-convite.png','Stories 1 · Convite','9:16'],['stories-2-programa-1.png','Stories 2 · Programa, 1ª parte','9:16'],['stories-3-programa-2.png','Stories 3 · Programa, 2ª parte','9:16']]},
@@ -330,7 +336,7 @@ const FONTES={"Mundial":[["YouTube mundial em português","https://www.youtube.c
 const fim=e=>e.dataFim&&e.dataFim>e.data?e.dataFim:e.data,naData=(e,d)=>e.data<=d&&fim(e)>=d,ate=e=>fim(e)!==e.data?'até '+dm(fim(e)):'';
 const ceia=d=>S.ev.some(e=>e.data===d&&/santa ceia/i.test(String(e.titulo)));
 const hor=(c,d)=>c==='Culto Divino'&&ceia(d)?'9h (Santa Ceia)':HOR[c];
-const OPT={prioA:['Urgente','Importante'],prio:['Normal','Alta'],status:ST,nivel:NIV,redes:['Instagram','YouTube','Site','WhatsApp','Facebook','TikTok'],formatos:['Reels','Carrossel','Story','Post','Vídeo','Live','Aviso'],locais:['Igreja','Salão jovem','Quadra','Salas da escola']};
+const OPT={prioA:['Urgente','Importante'],prio:['Normal','Alta'],status:ST,nivel:NIV,redes:['Instagram','YouTube','Site','WhatsApp','Facebook','TikTok'],formatos:['Reels','Carrossel','Story','Post','Vídeo','Live','Aviso'],locais:['Igreja','Salão jovem','Quadra','Salas da escola'],tipos:TIPOS,cultosEv:CULTOS_EV};
 const https=u=>/^https:\/\//.test(String(u||''));
 const per=(a,b)=>!b||b===a?dm(a):(pd(a).getMonth()===pd(b).getMonth()?pd(a).getDate()+' a '+dm(b):dm(a)+' a '+dm(b));
 const DEF={departamentos:['Pastores','Ancionato','Secretaria','Diaconato','Diaconisas','Recepção','Sonoplastia e Mídia','Comunicação','Música','Escola Sabatina','Ministério da Criança','Ministério Jovem (JA)','Desbravadores','Aventureiros','Ministério da Mulher','Ministério Pessoal','Ação Solidária Adventista','Mordomia','Saúde','Família'],cultos:['Escola Sabatina','Culto Divino','Culto JA','Pôr do sol','Culto de Oração (quarta)','Culto de Domingo']};
@@ -384,7 +390,7 @@ const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div>
  ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.length?'':'<p class=lpv>O líder será cadastrado aqui em breve.</p>'}${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375 onerror="this.remove()"></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
  <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={pdia:{},edia:'',ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
+const S={pdia:{},edia:'',ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:'',eTipo:''};
 let db=null;
 // Departamentos renomeados: o nome antigo que ainda vier nos dados aparece com o nome novo.
 const NOME_DEP={'Pastorado':'Pastores'},nDep=x=>x&&NOME_DEP[x.dept]?{...x,dept:NOME_DEP[x.dept]}:x;
@@ -470,14 +476,15 @@ function escalas(){
 function eventos(){
  const t=hoje();
  const M=S.eMode,P=M==='pass',[ia,ib]=M==='dia'?[S.eDia,S.eDia]:M==='mes'?[S.eMes+'-01',S.eMes+'-31']:M==='per'?[S.eDe||'0000',S.eAte||'9999']:P?['0000',addD(t,-1)]:[t,'9999'];
- const xs=S.ev.filter(e=>e.data<=ib&&fim(e)>=ia&&!(P&&fim(e)>=t)).sort((a,b)=>(P?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
+ const T=S.eTipo,okT=e=>!T||(T==='-'?!e.tipo:e.tipo===T);
+ const xs=S.ev.filter(e=>e.data<=ib&&fim(e)>=ia&&!(P&&fim(e)>=t)&&okT(e)).sort((a,b)=>(P?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
  const MOD=[['prox','Próximos'],['pass','Passados'],['dia','Um dia'],['mes','Um mês'],['per','Período']];
  const ctl=M==='dia'?`<label class=f>Dia<input type=date id=ef_dia value="${esc(S.eDia)}"></label>`:M==='mes'?`<label class=f>Mês<input type=month id=ef_mes value="${esc(S.eMes)}"></label>`:M==='per'?`<label class=f>De<input type=date id=ef_de value="${esc(S.eDe)}"></label><label class=f>Até<input type=date id=ef_ate value="${esc(S.eAte)}"></label>`:'';
  const qual=M==='dia'?dw(S.eDia)+', '+dm(S.eDia):M==='mes'?MES[pd(S.eMes+'-01').getMonth()]+' de '+S.eMes.slice(0,4):M==='per'?(S.eDe&&S.eAte?per(S.eDe,S.eAte):S.eDe?'a partir de '+dm(S.eDe):S.eAte?'até '+dm(S.eAte):'todas as datas'):'';
  $('#v-eventos').innerHTML=`<div class=bar><h2>Eventos</h2><button type=button class="pri w" data-new=ev>Novo evento</button></div>
- <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-emod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div>${ctl?`<div class=agc>${ctl}</div>`:''}</div>
- ${qual?`<p style="margin:0 0 6px;color:var(--mut);font-size:14px">${xs.length} evento${xs.length===1?'':'s'} em ${esc(qual)}</p>`:''}
- ${xs.map(e=>{const d=pd(e.data);return `<div class=ev id="ev-${esc(e.id)}"><div class=dt><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)} · ${dw(e.data).slice(0,3)}</span></div><div><h3>${esc(e.titulo)}${ex(e)}</h3><div style="color:var(--mut)">${[ate(e),e.hora,e.local,e.dept].filter(Boolean).map(esc).join(' · ')}</div>${e.obs?`<p style="margin:6px 0 0">${esc(e.obs)}</p>`:''}
+ <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-emod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div><div class=agc>${ctl}<label class=f>Tipo<select id=ef_tipo><option value="">Todos os tipos</option>${TIPOS.map(x=>`<option ${x===T?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${T==='-'?'selected':''}>Sem tipo definido</option></select></label></div></div>
+ ${qual||T?`<p style="margin:0 0 6px;color:var(--mut);font-size:14px">${xs.length} evento${xs.length===1?'':'s'}${T?' do tipo “'+esc(T==='-'?'sem tipo definido':T)+'”':''}${qual?' em '+esc(qual):''}</p>`:''}
+ ${xs.map(e=>{const d=pd(e.data);return `<div class=ev id="ev-${esc(e.id)}"><div class=dt><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)} · ${dw(e.data).slice(0,3)}</span></div><div><h3>${esc(e.titulo)}${tagTipo(e)}${ex(e)}</h3><div style="color:var(--mut)">${[ate(e),e.hora,e.local,e.dept].filter(Boolean).map(esc).join(' · ')}</div>${e.obs?`<p style="margin:6px 0 0">${esc(e.obs)}</p>`:''}
  ${chips(e)}</div>${btns('ev',e.id)}</div>`}).join('')||`<p class=empty>${P?'Nenhum evento passado.':M==='prox'?'Nenhum evento marcado. Use “Novo evento”.':'Nenhum evento nesse período.'}</p>`}`;
 }
 
@@ -611,7 +618,7 @@ function mundo(){
 }
 const NIVO=['Local',...NIV];
 function noDia(d){
- const L=S.ev.filter(e=>naData(e,d)).sort((a,b)=>String(a.hora).localeCompare(String(b.hora))).map(e=>({go:'ev:'+e.id,nivel:'Local',titulo:e.titulo,info:[fim(e)!==e.data?dm(e.data)+' a '+dm(fim(e)):'',e.hora,e.local,e.dept].filter(Boolean).join(' · ')}));
+ const L=S.ev.filter(e=>naData(e,d)).sort((a,b)=>String(a.hora).localeCompare(String(b.hora))).map(e=>({go:'ev:'+e.id,nivel:'Local',titulo:e.titulo,info:[tipoEv(e),fim(e)!==e.data?dm(e.data)+' a '+dm(fim(e)):'',e.hora,e.local,e.dept].filter(Boolean).join(' · ')}));
  const X=S.ext.filter(x=>x.data<=d&&(x.dataFim||x.data)>=d).map(x=>({go:'ext:'+x.id,nivel:x.nivel,titulo:x.titulo,info:[x.area,per(x.data,x.dataFim)].filter(Boolean).join(' · ')})).sort((a,b)=>NIVO.indexOf(a.nivel)-NIVO.indexOf(b.nivel));
  return L.concat(X)}
 function calendario(){
@@ -681,7 +688,7 @@ async function save(k,id,data){if(!db&&k==='ev'&&EVH){try{await EVH.salvar(id,da
  catch(e){toast(e&&e.code==='invalid_argument'?'Você só tem permissão para consultar.':'Não foi possível salvar. Tente de novo.')}}
 
 const F={esc:['Escala',[['data','Data','date',1],['culto','Culto','sel:cultos',1],['dept','Departamento','sel:departamentos',1],['funcao','Função','text',1,'Ex.: Mesa de som, Pregação, Recepção da porta'],['pessoa','Pessoa(s)','text',1,'Ex.: Marcos e Júlia']]],
- ev:['Evento',[['titulo','Nome do evento','text',1],['data','Data','date',1],['dataFim','Termina em (só se durar mais de um dia)','date'],['hora','Horário','time'],['local','Local','list:locais',0,'Igreja, Salão jovem, Quadra, Salas da escola'],['dept','Departamento responsável','sel:departamentos'],['obs','Observações','area']]],
+ ev:['Evento',[['titulo','Nome do evento','text',1,'Ex.: Culto Divino, Santa Ceia, Musical de Natal'],['tipo','Tipo de evento','sel:tipos',1],['culto','Em qual culto acontece','sel:cultosEv'],['tipoOutro','Qual é o tipo?','text',0,'Ex.: Batismo, Feira, Passeio'],['data','Data','date',1],['dataFim','Termina em (só se durar mais de um dia)','date'],['hora','Horário','time'],['local','Local','list:locais',0,'Igreja, Salão jovem, Quadra, Salas da escola'],['dept','Departamento responsável','sel:departamentos'],['obs','Observações','area']]],
  rec:['Recado',[['texto','Recado','area',1],['prazo','Prazo','date'],['prio','Prioridade','sel:prio']]],
  post:['Post',[['data','Data','date',1],['rede','Rede','sel:redes',1],['formato','Formato','sel:formatos'],['tema','Tema','text',1,'Ex.: Convite para a Cantata'],['evento','Evento ligado','text'],['resp','Responsável','text'],['status','Situação','sel:status',1],['link','Link depois de publicar','text'],['obs','Legenda ou observações','area']]],
  ext:['Evento externo',[['nivel','Nível','sel:nivel',1],['titulo','Evento','text',1],['data','Início','date',1],['dataFim','Fim, se durar mais de um dia','date'],['area','Departamento ou área','text',0,'Ex.: Ministério Jovem'],['impacto','O que muda para a igreja de Botafogo','area'],['fonte','Link da fonte','text']]],
@@ -697,7 +704,9 @@ function form(k,id,pre,pdept){const [t,fs]=F[k],o=id?one(k,id)||{}:{};
   return `<label class=f>${l}<input type=${ty} ${a} value="${esc(v(f))}" ${ph?`placeholder="${esc(ph)}"`:''}></label>`}).join('')}
  <div class=ft><button type=button value=x id=fx>Cancelar</button><button class=pri>Salvar</button></div>`;
  $('#fx').onclick=()=>$('#dlg').close();
+ if(k==='ev'){const ti=$('#f_tipo'),vis=()=>{for(const[f,t] of [['culto','Atividade dentro do culto'],['tipoOutro','Outro']]){const n=$('#f_'+f),on=ti.value===t;n.closest('label').hidden=!on;n.required=on}};ti.addEventListener('change',vis);vis()}
  $('#frm').onsubmit=async e=>{e.preventDefault();const d={};for(const [f] of fs)d[f]=($('#f_'+f).value||'').trim();$('#dlg').close();
+  if(k==='ev'){if(d.tipo!=='Atividade dentro do culto')d.culto='';if(d.tipo!=='Outro')d.tipoOutro=''}
   if(k==='dup'){const src=S.esc.filter(x=>x.data===pre);for(const x of src){const{ id:_,exemplo:__,...r}=x;await save('esc',null,{...r,data:d.para})}toast(src.length+' itens copiados para '+dm(d.para)+'.');return}
   const base={...o};delete base.id;delete base.exemplo;await save(k,id,{...base,...d,...(k==='rec'&&!id?{feito:false,criado:new Date().toISOString()}:{}),...(k==='alerta'&&!id?{resolvido:false,criado:new Date().toISOString()}:{})})};
  $('#dlg').showModal()}
@@ -777,7 +786,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
   if(!o||!db)return;const{id:_,...body}=o;
   try{await db.collection(C[k]).doc(id).delete();toast('Apagado.',()=>db.collection(C[k]).doc(id).set(body).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
  if(ds.chip){const[id,f]=ds.chip.split(':'),o=one('ev',id);if(!o)return;const{id:_,...body}=o;await save('ev',id,{...body,div:{...(o.div||{}),[f]:!(o.div||{})[f]}})}});
-document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
+document.addEventListener('change',e=>{if(e.target.id==='ef_tipo'){S.eTipo=e.target.value;eventos();const n=$('#ef_tipo');if(n)n.focus();return}const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
  if(e.target.id==='fcal'){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){S.calDia=v;S.calMes=v.slice(0,7);calendario()}return}if(e.target.dataset&&e.target.dataset.feito)return marcaFeito(e.target);const ps=e.target.dataset&&e.target.dataset.pstat;if(ps){const o=one('post',ps);if(o){const{id:_,...body}=o;save('post',ps,{...body,status:e.target.value})}return}
  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const o=one('rec',id);if(!o)return;const{id:_,...body}=o;save('rec',id,{...body,feito:e.target.checked})});
 

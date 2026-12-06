@@ -29,6 +29,16 @@ const cargosDe = p => ((p && Array.isArray(p.cargos) && p.cargos.length) ? p.car
   .map(c => NOVO_NOME[c.dept] ? { ...c, dept: NOVO_NOME[c.dept] } : c);
 const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.dept)}</span>`).join('');
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
+// Tipo do evento (mesma lista do firestore.rules e do index.html)
+const TIPOS = [
+  ['Culto', 'o culto em si, ex.: Culto Divino, Culto de Domingo'],
+  ['Atividade dentro do culto', 'algo que acontece durante um culto, ex.: Santa Ceia, batismo, homenagem'],
+  ['Reunião', 'ex.: reunião de departamento, comissão'],
+  ['Musical', 'ex.: cantata, musical de Natal'],
+  ['Outro', 'você escreve qual é']
+];
+const CULTOS_EV = [['Culto Divino', 'sábado de manhã'], ['Culto de Domingo', 'domingo, 19h'], ['Culto de Oração (quarta)', 'quarta, 19h30']];
+const tipoEv = e => !e || !e.tipo ? '' : e.tipo === 'Outro' ? (String(e.tipoOutro || '').trim() || 'Outro') : e.tipo === 'Atividade dentro do culto' ? (e.culto ? 'Atividade no ' + e.culto : 'Atividade dentro do culto') : e.tipo;
 // Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
 const localTxt = e => (Array.isArray(e.locais) ? e.locais : [e.local]).filter(Boolean).map(l => l === 'Outro' ? (e.localOutro || 'Outro local') : l).join(', ');
 const NOMES = { perfil: 'Meu perfil', 'novo-evento': 'Cadastrar evento ou atividade', 'enviar-escala': 'Enviar escala', equipes: 'Equipes', aprovacoes: 'Aprovações' };
@@ -174,7 +184,7 @@ function cartaoPerfil() {
   ${minhas.length ? `<ul class="xlist">${minhas.map(e => `<li>
       <div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div>
       <span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span>
-      <span>${esc(e.dept)}</span>
+      <span>${tipoEv(e) ? esc(tipoEv(e)) + ' · ' : ''}${esc(e.dept)}</span>
       ${e.status === 'pendente' ? '<small>Em análise pelos Pastores e pelo departamento de Programação.</small>' : ''}
       ${e.status === 'aprovado' ? '<small>Aprovado e incluído na agenda da igreja.</small>' : ''}
       ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
@@ -210,7 +220,12 @@ function telaEvento() {
   const d = st.dE, v = k => esc(d[k] ?? '');
   return t + `<p class="xsub">O evento ou atividade cadastrado será analisado pelos <b>Pastores</b> e pelo <b>departamento de Programação</b> da igreja antes de entrar na agenda.</p>
   <form id="fevento" class="xf" novalidate>
-    <label class="f">Nome do evento ou atividade<input id="etit" name="titulo" required value="${v('titulo')}"></label>
+    <label class="f">Nome do evento ou atividade<input id="etit" name="titulo" required value="${v('titulo')}" placeholder="Ex.: Santa Ceia, Musical de Natal – Paz, Reunião da Comissão"></label>
+    <fieldset class="xloc xtipo"><legend>Tipo</legend>
+      ${TIPOS.map(([t, x], i) => `<label><input type="radio" name="tipo" id="etipo${i}" value="${esc(t)}"${d.tipo === t ? ' checked' : ''} required> <span>${esc(t)}<small>${esc(x)}</small></span></label>`).join('')}
+    </fieldset>
+    ${d.tipo === 'Atividade dentro do culto' ? `<label class="f">Em qual culto vai acontecer?<select id="eculto" name="culto" required><option value=""></option>${CULTOS_EV.map(([c, h]) => `<option value="${esc(c)}"${d.culto === c ? ' selected' : ''}>${esc(c)} (${esc(h)})</option>`).join('')}</select></label>` : ''}
+    ${d.tipo === 'Outro' ? `<label class="f">Qual é o tipo?<input id="etipooutro" name="tipoOutro" required value="${v('tipoOutro')}" placeholder="Ex.: Batismo, Feira, Passeio"></label>` : ''}
     <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? (cargosDe(st.perfil)[0] || {}).dept)}</select></label>
     <label class="f">Data<input id="edata" type="date" name="data" required min="${hoje()}" value="${v('data')}"></label>
     <div id="edia" class="xdia" aria-live="polite">${d.data ? diaHtml(d.data) : ''}</div>
@@ -236,9 +251,9 @@ function jaNoDia(d, ignorar) {
   const pg = (S.prog || []).find(p => p.data === d);
   if (pg && pg.titulo) it.push({ h: '', t: 'Programação: ' + pg.titulo, l: '', k: 'culto' });
   for (const e of (S.ev || []).filter(e => e.data <= d && (e.dataFim && e.dataFim > e.data ? e.dataFim : e.data) >= d).sort((a, b) => String(a.hora).localeCompare(String(b.hora))))
-    it.push({ h: e.hora || '', t: e.titulo, l: [e.local, e.dept].filter(Boolean).join(' · '), k: 'ev' });
+    it.push({ h: e.hora || '', t: e.titulo, l: [tipoEv(e), e.local, e.dept].filter(Boolean).join(' · '), k: 'ev' });
   for (const e of [...(st.diaPend[d] || []), ...st.pendEv.filter(x => x.data === d)].filter((x, i, a) => x.id !== ignorar && a.findIndex(y => y.id === x.id) === i))
-    it.push({ h: e.hora || '', t: e.titulo, l: [localTxt(e), e.dept].filter(Boolean).join(' · '), k: 'pend', meu: st.user && e.uid === st.user.uid });
+    it.push({ h: e.hora || '', t: e.titulo, l: [tipoEv(e), localTxt(e), e.dept].filter(Boolean).join(' · '), k: 'pend', meu: st.user && e.uid === st.user.uid });
   return it;
 }
 const itensDia = it => `<ul>${it.map(i => `<li class="${i.k}"><span class="h">${esc(i.h) || '—'}</span><span><b>${esc(i.t)}</b>${i.l ? `<small>${esc(i.l)}</small>` : ''}${i.k === 'pend' ? `<em>${i.meu ? 'seu pedido · ' : ''}em análise</em>` : ''}</span></li>`).join('')}</ul>`;
@@ -547,7 +562,7 @@ function telaAprov() {
   else if (aba === 'e') corpo = `<h3 class="xh3">Eventos e atividades em análise <span class="cnt">${pev.length}</span></h3>
   ${pev.length ? pev.map(cardEvento).join('') : '<p class="empty">Nenhum evento esperando análise.</p>'}
   <details class="xhist"><summary>Eventos já analisados (últimos ${st.decEv.length})</summary>
-    ${st.decEv.length ? `<ul class="xlist">${st.decEv.map(e => `<li><div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div><span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span><span>${esc(e.dept)} · por ${esc(e.autor)}</span>
+    ${st.decEv.length ? `<ul class="xlist">${st.decEv.map(e => `<li><div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div><span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span><span>${tipoEv(e) ? esc(tipoEv(e)) + ' · ' : ''}${esc(e.dept)} · por ${esc(e.autor)}</span>
       <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEvento(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="tira:${esc(e.id)}">Tirar da agenda</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhum ainda.</p>'}
   </details>`;
   else corpo = `<h3 class="xh3">Escalas enviadas pelos líderes <span class="cnt">${pes.length}</span></h3>
@@ -586,7 +601,7 @@ const cardPerfil = p => `<article class="xcard">
 </article>`;
 const cardEvento = e => { const it = jaNoDia(e.data, e.id); return `<article class="xcard">
   <div class="xlh"><b class="xt">${esc(e.titulo)}</b></div>
-  <dl class="xdl"><dt>Data</dt><dd>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''}</dd><dt>Local</dt><dd>${esc(localTxt(e))}</dd><dt>Departamento</dt><dd>${esc(e.dept)}</dd>
+  <dl class="xdl"><dt>Tipo</dt><dd>${esc(tipoEv(e) || 'Não informado')}</dd><dt>Data</dt><dd>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''}</dd><dt>Local</dt><dd>${esc(localTxt(e))}</dd><dt>Departamento</dt><dd>${esc(e.dept)}</dd>
   <dt>Pedido por</dt><dd>${esc(e.autor)}${e.autorWhats ? ` · <a target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEvento(e)))}">${esc(fone(e.autorWhats))}</a>` : ''}</dd>
   ${e.obs ? `<dt>Observações</dt><dd class="pre">${esc(e.obs)}</dd>` : ''}</dl>
   <div class="xdia"><p>${it.length ? 'Nesse dia já tem:' : 'Nada mais marcado nesse dia.'}</p>${it.length ? itensDia(it) : ''}</div>
@@ -669,7 +684,7 @@ function novosParaAprovar() {
 }
 
 // ---------- Firebase ----------
-const paraPainel = e => ({ id: 'cad-' + e.id, titulo: e.titulo, data: e.data, hora: e.hora || '', local: e.local || '', dept: e.dept || '', obs: e.obs || '', div: {}, origem: 'cadastro' });
+const paraPainel = e => ({ id: 'cad-' + e.id, titulo: e.titulo, tipo: e.tipo || '', tipoOutro: e.tipoOutro || '', culto: e.culto || '', data: e.data, hora: e.hora || '', local: e.local || '', dept: e.dept || '', obs: e.obs || '', div: {}, origem: 'cadastro' });
 
 async function iniciar() {
   if (st.semConfig) { st.user = null; return rota(); }
@@ -807,7 +822,7 @@ function controle() {
     salvar: (id, ev) => {
       const ref = id || 'adm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const lim = (v, n) => String(v ?? '').slice(0, n);
-      const limpo = { titulo: lim(ev.titulo, 200), data: lim(ev.data, 10), dataFim: lim(ev.dataFim, 10), hora: lim(ev.hora, 5), local: lim(ev.local, 200), dept: lim(ev.dept, 150), obs: lim(ev.obs, 5000), div: ev.div && typeof ev.div === 'object' ? ev.div : {} };
+      const limpo = { titulo: lim(ev.titulo, 200), tipo: lim(ev.tipo, 40), tipoOutro: lim(ev.tipoOutro, 100), culto: lim(ev.culto, 60), data: lim(ev.data, 10), dataFim: lim(ev.dataFim, 10), hora: lim(ev.hora, 5), local: lim(ev.local, 200), dept: lim(ev.dept, 150), obs: lim(ev.obs, 5000), div: ev.div && typeof ev.div === 'object' ? ev.div : {} };
       return F.setDoc(F.doc(db, 'eventos_ajustes', docAjuste(ref)), { ref, ev: limpo, apagado: false, novo: !id || !!(st.ajustes[ref] && st.ajustes[ref].novo), em: F.serverTimestamp() });
     },
     apagar: (id, ev) => F.setDoc(F.doc(db, 'eventos_ajustes', docAjuste(id)), { ...(st.ajustes[id] || { ref: id, ev: {}, novo: false }), ref: id, apagado: true, em: F.serverTimestamp() }),
@@ -875,6 +890,7 @@ document.addEventListener('change', async e => {
   if (t.closest('#fescala') && t.name) { st.dS[t.name] = t.value; return; }
   if (t.closest('#fevento')) {
     if (t.name === 'local') { st.dE.locais = LOCAIS.filter(l => (l === t.value ? t.checked : st.dE.locais.includes(l))); desenha(); const n = t.value === 'Outro' && t.checked ? $('#eoutro') : document.getElementById(t.id); if (n) n.focus(); return; }
+    if (t.name === 'tipo') { st.dE.tipo = t.value; desenha(); const n = t.value === 'Atividade dentro do culto' ? $('#eculto') : t.value === 'Outro' ? $('#etipooutro') : document.getElementById(t.id); if (n) n.focus(); return; }
     if (t.name === 'dept') st.dE.dept = t.value;
     if (t.name === 'data') { st.dE.data = t.value; const n = $('#edia'); if (n) n.innerHTML = t.value ? diaHtml(t.value) : ''; if (t.value) carregaDia(t.value); }
   }
@@ -936,8 +952,8 @@ document.addEventListener('submit', async e => {
   }
 
   if (f.id === 'fevento') {
-    const d = { titulo: val('titulo'), dept: val('dept'), data: val('data'), hora: val('hora'), locais: [...st.dE.locais], localOutro: st.dE.locais.includes('Outro') ? val('localOutro') : '', obs: val('obs') };
-    const falta = [!d.titulo && 'o nome do evento', !d.dept && 'o departamento responsável', !d.data && 'a data', !/^\d{2}:\d{2}$/.test(d.hora) && 'o horário', !d.locais.length && 'o local', d.locais.includes('Outro') && !d.localOutro && 'a descrição do local'].filter(Boolean);
+    const tipo = st.dE.tipo || '', d = { titulo: val('titulo'), tipo, tipoOutro: tipo === 'Outro' ? val('tipoOutro') : '', culto: tipo === 'Atividade dentro do culto' ? val('culto') : '', dept: val('dept'), data: val('data'), hora: val('hora'), locais: [...st.dE.locais], localOutro: st.dE.locais.includes('Outro') ? val('localOutro') : '', obs: val('obs') };
+    const falta = [!d.titulo && 'o nome do evento', !d.tipo && 'o tipo', d.tipo === 'Atividade dentro do culto' && !d.culto && 'em qual culto vai acontecer', d.tipo === 'Outro' && !d.tipoOutro && 'qual é o tipo', !d.dept && 'o departamento responsável', !d.data && 'a data', !/^\d{2}:\d{2}$/.test(d.hora) && 'o horário', !d.locais.length && 'o local', d.locais.includes('Outro') && !d.localOutro && 'a descrição do local'].filter(Boolean);
     if (falta.length) return mostraErro('eerr', 'Falta preencher: ' + falta.join(', ') + '.');
     if (d.data < hoje()) return mostraErro('eerr', 'Escolha uma data a partir de hoje.');
     trava(true);
@@ -1026,7 +1042,7 @@ document.addEventListener('click', async e => {
       const e2 = st.pendEv.find(x => x.id === id); if (!e2) return;
       const lote = F.writeBatch(db);
       lote.update(F.doc(db, 'solicitacoes', id), { status: 'aprovado', motivo: '', decididoEm: ts });
-      lote.set(F.doc(db, 'eventos_app', id), { titulo: e2.titulo, data: e2.data, hora: e2.hora || '', local: localTxt(e2), dept: e2.dept, obs: e2.obs || '', autor: e2.autor || '', aprovadoEm: ts });
+      lote.set(F.doc(db, 'eventos_app', id), { titulo: e2.titulo, tipo: e2.tipo || '', tipoOutro: e2.tipoOutro || '', culto: e2.culto || '', data: e2.data, hora: e2.hora || '', local: localTxt(e2), dept: e2.dept, obs: e2.obs || '', autor: e2.autor || '', aprovadoEm: ts });
       await lote.commit();
       st.msgAdm = `“${esc(e2.titulo)}” aprovado e incluído em Eventos, Calendário e Programação. ${e2.autorWhats ? `<a target="_blank" rel="noopener" href="${esc(wa(e2.autorWhats, msgEvento({ ...e2, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
     } else if (acao === 'aprova' && k === 's') {
