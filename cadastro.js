@@ -45,7 +45,7 @@ const st = {
   minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', eqAb: new Set(),
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
   dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', []),
-  minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}
+  minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}, ajustes: {}
 };
 let F = null, A = null, db = null, auth = null, ouvintes = [];
 
@@ -769,6 +769,12 @@ function lideranca() {
   if (st.lidOn) return;
   st.lidOn = true;
   F.onSnapshot(F.doc(db, 'painel', 'dados'), s => { const c = lerJson(s); if (c) painel().carregar && painel().carregar(c); }, () => {});
+  // Ajustes da Gisely nos eventos (horário, local, etc.): valem para todos os líderes
+  F.onSnapshot(F.collection(db, 'eventos_ajustes'), s => {
+    st.ajustes = {};
+    for (const d of s.docs) { const x = d.data(); if (x.ref) st.ajustes[x.ref] = x; }
+    if (painel().ajustesEv) painel().ajustesEv(st.ajustes);
+  }, () => {});
   // Eventos aprovados: entram na agenda dos líderes
   F.onSnapshot(F.collection(db, 'eventos_app'), s => {
     st.aprovados = s.docs.map(d => ({ ...d.data(), id: d.id }));
@@ -784,7 +790,20 @@ function controle() {
   if (st.ctrlOn) return;
   st.ctrlOn = true;
   F.onSnapshot(F.doc(db, 'painel', 'controle'), s => { const c = lerJson(s); if (c) painel().carregar && painel().carregar(c); }, () => {});
+  // A Gisely edita, cria e apaga eventos direto na aba Eventos
+  if (painel().editorEv) painel().editorEv({
+    salvar: (id, ev) => {
+      const ref = id || 'adm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const lim = (v, n) => String(v ?? '').slice(0, n);
+      const limpo = { titulo: lim(ev.titulo, 200), data: lim(ev.data, 10), dataFim: lim(ev.dataFim, 10), hora: lim(ev.hora, 5), local: lim(ev.local, 200), dept: lim(ev.dept, 150), obs: lim(ev.obs, 5000), div: ev.div && typeof ev.div === 'object' ? ev.div : {} };
+      return F.setDoc(F.doc(db, 'eventos_ajustes', docAjuste(ref)), { ref, ev: limpo, apagado: false, novo: !id || !!(st.ajustes[ref] && st.ajustes[ref].novo), em: F.serverTimestamp() });
+    },
+    apagar: (id, ev) => F.setDoc(F.doc(db, 'eventos_ajustes', docAjuste(id)), { ...(st.ajustes[id] || { ref: id, ev: {}, novo: false }), ref: id, apagado: true, em: F.serverTimestamp() }),
+    desfaz: id => F.updateDoc(F.doc(db, 'eventos_ajustes', docAjuste(id)), { apagado: false })
+  });
 }
+// Id do evento vira nome de documento (sem barra, até 300 letras)
+const docAjuste = id => String(id).replace(/[\/]/g, '_').replace(/^\.+/, '_').slice(0, 300);
 
 const ERROS = {
   'auth/invalid-email': 'E-mail inválido.', 'auth/missing-password': 'Digite a senha.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
