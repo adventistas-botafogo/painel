@@ -435,7 +435,7 @@ function telaEquipes() {
   const filtros = `<div class="xfil xfil1"><label class="f">Buscar departamento, pessoa ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Desbravadores"></label></div>`;
   return t + filtros + (nVis ? html : '<p class="empty">Nada encontrado com essa busca.</p>');
 }
-const fotoLider = l => l.foto ? `<img src="lideres/${esc(l.foto)}.jpg" alt="" loading="lazy">` : esc(primeiro(l.n).slice(0, 1));
+const fotoLider = l => l.foto ? `<img src="lideres/${esc(l.foto)}.jpg" alt="" loading="lazy" onerror="this.replaceWith(this.dataset.ini)" data-ini="${esc(primeiro(l.n).slice(0, 1))}">` : esc(primeiro(l.n).slice(0, 1));
 
 // ---------- Aprovações (Gisely) ----------
 function telaAprov() {
