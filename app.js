@@ -77,7 +77,7 @@ inicio.innerHTML = `
   <a href="#escalas"><span class="ic">${IC.escalas}</span>Escalas</a>
   <a href="#eventos"><span class="ic">${IC.eventos}</span>Eventos</a>
   <a href="#calendario"><span class="ic">${IC.agenda}</span>Agenda</a>
-  <a href="#redes"><span class="ic">${IC.redes}</span>Redes sociais</a>
+  <a href="#redes"><span class="ic">${IC.redes}</span>Comunicação</a>
   <a href="#mundo"><span class="ic">${IC.mundo}</span>Igreja no mundo</a>
   <a href="#ajustes" class="largo"><span class="ic">${IC.dept}</span>Departamentos e líderes</a>
   <section class="part" aria-labelledby="partt">
@@ -168,7 +168,7 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="mais" hidden role="menu">
     <a href="#agenda-oficial" role="menuitem">${IC.agof}Agenda oficial</a>
     <a href="#semana" role="menuitem">${IC.prog}Programação do sábado</a>
-    <a href="#redes" role="menuitem">${IC.redes}Redes sociais</a>
+    <a href="#redes" role="menuitem">${IC.redes}Comunicação · planos de divulgação e redes sociais</a>
     <a href="#mundo" role="menuitem">${IC.mundo}Igreja no mundo</a>
     <a href="#ajustes" role="menuitem">${IC.dept}Departamentos e líderes</a>
     <a href="#perfil" role="menuitem">${IC.perfil}Meu perfil</a>
