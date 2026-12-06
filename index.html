@@ -230,6 +230,7 @@ dialog.wide{width:min(880px,96vw)}
 .ld summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
 .ld[open] summary::after{transform:rotate(225deg);margin-top:4px}
 .ld[open]{background:var(--sf)}
+.edep summary>span{display:flex;flex-direction:column}.edep summary small{font-weight:400;color:var(--mut);font-size:14px}.edb{padding:4px 16px 14px}.edb .rows{margin-top:10px}
 .lps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 14px;padding:4px 16px 16px}
 .lp b{display:block;font-weight:600;line-height:1.25}
 .lp span{display:block;font-size:14px;color:var(--mut);margin:2px 0 8px}
@@ -297,6 +298,7 @@ const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const dm=s=>{const d=pd(s);return d.getDate()+' de '+MES[d.getMonth()]};
 const dw=s=>DIAS[pd(s).getDay()];
+const M1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const hoje=()=>ymd(new Date());
 const proxSab=()=>{const d=new Date();d.setDate(d.getDate()+(6-d.getDay()));return ymd(d)};
 const C={esc:'escalas',ev:'eventos',rec:'recados',post:'posts',ext:'externos',alerta:'alertas',prog:'programacoes'};
@@ -373,7 +375,7 @@ const LID=[['Liderança da igreja',[['Pastores',[['Pr. Patrick Duarte','Pastor t
  ['Escola Cristã de Férias',[['Camila Cafezeiro Sotero de Souza','Líder','camila-cafezeiro-sotero-de-souza']]],
  ['Ministério Jovem Distrital',[['Laura Storch Fezer','Líder','laura-storch-fezer']]]]]];
 const sAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const lAb=new Set();
+const lAb=new Set(),eAb=new Set();
 const filtraLid=()=>{const q=sAc(S.lq.trim());let n=0;
  for(const g of document.querySelectorAll('.lid .lgr')){let k=0;for(const c of g.querySelectorAll('.ld')){const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}
  const z=$('#lnone');if(z)z.hidden=!!n};
@@ -381,16 +383,21 @@ const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div>
  ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.length?'':'<p class=lpv>O líder será cadastrado aqui em breve.</p>'}${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375 onerror="this.remove()"></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
  <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={pdia:{},ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
+const S={pdia:{},edia:'',ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
 let db=null;
-const cfg=k=>(Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k]);
+// Departamentos renomeados: o nome antigo que ainda vier nos dados aparece com o nome novo.
+const NOME_DEP={'Pastorado':'Pastores'},nDep=x=>x&&NOME_DEP[x.dept]?{...x,dept:NOME_DEP[x.dept]}:x;
+const cfg=k=>{const v=Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k];return k==='departamentos'?[...new Set(v.map(d=>NOME_DEP[d]||d))]:v};
 const co=c=>{const i=cfg('cultos').indexOf(c);return i<0?99:i};
 const sortEsc=a=>a.slice().sort((x,y)=>String(x.data).localeCompare(y.data)||co(x.culto)-co(y.culto)||String(x.dept).localeCompare(String(y.dept))||String(x.funcao).localeCompare(String(y.funcao)));
-const escDept=list=>[...grp(sortEsc(list),'dept')].map(([d,xs])=>{const v=new Set(xs.map(x=>x.culto)).size>1;return `<div class="cul dep"><h4>${esc(d)}</h4><ul class=rows>${xs.map(x=>`<li><span>${esc(x.funcao)}${v&&x.culto?' · '+esc(x.culto):''}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`}).join('');
+// Departamento como aparece nas escalas: a escala dos Pastores é a de pregação.
+// fEsc: não repete a função quando ela é igual ao título (Pregação · Pregação).
+const tDep=d=>d==='Pastores'?'Pregação':d,fEsc=x=>x.funcao&&x.funcao!==tDep(x.dept)?x.funcao:'';
+const escDept=list=>[...grp(sortEsc(list),'dept')].map(([d,xs])=>{const v=new Set(xs.map(x=>x.culto)).size>1;return `<div class="cul dep"><h4>${esc(tDep(d))}</h4><ul class=rows>${xs.map(x=>`<li><span>${esc([fEsc(x),v?x.culto:''].filter(Boolean).join(' · '))}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`}).join('');
 const grp=(a,k)=>{const m=new Map();for(const x of a){const v=x[k]||'Outros';if(!m.has(v))m.set(v,[]);m.get(v).push(x)}return m};
 const ex=x=>x.exemplo?'<span class=tag>exemplo</span>':'';
 const btns=(k,id)=>`<span class="act w"><button type=button data-ed="${k}:${esc(id)}">Editar</button><button type=button data-del="${k}:${esc(id)}">Apagar</button></span>`;
-const escBlock=list=>[...grp(sortEsc(list),'culto')].map(([c,xs])=>`<div class=cul><h4>${esc(c)}${hor(c,xs[0].data)?' · '+hor(c,xs[0].data):''}</h4><ul class=rows>${xs.map(x=>`<li><span class=dp>${esc(x.dept)}</span><span>${esc(x.funcao)}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`).join('');
+const escBlock=list=>[...grp(sortEsc(list),'culto')].map(([c,xs])=>`<div class=cul><h4>${esc(c)}${hor(c,xs[0].data)?' · '+hor(c,xs[0].data):''}</h4><ul class=rows>${xs.map(x=>`<li><span class=dp>${esc(tDep(x.dept))}</span><span>${esc(fEsc(x))}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`).join('');
 const pend=()=>S.rec.filter(r=>!r.feito).sort((a,b)=>(a.prazo||'9999').localeCompare(b.prazo||'9999')||(a.prio==='Alta'?-1:0)-(b.prio==='Alta'?-1:0));
 const falta=e=>DIV.filter(([k])=>!(e.div||{})[k]).map(([,l])=>l);
 const recLi=r=>{const late=r.prazo&&!r.feito&&r.prazo<hoje();return `<div class="rec ${r.prio==='Alta'&&!r.feito?'alta':''}"><input type=checkbox aria-label="Marcar como feito" data-done="${esc(r.id)}" ${r.feito?'checked':''}><div><div>${esc(r.texto)}${ex(r)}</div><div class="meta ${late?'late':''}">${r.prazo?(late?'Atrasado · ':'Até ')+dw(r.prazo)+', '+dm(r.prazo):'Sem prazo'}${r.prio?' · prioridade '+esc(r.prio).toLowerCase():''}</div></div>${btns('rec',r.id)}</div>`};
@@ -432,25 +439,31 @@ function semana(){
 function escalas(){
  const deps=[...new Set([...cfg('departamentos'),...S.esc.map(x=>x.dept).filter(Boolean)])];
  const q=S.busca.trim().toLowerCase();
- const xs=S.esc.filter(x=>String(x.data).startsWith(S.mes)&&(!S.dep||x.dept===S.dep)&&(!q||[x.pessoa,x.funcao,x.dept].join(' ').toLowerCase().includes(q)));
- const days=[...grp(sortEsc(xs),'data')];
+ const xs=S.esc.filter(x=>String(x.data).startsWith(S.mes)&&(!S.dep||x.dept===S.dep)&&(!q||[x.pessoa,x.funcao,x.dept,tDep(x.dept)].join(' ').toLowerCase().includes(q)));
+ const dias=[...new Set(S.esc.filter(x=>String(x.data).startsWith(S.mes)).map(x=>x.data))].sort();
+ if(S.edia&&!dias.includes(S.edia))S.edia='';
+ const days=[...grp(sortEsc(xs.filter(x=>!S.edia||x.data===S.edia)),'data')];
  const v=$('#v-escalas');
  if(!v.querySelector('#fmes')){v.innerHTML=`<div class=bar><h2>Escalas</h2>
  <label class=f>Mês<input type=month id=fmes></label>
  <label class=f>Departamento<select id=fdep></select></label>
  <label class=f>Buscar pessoa ou função<input type=search id=fbus placeholder="Ex.: Marcos"></label>
  <button type=button class="pri w" data-new=esc>Nova escala</button></div>
- <div class=filt role=group aria-label="Ver escalas"><button type=button class=chip data-ver=data>Por data</button><button type=button class=chip data-ver=dept>Por departamento</button></div><div id=elist></div>`;
-  $('#fmes').addEventListener('change',e=>{S.mes=e.target.value||hoje().slice(0,7);escalas()});
+ <div class=filt role=group aria-label="Ver escalas"><button type=button class=chip data-ver=data>Por data</button><button type=button class=chip data-ver=dept>Por departamento</button></div><div id=fdiaw></div><div id=elist></div>`;
+  v.addEventListener('change',e=>{if(e.target.id==='fdia'){S.edia=e.target.value;escalas()}});
+  v.addEventListener('toggle',e=>{const d=e.target.dataset&&e.target.dataset.edep;if(d){if(e.target.open)eAb.add(d);else eAb.delete(d)}},true);
+  $('#fmes').addEventListener('change',e=>{S.mes=e.target.value||hoje().slice(0,7);S.edia='';escalas()});
   $('#fdep').addEventListener('change',e=>{S.dep=e.target.value;escalas()});
   $('#fbus').addEventListener('input',e=>{S.busca=e.target.value;escalas()})}
  $('#fmes').value=S.mes;
- $('#fdep').innerHTML='<option value="">Todos</option>'+deps.map(d=>`<option ${d===S.dep?'selected':''}>${esc(d)}</option>`).join('');
+ $('#fdep').innerHTML='<option value="">Todos</option>'+deps.map(d=>`<option value="${esc(d)}" ${d===S.dep?'selected':''}>${esc(tDep(d))}</option>`).join('');
  for(const b of v.querySelectorAll('[data-ver]'))b.setAttribute('aria-pressed',String(b.dataset.ver===S.ver));
+ $('#fdiaw').innerHTML=S.ver==='dept'||!dias.length?'':`<label class=f style="max-width:320px;margin-bottom:12px">Data<select id=fdia><option value="">Todas as datas do mês</option>${dias.map(d=>`<option value="${esc(d)}" ${d===S.edia?'selected':''}>${M1(dw(d))}, ${dm(d)}</option>`).join('')}</select></label>`;
  const vazio=`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}.</p>`;
  if(S.ver==='dept'){const od=d=>{const i=cfg('departamentos').indexOf(d);return i<0?99:i};
-  $('#elist').innerHTML=[...grp(xs,'dept')].sort((a,b)=>od(a[0])-od(b[0])||a[0].localeCompare(b[0])).map(([dp,l])=>`<div class=dh><h3>${esc(dp)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copyd="${esc(dp)}">Copiar para o WhatsApp</button><button type=button class=w data-new=esc data-pdept="${esc(dp)}">Adicionar</button></span></div><ul class=rows>${sortEsc(l).map(x=>`<li><span class=dp>${dw(x.data).slice(0,3)}, ${pd(x.data).getDate()}/${pad(pd(x.data).getMonth()+1)}</span><span>${esc(x.culto)}${x.funcao?' · '+esc(x.funcao):''}</span><b>${esc(x.pessoa)}</b>${btns('esc',x.id)}</li>`).join('')}</ul>`).join('')||vazio;return}
- $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}.</p>`;
+  const ab=dp=>eAb.has(dp)||!!S.dep||!!q;
+  $('#elist').innerHTML=[...grp(xs,'dept')].sort((a,b)=>od(a[0])-od(b[0])||a[0].localeCompare(b[0])).map(([dp,l])=>`<details class="ld edep" data-edep="${esc(dp)}"${ab(dp)?' open':''}><summary><span>${esc(tDep(dp))}<small>${new Set(l.map(x=>x.data)).size} ${new Set(l.map(x=>x.data)).size===1?'data':'datas'} no mês</small></span></summary><div class=edb><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copyd="${esc(dp)}">Copiar para o WhatsApp</button><button type=button class=w data-new=esc data-pdept="${esc(dp)}">Adicionar</button></span><ul class=rows>${sortEsc(l).map(x=>`<li><span class=dp>${dw(x.data).slice(0,3)}, ${pd(x.data).getDate()}/${pad(pd(x.data).getMonth()+1)}</span><span>${esc(x.culto)}${fEsc(x)?' · '+esc(fEsc(x)):''}</span><b>${esc(x.pessoa)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div></details>`).join('')||vazio;return}
+ $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}${S.edia?' em '+dm(S.edia):''}.</p>`;
 }
 
 function eventos(){
@@ -612,7 +625,7 @@ function calendario(){
  <div class=calg><div class=cal>${['dom','seg','ter','qua','qui','sex','sáb'].map(w=>`<span class=wd>${w}</span>`).join('')}${cells}</div>
  <div class=side><h3>${dw(sel)}, ${dm(sel)}</h3>${it.map(i=>`<button type=button class=go data-go="${esc(i.go)}"><span class="lvl ${esc(i.nivel)}">${i.nivel==='Local'?'Igreja local':esc(i.nivel)}</span><b>${esc(i.titulo)}</b>${i.info?`<small>${esc(i.info)}</small>`:''}</button>`).join('')}
  ${pg&&sel===proxSab()?`<button type=button class=go data-goprog="${sel}"><span class="lvl Local">Igreja local</span><b>Programação do culto</b><small>${esc(pg.titulo||'Ver no quadro do sábado')}</small></button>`:''}
- ${es.length?`<button type=button class=go data-goesc="${sel}"><span class="lvl Local">Igreja local</span><b>Escala: ${es.length} ${es.length===1?'pessoa':'pessoas'}</b><small>${[...new Set(es.map(x=>x.dept))].map(esc).join(', ')}</small></button>`:''}
+ ${es.length?`<button type=button class=go data-goesc="${sel}"><span class="lvl Local">Igreja local</span><b>Escala: ${es.length} ${es.length===1?'pessoa':'pessoas'}</b><small>${[...new Set(es.map(x=>tDep(x.dept)))].map(esc).join(', ')}</small></button>`:''}
  ${it.length||es.length||pg?'':'<p class=empty>Nada marcado neste dia.</p>'}
  ${pd(sel).getDay()===6&&sel>=addD(hoje(),-7)?`<button type=button class="w" data-pged="${sel}" style="margin-top:10px">${pg?'Editar a programação deste sábado':'Lançar a programação deste sábado'}</button>`:''}</div></div>`;
 }
@@ -717,9 +730,9 @@ function progForm(d){const o=S.prog.find(p=>p.data===d)||{},frm=$('#frm');
  $('#dlg').classList.add('wide');draw();$('#dlg').showModal()}
 $('#dlg').addEventListener('close',()=>{$('#dlg').classList.remove('wide');$('#frm').onclick=null});
 
-function txtDep(dp){const xs=sortEsc(S.esc.filter(x=>x.dept===dp&&String(x.data).startsWith(S.mes)));const m=pd(S.mes+'-01');return '*Escala de '+dp+' · '+MES[m.getMonth()]+' de '+m.getFullYear()+'*\n\n'+xs.map(x=>'• '+dw(x.data)+', '+dm(x.data)+' · '+x.culto+(x.funcao?' · '+x.funcao:'')+': '+x.pessoa).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
+function txtDep(dp){const xs=sortEsc(S.esc.filter(x=>x.dept===dp&&String(x.data).startsWith(S.mes)));const m=pd(S.mes+'-01');return '*Escala de '+tDep(dp)+' · '+MES[m.getMonth()]+' de '+m.getFullYear()+'*\n\n'+xs.map(x=>'• '+dw(x.data)+', '+dm(x.data)+' · '+x.culto+(fEsc(x)?' · '+fEsc(x):'')+': '+x.pessoa).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
 function txtProg(d){const p=S.prog.find(x=>x.data===d);if(!p)return '';const NL=String.fromCharCode(10);return '*Programação · '+dw(d)+', '+dm(d)+'*'+(p.titulo?NL+p.titulo:'')+NL+NL+(p.itens||[]).map(i=>(i.hora?i.hora+' · ':'')+i.atividade+(i.resp?' – '+i.resp:'')+(i.obs?' ('+i.obs+')':'')).join(NL)+NL+NL+'Igreja Adventista do Sétimo Dia de Botafogo'}
-function txtEsc(d){const xs=S.esc.filter(x=>x.data===d);return `*Escala · ${dw(d)}, ${dm(d)}*\n`+[...grp(sortEsc(xs),'culto')].map(([c,l])=>`\n_${c}_\n`+l.map(x=>`• ${x.dept}${x.funcao?' · '+x.funcao:''}: ${x.pessoa}`).join('\n')).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
+function txtEsc(d){const xs=S.esc.filter(x=>x.data===d);return `*Escala · ${dw(d)}, ${dm(d)}*\n`+[...grp(sortEsc(xs),'culto')].map(([c,l])=>`\n_${c}_\n`+l.map(x=>`• ${tDep(x.dept)}${fEsc(x)?' · '+fEsc(x):''}: ${x.pessoa}`).join('\n')).join('\n')+'\n\nIgreja Adventista do Sétimo Dia de Botafogo'}
 // Aviso do evento para divulgar no WhatsApp. Não leva as observações (podem ter anotações internas).
 // Local: evento na igreja (Nave, Salão jovem, Quadra ou sem local) → espaço + endereço da igreja;
 // só na Nave basta o endereço. Evento em outro lugar → o local escrito no evento.
@@ -745,7 +758,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.amod){S.aMode=ds.amod;return mundo()}
  if(ds.emod){S.eMode=ds.emod;return eventos()}
  if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.eMode=fim(o)<hoje()?'pass':'prox';S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
- if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
+ if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.edia='';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
  if(ds.goprog){S.stab='prog';head();$('#sab').scrollIntoView({block:'start'});return}
  if(ds.stab){S.stab=ds.stab;return head()}
  if(ds.copyp)return copy(txtProg(ds.copyp));
@@ -770,10 +783,10 @@ document.addEventListener('change',e=>{const AG={ag_dia:'aDia',ag_mes:'aMes',ag_
 const note=m=>{const a=$('#aviso');a.textContent=m;a.classList.toggle('hid',!m)};
 // Ponte para a camada de cadastro (cadastro.js): eventos aprovados no app entram em Eventos, Calendário e Programação
 let PB=[],PX=[];const mergeProg=()=>{const ds=new Set(PX.map(p=>p.data));S.prog=[...PX,...PB.filter(p=>!ds.has(p.data))]};
-let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))]};
+let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=[...ESB,...ESX.filter(x=>!ids.has(x.id))].map(nDep)};
 // EVA: ajustes feitos pela Gisely no app (eventos editados, apagados ou criados), por id do evento
 let EVB=[],EVX=[],EVA={},EVH=null;const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));const L=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))],vis=new Set(L.map(e=>e.id));
- S.ev=[...L,...Object.keys(EVA).filter(id=>!vis.has(id)&&EVA[id].novo).map(id=>({id}))].map(e=>{const a=EVA[e.id];return a?(a.apagado?null:{...e,...a.ev,id:e.id}):e}).filter(e=>e&&e.titulo&&e.data)};
+ S.ev=[...L,...Object.keys(EVA).filter(id=>!vis.has(id)&&EVA[id].novo).map(id=>({id}))].map(e=>{const a=EVA[e.id];return a?(a.apagado?null:{...e,...a.ev,id:e.id}):e}).filter(e=>e&&e.titulo&&e.data).map(nDep)};
 window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,feitos:m=>{S.feito=m||{};if(cur()==='redes')redes()},marcador:fn=>{MARC=fn;if(cur()==='redes')redes()},carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res','plano'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},ajustesEv:m=>{EVA=m||{};mergeEv();render()},editorEv:h=>{EVH=h;document.body.classList.toggle('evadm',!!h);render()},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{

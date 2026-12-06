@@ -175,7 +175,7 @@ function cartaoPerfil() {
       <div class="xlh"><b>${esc(e.titulo)}</b>${selo(e.status)}</div>
       <span>${esc(dLonga(e.data))}${e.hora ? ' · ' + esc(e.hora) : ''} · ${esc(localTxt(e))}</span>
       <span>${esc(e.dept)}</span>
-      ${e.status === 'pendente' ? '<small>Em análise pelo pastorado e pelo departamento de Programação.</small>' : ''}
+      ${e.status === 'pendente' ? '<small>Em análise pelos Pastores e pelo departamento de Programação.</small>' : ''}
       ${e.status === 'aprovado' ? '<small>Aprovado e incluído na agenda da igreja.</small>' : ''}
       ${e.status === 'recusado' && e.motivo ? `<small>Motivo: ${esc(e.motivo)}</small>` : ''}
       ${e.status === 'pendente' ? `<button type="button" class="xlink" data-x="cancelaEv:${esc(e.id)}">Cancelar este pedido</button>` : ''}
@@ -205,10 +205,10 @@ function telaEvento() {
   if (!st.user) return bloq('<p>Só quem tem <b>cadastro de perfil aprovado</b> pode cadastrar eventos e atividades.</p><p class="mut">Faça seu cadastro em “Meu perfil”. Depois que ele for aprovado, você volta aqui.</p><a class="pri xbt" href="#perfil">Fazer meu cadastro</a>');
   if (!st.perfil) return bloq('<p>Você ainda não preencheu o seu cadastro de perfil.</p><p class="mut">Só quem tem cadastro aprovado pode cadastrar eventos e atividades.</p><a class="pri xbt" href="#perfil">Preencher meu cadastro</a>');
   if (st.perfil.status !== 'aprovado') return bloq(`<p>Seu cadastro de perfil está <b>${st.perfil.status === 'recusado' ? 'como não aprovado' : 'em análise'}</b>.</p><p class="mut">Assim que ele for aprovado, você poderá cadastrar eventos e atividades por aqui.</p><a class="xbt" href="#perfil">Ver meu perfil</a>`);
-  if (st.enviado) return t + `<div class="xst pend"><b>Evento enviado para análise!</b><br>“${esc(st.enviado)}” será analisado pelo pastorado e pelo departamento de Programação da igreja. Você acompanha a resposta em “Meu perfil” e recebe um aviso quando for aprovado.</div>
+  if (st.enviado) return t + `<div class="xst pend"><b>Evento enviado para análise!</b><br>“${esc(st.enviado)}” será analisado pelos Pastores e pelo departamento de Programação da igreja. Você acompanha a resposta em “Meu perfil” e recebe um aviso quando for aprovado.</div>
     <div class="xbts"><a class="pri xbt" href="#perfil">Ver em Meu perfil</a><button type="button" class="xbt" data-x="outro">Cadastrar outro</button></div>`;
   const d = st.dE, v = k => esc(d[k] ?? '');
-  return t + `<p class="xsub">O evento ou atividade cadastrado será analisado pelo <b>pastorado</b> e pelo <b>departamento de Programação</b> da igreja antes de entrar na agenda.</p>
+  return t + `<p class="xsub">O evento ou atividade cadastrado será analisado pelos <b>Pastores</b> e pelo <b>departamento de Programação</b> da igreja antes de entrar na agenda.</p>
   <form id="fevento" class="xf" novalidate>
     <label class="f">Nome do evento ou atividade<input id="etit" name="titulo" required value="${v('titulo')}"></label>
     <label class="f">Departamento responsável<select id="edept" name="dept" required>${opcoesDept(d.dept ?? (cargosDe(st.perfil)[0] || {}).dept)}</select></label>
