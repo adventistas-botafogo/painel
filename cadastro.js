@@ -23,7 +23,10 @@ const lsJ = { get: (k, d) => { try { return JSON.parse(ls.get(k)) ?? d; } catch 
 const painel = () => window.painel || { dados: () => ({ ev: [], prog: [] }), deps: () => [], eventosExtra: () => {} };
 
 // Departamentos e funções da pessoa (cadastros antigos tinham um só: dept + funcao)
-const cargosDe = p => (p && Array.isArray(p.cargos) && p.cargos.length) ? p.cargos : (p && p.dept ? [{ dept: p.dept, funcao: p.funcao || '' }] : []);
+// Departamentos que mudaram de nome: cadastros antigos continuam no lugar certo
+const NOVO_NOME = { 'Pastorado': 'Pastores', 'Ministério da ASA': 'Ministério da Ação Solidária Adventista' };
+const cargosDe = p => ((p && Array.isArray(p.cargos) && p.cargos.length) ? p.cargos : (p && p.dept ? [{ dept: p.dept, funcao: p.funcao || '' }] : []))
+  .map(c => NOVO_NOME[c.dept] ? { ...c, dept: NOVO_NOME[c.dept] } : c);
 const cargosHtml = p => cargosDe(p).map(c => `<span>${esc(c.funcao)} · ${esc(c.dept)}</span>`).join('');
 const LOCAIS = ['Nave da igreja', 'Salão jovem', 'Quadra', 'Outro'];
 // Locais do pedido: lista "locais" (vários) ou, em pedidos antigos, um só "local"
@@ -419,7 +422,7 @@ function telaEquipes() {
           <span class="xcn"><b>${esc(l.n)}</b><span class="xfn">${esc(l.cargo)}</span>${l.achados.length ? l.achados.map(p => `<span>${esc(fone(p.whats))}</span>`).join('') : '<span>Ainda não se cadastrou no app</span>'}</span>
           ${l.achados.length ? `<span class="xwas">${l.achados.map(p => botaoWa(p, l.achados.length > 1 ? primeiro(p.nome) : 'WhatsApp')).join('')}</span>` : ''}
         </li>`).join('')}</ul>`
-        : `<p class="mut">${d === 'Pastorado' ? 'Os pastores da igreja serão cadastrados aqui em breve.' : 'Este departamento não está na lista de líderes 2027.'}</p>`;
+        : `<p class="mut">${ps.length || conhecidos.has(d) ? 'O líder será cadastrado aqui em breve.' : 'Este departamento não está na lista de líderes 2027.'}</p>`;
       const memHtml = membros.length ? `<ul class="xcont">${membros.map(({ p, funcao }) => `<li>
           <span class="av">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="" loading="lazy">` : esc(primeiro(p.nome).slice(0, 1))}</span>
           <span class="xcn"><b>${esc(p.nome)}</b>${funcao ? `<span class="xfn">${esc(funcao)}</span>` : ''}<span>${esc(fone(p.whats))}</span></span>
