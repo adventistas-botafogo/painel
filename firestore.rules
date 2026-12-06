@@ -17,7 +17,7 @@ rules_version = '2';
 //   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
 // - escalas_app/{id}: linhas de escala aprovadas. Só líder aprovado e admin leem (aba Escalas); só admin grava.
 // - comunicacao_feito/{plano__item}: o que já foi enviado nos planos de divulgação (aba Comunicação) e o checklist.
-//   Líder aprovado e admin leem e marcam; só admin apaga.
+//   Líder aprovado e admin leem; só admin (a Gisely) marca e apaga.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -124,10 +124,10 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Planos de divulgação (aba Comunicação): mensagens enviadas e checklist, marcados por qualquer líder aprovado.
+    // Planos de divulgação (aba Comunicação): mensagens enviadas e checklist. Líderes veem; só a Gisely marca.
     match /comunicacao_feito/{id} {
       allow read: if aprovado() || admin();
-      allow create, update: if (aprovado() || admin())
+      allow create, update: if admin()
         && request.resource.data.keys().hasOnly(['plano', 'item', 'feito', 'por', 'em'])
         && texto(request.resource.data.plano, 100) && texto(request.resource.data.item, 60)
         && id == request.resource.data.plano + '__' + request.resource.data.item
