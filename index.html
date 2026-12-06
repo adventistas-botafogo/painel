@@ -297,6 +297,7 @@ const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const dm=s=>{const d=pd(s);return d.getDate()+' de '+MES[d.getMonth()]};
 const dw=s=>DIAS[pd(s).getDay()];
+const M1=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const hoje=()=>ymd(new Date());
 const proxSab=()=>{const d=new Date();d.setDate(d.getDate()+(6-d.getDay()));return ymd(d)};
 const C={esc:'escalas',ev:'eventos',rec:'recados',post:'posts',ext:'externos',alerta:'alertas',prog:'programacoes'};
@@ -381,7 +382,7 @@ const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div>
  ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.length?'':'<p class=lpv>O líder será cadastrado aqui em breve.</p>'}${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375 onerror="this.remove()"></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
  <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={pdia:{},ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
+const S={pdia:{},edia:'',ctab:'',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'data',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:''};
 let db=null;
 const cfg=k=>(Array.isArray(S.cfg[k])&&S.cfg[k].length?S.cfg[k]:DEF[k]);
 const co=c=>{const i=cfg('cultos').indexOf(c);return i<0?99:i};
@@ -433,24 +434,28 @@ function escalas(){
  const deps=[...new Set([...cfg('departamentos'),...S.esc.map(x=>x.dept).filter(Boolean)])];
  const q=S.busca.trim().toLowerCase();
  const xs=S.esc.filter(x=>String(x.data).startsWith(S.mes)&&(!S.dep||x.dept===S.dep)&&(!q||[x.pessoa,x.funcao,x.dept].join(' ').toLowerCase().includes(q)));
- const days=[...grp(sortEsc(xs),'data')];
+ const dias=[...new Set(S.esc.filter(x=>String(x.data).startsWith(S.mes)).map(x=>x.data))].sort();
+ if(S.edia&&!dias.includes(S.edia))S.edia='';
+ const days=[...grp(sortEsc(xs.filter(x=>!S.edia||x.data===S.edia)),'data')];
  const v=$('#v-escalas');
  if(!v.querySelector('#fmes')){v.innerHTML=`<div class=bar><h2>Escalas</h2>
  <label class=f>Mês<input type=month id=fmes></label>
  <label class=f>Departamento<select id=fdep></select></label>
  <label class=f>Buscar pessoa ou função<input type=search id=fbus placeholder="Ex.: Marcos"></label>
  <button type=button class="pri w" data-new=esc>Nova escala</button></div>
- <div class=filt role=group aria-label="Ver escalas"><button type=button class=chip data-ver=data>Por data</button><button type=button class=chip data-ver=dept>Por departamento</button></div><div id=elist></div>`;
-  $('#fmes').addEventListener('change',e=>{S.mes=e.target.value||hoje().slice(0,7);escalas()});
+ <div class=filt role=group aria-label="Ver escalas"><button type=button class=chip data-ver=data>Por data</button><button type=button class=chip data-ver=dept>Por departamento</button></div><div id=fdiaw></div><div id=elist></div>`;
+  v.addEventListener('change',e=>{if(e.target.id==='fdia'){S.edia=e.target.value;escalas()}});
+  $('#fmes').addEventListener('change',e=>{S.mes=e.target.value||hoje().slice(0,7);S.edia='';escalas()});
   $('#fdep').addEventListener('change',e=>{S.dep=e.target.value;escalas()});
   $('#fbus').addEventListener('input',e=>{S.busca=e.target.value;escalas()})}
  $('#fmes').value=S.mes;
  $('#fdep').innerHTML='<option value="">Todos</option>'+deps.map(d=>`<option ${d===S.dep?'selected':''}>${esc(d)}</option>`).join('');
  for(const b of v.querySelectorAll('[data-ver]'))b.setAttribute('aria-pressed',String(b.dataset.ver===S.ver));
+ $('#fdiaw').innerHTML=S.ver==='dept'||!dias.length?'':`<label class=f style="max-width:320px;margin-bottom:12px">Data<select id=fdia><option value="">Todas as datas do mês</option>${dias.map(d=>`<option value="${esc(d)}" ${d===S.edia?'selected':''}>${M1(dw(d))}, ${dm(d)}</option>`).join('')}</select></label>`;
  const vazio=`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}.</p>`;
  if(S.ver==='dept'){const od=d=>{const i=cfg('departamentos').indexOf(d);return i<0?99:i};
   $('#elist').innerHTML=[...grp(xs,'dept')].sort((a,b)=>od(a[0])-od(b[0])||a[0].localeCompare(b[0])).map(([dp,l])=>`<div class=dh><h3>${esc(dp)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copyd="${esc(dp)}">Copiar para o WhatsApp</button><button type=button class=w data-new=esc data-pdept="${esc(dp)}">Adicionar</button></span></div><ul class=rows>${sortEsc(l).map(x=>`<li><span class=dp>${dw(x.data).slice(0,3)}, ${pd(x.data).getDate()}/${pad(pd(x.data).getMonth()+1)}</span><span>${esc(x.culto)}${x.funcao?' · '+esc(x.funcao):''}</span><b>${esc(x.pessoa)}</b>${btns('esc',x.id)}</li>`).join('')}</ul>`).join('')||vazio;return}
- $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}.</p>`;
+ $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}${S.edia?' em '+dm(S.edia):''}.</p>`;
 }
 
 function eventos(){
@@ -745,7 +750,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.amod){S.aMode=ds.amod;return mundo()}
  if(ds.emod){S.eMode=ds.emod;return eventos()}
  if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.eMode=fim(o)<hoje()?'pass':'prox';S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
- if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
+ if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.edia='';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
  if(ds.goprog){S.stab='prog';head();$('#sab').scrollIntoView({block:'start'});return}
  if(ds.stab){S.stab=ds.stab;return head()}
  if(ds.copyp)return copy(txtProg(ds.copyp));
