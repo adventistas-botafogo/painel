@@ -1,0 +1,157 @@
+/* Agenda oficial: boletim ilustrado (o mesmo visual no app e no PDF). Cores do logo da igreja. */
+.bol{
+  --azul:#0f2a52;--azul2:#1d4078;--azul3:#e3e9f3;--bege:#f7f2e8;--bege2:#ece3d1;--papel:#fffdf8;
+  --tinta:#1b2232;--sutil:#5a6274;--ouro:#a8822f;--ouro2:#e9d8ae;--alerta:#8a2a3a;
+  font:400 17px/1.55 "Source Sans 3",system-ui,sans-serif;color:var(--tinta);
+  background:var(--bege);border-radius:22px;overflow:hidden;
+  box-shadow:0 1px 0 rgba(15,42,82,.06),0 12px 34px -18px rgba(15,42,82,.45);
+}
+.bol *{box-sizing:border-box}
+.bol img{display:block;max-width:100%;height:auto}
+.bol h2,.bol h3,.bol h4,.bol p,.bol ol,.bol ul,.bol figure,.bol blockquote{margin:0}
+.bol .bi{width:22px;height:22px;flex:none}
+
+/* Capa */
+.bcapa{position:relative;color:#fff;text-align:center;padding:30px 22px 34px;
+  background:radial-gradient(120% 90% at 50% 0%,#24508f 0%,var(--azul2) 30%,var(--azul) 72%);isolation:isolate}
+.bcapa::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
+  background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.18) 0 1px,transparent 2px) 0 0/46px 46px,
+             radial-gradient(circle at 70% 60%,rgba(255,255,255,.12) 0 1px,transparent 2px) 0 0/62px 62px}
+.bcapa::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--ouro2),var(--ouro),var(--ouro2))}
+.bmarca{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:22px}
+.bmarca img{width:44px;height:44px}
+.bmarca .bwm{width:auto;height:34px}
+.bkick{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ouro2)}
+.bh1{font:400 clamp(40px,11vw,62px)/1 "DM Serif Display",Georgia,serif;margin:6px 0 8px!important;letter-spacing:.005em}
+.blead{font-size:18px;opacity:.92}
+.bat{display:inline-block;margin-top:16px!important;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-size:14px}
+
+/* Seções */
+.bsec{padding:26px 16px 6px}
+.btit{display:flex;align-items:center;gap:12px;margin:0 2px 16px!important;font:700 13px/1 "Source Sans 3",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--azul2)}
+.btit::before,.btit::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--ouro))}
+.btit::after{background:linear-gradient(90deg,var(--ouro),transparent)}
+.bol h3{font:400 26px/1.15 "DM Serif Display",Georgia,serif;color:var(--azul)}
+.bsub{color:var(--sutil);margin-top:4px!important;font-size:16px}
+.btxt{margin-top:12px!important}
+.btxt p+p{margin-top:10px}
+
+/* Cartões */
+.bdest,.bev,.bsv{background:var(--papel);border:1px solid var(--bege2);border-radius:18px;overflow:hidden}
+.bev+.bev{margin-top:16px}
+.bcorpo{padding:18px 18px 20px}
+
+/* Destaque */
+.bfoto{position:relative}
+.bfoto img{width:100%;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%}
+.bselo{position:absolute;left:14px;bottom:14px;padding:6px 12px;border-radius:99px;background:var(--azul);color:#fff;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.bdest h3{font-size:30px}
+.bmarco{display:flex;align-items:center;gap:14px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--azul3);border:1px solid #cdd8ea}
+.bmarco>div:last-child{display:flex;flex-direction:column;line-height:1.3}
+.bmarco b{color:var(--azul)}
+.bmarco span{color:var(--sutil);font-size:15px}
+.bdia{flex:none;width:58px;height:62px;border-radius:12px;background:var(--azul);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.bdia b{font:400 28px/1 "DM Serif Display",Georgia,serif;color:#fff!important}
+.bdia span{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ouro2)!important;margin-top:4px}
+.bvers{margin-top:16px!important;padding:20px 20px 18px;border-radius:14px;background:var(--azul);color:#fff;position:relative}
+.bvers::before{content:"“";position:absolute;right:16px;top:-8px;font:400 90px/1 "DM Serif Display",Georgia,serif;color:var(--ouro);opacity:.6}
+.bvers figcaption{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ouro2)}
+.bvers blockquote{font:400 21px/1.35 "DM Serif Display",Georgia,serif;margin:10px 0!important}
+.bvers cite{font-style:normal;font-weight:600;opacity:.85;font-size:15px}
+
+/* Ler mais */
+.bmais{margin-top:14px}
+.bmais summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;color:var(--azul2);font-weight:700;padding:8px 0;min-height:44px}
+.bmais summary::-webkit-details-marker{display:none}
+.bmais summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.bmais[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.bmais .fecha,.bmais[open] .abre{display:none}
+.bmais[open] .fecha{display:inline}
+.bmc>p+p{margin-top:10px}
+.bmc{padding-top:4px}
+
+/* Eventos */
+.bart{background:var(--azul);position:relative}
+.bart img{width:100%}
+.bev.ret .bart{background:#ece6db;padding:18px 18px 0;display:flex;justify-content:center}
+.bev.ret .bart img{width:min(100%,340px);border-radius:10px 10px 0 0;box-shadow:0 10px 30px -14px rgba(0,0,0,.5)}
+.bcab{display:flex;gap:14px;align-items:flex-start}
+.binfo{list-style:none;padding:0!important;margin-top:14px!important;display:grid;gap:6px}
+.binfo li{display:flex;gap:10px;align-items:flex-start;color:var(--sutil)}
+.binfo .bi{color:var(--azul2);width:20px;height:20px;margin-top:2px}
+.baviso{display:flex;gap:10px;align-items:flex-start;margin-top:14px!important;padding:12px 14px;border-radius:12px;background:#f8e9e7;color:var(--alerta);font-weight:600;border:1px solid #edcdc8}
+.baviso .bi{margin-top:1px}
+.bprog+.bprog{margin-top:16px}
+.bprog h4,.bprt{font:700 13px/1.2 "Source Sans 3",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ouro);margin-bottom:8px!important}
+.bprog ol{list-style:none;padding:0!important;border-left:2px solid var(--ouro2);margin-left:4px!important}
+.bprog ol>li{position:relative;padding:0 0 12px 16px}
+.bprog ol>li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--papel);border:2px solid var(--ouro)}
+.bprog ol>li>b{color:var(--azul);font-weight:600}
+.bprog ul{padding-left:0!important;list-style:none;color:var(--sutil);font-size:15.5px}
+.bprog ul li::before{content:"♪ ";color:var(--ouro)}
+
+/* Botões */
+.bbts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.bbtw{display:flex;flex-direction:column;flex:1 1 200px}
+.bbt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--azul2);color:var(--azul2);background:transparent;font-weight:700;text-decoration:none}
+.bbt.pri{background:var(--azul);border-color:var(--azul);color:#fff}
+.bbt:hover{filter:brightness(1.12)}
+.bbt:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.burl{display:none}
+
+/* Serviços */
+.bsvs{display:grid;gap:14px}
+.bsv{display:flex;gap:14px;padding:18px}
+.bic{flex:none;width:52px;height:52px;border-radius:50%;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px var(--ouro2)}
+.bic .bi{width:26px;height:26px}
+.bsvc{flex:1;min-width:0}
+.bsv h3{font-size:22px}
+.bpassos{list-style:none;padding:0!important;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px!important}
+.bpassos li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--azul3);color:var(--azul);font-weight:600;font-size:15px}
+.bpassos b{width:24px;height:24px;border-radius:50%;background:var(--azul);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.bidi{margin-top:12px;display:grid;gap:4px;font-size:15px;color:var(--sutil);font-style:italic}
+
+/* Rodapé */
+.brod{display:flex;gap:14px;align-items:center;margin-top:26px;padding:22px 20px 26px;background:var(--azul);color:#fff;font-size:15px;line-height:1.4}
+.brod img{width:44px;height:44px;flex:none}
+.brod div{display:flex;flex-direction:column}
+.brod span{opacity:.85}
+.brod a{color:var(--ouro2);font-weight:600;margin-top:4px}
+
+@media (min-width:640px){
+  .bsec{padding:30px 26px 6px}
+  .bcapa{padding:38px 30px 42px}
+  .bev.ret{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+  .bev.ret .bart{padding:18px;align-items:center}
+  .bev.ret .bart img{border-radius:10px}
+}
+
+/* Versão para imprimir / PDF (agenda-oficial/imprimir.html) */
+.bol.imp{border-radius:0;box-shadow:none;font-size:14px;background:var(--bege)}
+.bol.imp .bsec{padding:20px 28px 10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bol.imp .bcapa{padding:28px 30px 32px}
+.bol.imp .bh1{font-size:54px}
+.bol.imp .bdest{display:grid;grid-template-columns:44% 1fr}
+.bol.imp .bfoto img{height:100%;aspect-ratio:auto}
+.bol.imp .bdest h3{font-size:26px}
+.bol.imp .bvers{padding:14px 16px}
+.bol.imp .bvers blockquote{font-size:17px}
+.bol.imp .bev{display:grid;grid-template-columns:42% 1fr;break-inside:avoid}
+.bol.imp .bev .bart{display:flex;align-items:center;justify-content:center;padding:12px}
+.bol.imp .bev .bart img{border-radius:8px;box-shadow:none;width:100%}
+.bol.imp .bprogs{padding:4px 18px 16px;border-top:1px solid var(--bege2);font-size:12.5px;columns:2;column-gap:20px;grid-column:1/-1}
+.bol.imp .bprog{break-inside:avoid-column}
+.bol.imp .bprog ol>li{padding-bottom:6px}
+.bol.imp .bprog ul{font-size:12px}
+.bol.imp .bbt{min-height:36px;padding:6px 12px}
+.bol.imp .bbtw{flex:0 1 auto}
+.bol.imp .burl{display:block;font-size:12px;color:var(--sutil);margin-top:4px;text-align:center}
+.bol.imp .bsvs{grid-template-columns:repeat(3,1fr);gap:10px}
+.bol.imp .bsv{flex-direction:column;break-inside:avoid;padding:14px}
+.bol.imp .bsv h3{font-size:18px}
+.bol.imp .bidi{font-size:12.5px}
+.bol.imp .btit{break-after:avoid}
+.bol.imp .bdest,.bol.imp .bsv,.bol.imp .bmarco,.bol.imp .bvers{break-inside:avoid}
+.bol.imp .brod{margin-top:12px;padding:14px 28px;break-inside:avoid;font-size:13px}
+.bol.imp .brod img{width:36px;height:36px}
+.bdest .bcorpo:has(.bmais[open])>p.btxt{display:none}

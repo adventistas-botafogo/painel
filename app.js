@@ -123,28 +123,28 @@ addEventListener('painel:dados', () => {
   if (c.em) { const a = new Date(c.em); $('#atual').textContent = 'Dados atualizados em ' + longa(a).toLowerCase() + ', às ' + a.getHours() + 'h' + pad(a.getMinutes()) + '.'; }
 });
 
-// Agenda oficial: os slides do boletim "Anúncios" (atualizados sozinhos pelo robô do GitHub) e o PDF
+// Agenda oficial: o boletim ilustrado (agenda-oficial/boletim.json, montado por agenda-oficial/boletim.js) e o PDF dele,
+// que o robô do GitHub gera a partir de agenda-oficial/imprimir.html. Itens com data passada somem sozinhos.
 const agof = document.createElement('section');
 agof.id = 'agof';
 agof.className = 'band';
 agof.innerHTML = `<div class="wrap agw">
-  <div class="bar"><h2>Agenda oficial</h2></div>
-  <p class="xsub" id="agq">Eventos e avisos oficiais divulgados nos cultos de sábado.</p>
+  <h2 class="sr-only">Agenda oficial</h2>
   <div class="agbts"><a class="xbt pri" id="agpdf" href="agenda-oficial/agenda-oficial.pdf" target="_blank" rel="noopener">${IC.pdf}Abrir em PDF</a><button type="button" class="xbt" id="agcomp" hidden>${IC.compartilhar}Compartilhar</button></div>
   <div id="agsl"><p class="empty">Carregando…</p></div>
 </div>`;
 $('header').before(agof);
-let agVersao = null;
+let agChave = null;
 function agenda() {
-  fetch('agenda-oficial/agenda-oficial.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
-    const n = Math.max(0, Math.min(60, parseInt(j.paginas, 10) || 0)), v = encodeURIComponent(String(j.versao || ''));
-    if (!n) throw 0;
-    if (j.atualizada) { const a = new Date(j.atualizada); if (!isNaN(a)) $('#agq').textContent = 'Eventos e avisos oficiais divulgados nos cultos de sábado. Atualizada em ' + longa(a).toLowerCase() + '.'; }
+  fetch('agenda-oficial/boletim.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+    if (!window.Boletim) throw 0;
+    const v = encodeURIComponent(String(j.atualizada || ''));
     $('#agpdf').href = 'agenda-oficial/agenda-oficial.pdf?v=' + v;
-    if (agVersao === v) return;
-    agVersao = v;
-    $('#agsl').innerHTML = Array.from({ length: n }, (_, i) => `<img src="agenda-oficial/${i + 1}.jpg?v=${v}" alt="Agenda oficial, página ${i + 1} de ${n}" width="1280" height="719" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">`).join('');
-  }).catch(() => { if (!agVersao) $('#agsl').innerHTML = '<p class="empty">Não foi possível carregar a agenda agora. Verifique a internet ou toque em “Abrir em PDF”.</p>'; });
+    const k = Boletim.chave(j);
+    if (agChave === k) return;
+    agChave = k;
+    Boletim.montar($('#agsl'), j, { base: 'agenda-oficial/' });
+  }).catch(() => { if (!agChave) $('#agsl').innerHTML = '<p class="empty">Não foi possível carregar a agenda agora. Verifique a internet ou toque em “Abrir em PDF”.</p>'; });
 }
 if (navigator.share) {
   $('#agcomp').hidden = false;

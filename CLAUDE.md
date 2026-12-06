@@ -7,8 +7,12 @@
 - Níveis de acesso: membro (padrão, sem login), lider (perfil aprovado), admin (a Gisely, em `admins/`).
   Na tela: classes `so-lider`, `so-admin`, `so-membro` (app.css) e `confereNivel()` em cadastro.js.
   A proteção de verdade é o `firestore.rules`.
-- Agenda oficial: o robô `.github/workflows/site.yml` baixa o Google Slides "Anúncios" (segredo `AGENDA_OFICIAL_ID`),
-  gera o PDF e as imagens em `agenda-oficial/` e publica o site. Roda todo dia às 6h17 e 18h17 (Brasília).
+- Agenda oficial (`#agenda-oficial`, aberta a todos): boletim ilustrado. Conteúdo em `agenda-oficial/boletim.json`
+  (público: só o que já é anunciado no culto), imagens em `agenda-oficial/img/`, montado por `agenda-oficial/boletim.js`
+  + `boletim.css`. Fonte: o Google Slides "Boletim do aplicativo" (conta da igreja); a Gisely avisa quando muda e o Claude
+  atualiza o JSON/imagens (o robô NÃO baixa os slides). Eventos somem no fim do dia (`inicio`); outros itens em `ate`.
+  O robô `.github/workflows/site.yml` gera o PDF de `agenda-oficial/imprimir.html` com `.github/boletim-pdf.cjs`
+  (todo dia 6h17 e 18h17). Depois de editar, rode `node .github/boletim-pdf.cjs .` para atualizar o PDF do repositório.
 - Passo a passo de configuração: `COMO-ABRIR-O-APP-PARA-TODOS.md`.
 - Aba Comunicação (`#redes`, só liderança): abas "Planos de divulgação" e "Redes sociais". Os planos vêm do campo
   `plano` do `dados.json` privado; as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no

@@ -1,0 +1,216 @@
+{
+  "atualizada": "2026-12-06T20:00:00-03:00",
+  "destaque": [
+    {
+      "id": "casal-pastoral",
+      "ate": "2027-01-10T00:00:00-03:00",
+      "selo": "Novo casal pastoral",
+      "titulo": "Pr. Fábio da Silva Reis e Larissa",
+      "sub": "Nosso novo pastor auxiliar chega com a esposa, Larissa, para servir em Botafogo.",
+      "img": "img/casal.jpg",
+      "alt": "Pr. Fábio da Silva Reis, de terno e com a Bíblia na mão, ao lado da esposa, Larissa, de vestido vermelho, em frente a uma igreja adventista.",
+      "marco": {
+        "inicio": "2027-01-09T09:30:00-03:00",
+        "texto": "Apresentação oficial à igreja, no culto de sábado"
+      },
+      "resumo": "Mineiro de Juiz de Fora, o Pr. Fábio cresceu num lar adventista e foi batizado aos 11 anos. Formado em Administração de Empresas, atendeu ao chamado pastoral e concluiu Teologia no UNASP-EC em 2025. Vem da Igreja Adventista de Jacutinga (MG). Larissa é farmacêutica e psicóloga.",
+      "mais": [
+        "Fábio da Silva Reis nasceu em 1990, em Juiz de Fora (MG), filho de José Maria dos Reis e Regina Célia da Silva Reis.",
+        "Criado em um lar adventista, foi batizado em 7 de outubro de 2001, pelo Pr. Reginaldo Barroso Araújo. Formado em Administração de Empresas, iniciou sua trajetória profissional em diferentes áreas antes de atender ao chamado pastoral.",
+        "Em 2016, iniciou os estudos em Teologia na FADBA e, posteriormente, concluiu a formação no UNASP-EC, em 2025. Durante o seminário, estagiou no distrito de Indaiatuba (SP), em 2023, e atuou na Igreja Adventista de Jacutinga (MG), de 2024 a 2026.",
+        "É casado com Larissa Santos Salgueiro, farmacêutica e psicóloga. Para ele, o ministério pastoral é um privilégio de participar de maneira especial e imerecida da missão de Deus."
+      ],
+      "versiculo": {
+        "rotulo": "O versículo preferido do Pr. Fábio",
+        "texto": "Então, se virou o Senhor para ele e disse: Vai nessa tua força e livra Israel da mão dos midianitas; porventura, não te enviei eu?",
+        "ref": "Juízes 6:14",
+        "versao": "ARA"
+      }
+    }
+  ],
+  "eventos": [
+    {
+      "id": "recital-natal-2026",
+      "inicio": "2026-12-06T19:00:00-03:00",
+      "titulo": "Uma história de amor: do nascimento à salvação",
+      "sub": "Recital de Natal com orquestra",
+      "img": "img/recital.jpg",
+      "alt": "Arte do recital: silhueta da manjedoura sob a estrela de Belém e os magos a camelo, num céu noturno azul.",
+      "texto": "Uma noite de música que conta a história de Jesus, da manjedoura à cruz, com mensagem do Pr. Patrick Duarte. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true,
+      "programa": {
+        "rotulo": "Ver o programa",
+        "partes": [
+          {
+            "titulo": "1ª parte",
+            "momentos": [
+              {
+                "momento": "Introdução",
+                "pecas": [
+                  "Medley · Franz Schubert"
+                ]
+              },
+              {
+                "momento": "Oração · Pr. Patrick Duarte",
+                "pecas": [
+                  "Se meu povo orar (II Crônicas 7:14) · Waldenir Carvalho, 1974"
+                ]
+              },
+              {
+                "momento": "Aqui começa a história do nascimento de Jesus Cristo",
+                "pecas": [
+                  "Exodus · Ernest Gold",
+                  "King of Kings · Miklós Rózsa, arr. M. Buzatto"
+                ]
+              },
+              {
+                "momento": "Um anjo foi enviado para acompanhar Maria e José durante o trajeto",
+                "pecas": [
+                  "Comigo um anjo vai · R. Pendleton e B. Braley"
+                ]
+              },
+              {
+                "momento": "O anjo anuncia aos pastores",
+                "pecas": [
+                  "Hirten Weise"
+                ]
+              },
+              {
+                "momento": "Jesus nasceu!",
+                "pecas": [
+                  "Stille Nacht (Noite Feliz) · Franz Gruber",
+                  "Gaudete · Didrik Petri"
+                ]
+              },
+              {
+                "momento": "Pastores aproximam-se da estrebaria",
+                "pecas": [
+                  "Cantata nº 208 · J. S. Bach"
+                ]
+              },
+              {
+                "momento": "Natal com neve",
+                "pecas": [
+                  "White Christmas · I. Berlin"
+                ]
+              },
+              {
+                "momento": "A mamãe Maria embala seu bebê",
+                "pecas": [
+                  "Wiegenlied Am Abend · Johannes Brahms"
+                ]
+              },
+              {
+                "momento": "Votos de um feliz Natal",
+                "pecas": [
+                  "We Wish You a Merry Christmas · arr. B. Bonsor"
+                ]
+              }
+            ]
+          },
+          {
+            "titulo": "2ª parte · Jesus é criado nesse mundo",
+            "momentos": [
+              {
+                "momento": "Mensagem · Pr. Patrick Duarte fala sobre a memorável vida de Jesus",
+                "pecas": []
+              },
+              {
+                "momento": "Músicas",
+                "pecas": [
+                  "Que a doce música do céu · Gordon Young",
+                  "Examina-me, Senhor · Alexandre Reichert Filho",
+                  "Via Dolorosa · B. Sprague e N. Borop",
+                  "Ó Deus de amor · John Natton",
+                  "Aleluia (oratório O Messias) · G. F. Haendel"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "santa-ceia-2026-12",
+      "inicio": "2026-12-12T09:00:00-03:00",
+      "titulo": "Santa Ceia",
+      "sub": "Com o Pr. Patrick Duarte, pastor titular",
+      "img": "img/santa-ceia.jpg",
+      "retrato": true,
+      "alt": "Arte da Santa Ceia: silhueta de uma pessoa em oração, coroa de espinhos, cálice, pão e trigo sobre a Bíblia.",
+      "texto": "A Santa Ceia faz parte do culto deste sábado.",
+      "aviso": "Neste sábado o culto começa às 9h, meia hora mais cedo que o habitual.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
+    },
+    {
+      "id": "musical-natal-2026",
+      "inicio": "2026-12-12T19:00:00-03:00",
+      "titulo": "Musical de Natal: Paz",
+      "sub": "Direção musical de Bruno Souza e direção teatral de Eduardo Martinez",
+      "img": "img/musical-natal.jpg",
+      "alt": "Arte do Musical de Natal: uma caixa de papelão amarrada com barbante, com ramos de pinheiro e a palavra PAZ escrita à mão.",
+      "texto": "Uma noite de música e teatro para celebrar o Natal. Entrada franca: traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)"
+    }
+  ],
+  "servicos": [
+    {
+      "id": "traducao",
+      "ic": "traducao",
+      "titulo": "Tradução simultânea",
+      "texto": "Nos cultos de sábado, ouça a mensagem no seu idioma pelo celular. Use fones de ouvido.",
+      "passos": [
+        "Abra o link",
+        "Escolha o idioma",
+        "Ouça"
+      ],
+      "idiomas": [
+        {
+          "lingua": "en",
+          "texto": "Translation? Listen in your language during Saturday services. Use headphones."
+        },
+        {
+          "lingua": "es",
+          "texto": "¿Traducción? Escucha en tu idioma en los cultos del sábado. Usa auriculares."
+        }
+      ],
+      "botao": {
+        "rotulo": "Ouvir a tradução",
+        "url": "https://adventvoice7.com/en/view/0c4fb4f6?lang=EN-US",
+        "curta": "adventvoice7.com"
+      }
+    },
+    {
+      "id": "7me",
+      "ic": "app",
+      "titulo": "7me, o app oficial da Igreja Adventista",
+      "texto": "Seu cadastro de membro mais fácil, direto no celular. Disponível para Android e iPhone.",
+      "botao": {
+        "rotulo": "Baixar o 7me",
+        "url": "https://onelink.to/ack8xm",
+        "curta": "7me.app"
+      }
+    },
+    {
+      "id": "whatsapp",
+      "ic": "whatsapp",
+      "titulo": "Fale com a igreja",
+      "texto": "WhatsApp oficial da Igreja Adventista de Botafogo: +55 21 97212-3345.",
+      "botao": {
+        "rotulo": "Conversar no WhatsApp",
+        "url": "https://wa.me/5521972123345",
+        "curta": "wa.me/5521972123345"
+      }
+    }
+  ],
+  "igreja": {
+    "nome": "Igreja Adventista do Sétimo Dia · Botafogo",
+    "endereco": "Rua da Matriz, 16 · Botafogo, Rio de Janeiro (RJ)",
+    "cultos": "Cultos aos sábados, às 9h30",
+    "youtube": "https://www.youtube.com/adventistasbotafogo",
+    "youtubeCurto": "youtube.com/adventistasbotafogo",
+    "mapa": "https://www.google.com/maps/search/?api=1&query=Rua+da+Matriz%2C+16+-+Botafogo%2C+Rio+de+Janeiro"
+  }
+}
