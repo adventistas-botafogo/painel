@@ -231,7 +231,7 @@ function desenhaEd(foco) {
   <button type="button" data-pgae>+ Pessoa na equipe</button></fieldset>
   <fieldset class="pgs"><legend>Momentos do culto, na ordem</legend>
   ${ed.itens.map((it, i) => `<div class="pgi" data-i="${i}">
-    <div class="pgit"><label>Horário<input data-k="hora" value="${esc(it.hora)}" placeholder="9:30" inputmode="numeric"></label><label>Tempo (min)<input data-k="min" value="${esc(it.min ?? '')}" placeholder="5" inputmode="numeric"></label>
+    <div class="pgit"><label>Horário<input data-k="hora" value="${esc(it.hora)}" placeholder="19:00" inputmode="numeric" title="Digite só os números: 1900 vira 19:00"></label><label>Tempo (min)<input data-k="min" value="${esc(it.min ?? '')}" placeholder="5" inputmode="numeric"></label>
     <span class="pb"><button type="button" data-pgm="${i}:-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" data-pgm="${i}:1" aria-label="Descer" ${i < ed.itens.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="pgx" data-pgxi="${i}" aria-label="Apagar momento">✕</button></span></div>
     ${it.linhas.map((l, j) => linhaEd(l, i, j)).join('')}
     <div class="pgadd"><button type="button" data-pgal="${i}:m">+ Outro momento</button><button type="button" data-pgal="${i}:s">+ Música</button><button type="button" data-pgal="${i}:x">+ Texto</button></div></div>`).join('')}
@@ -244,7 +244,7 @@ function sincroniza() {
   ed.equipe = [...frm.querySelectorAll('.pe')].map(r => ({ funcao: r.querySelector('[data-k=funcao]').value.trim(), pessoa: r.querySelector('[data-k=pessoa]').value.trim() }));
   frm.querySelectorAll('.pgi').forEach(r => {
     const it = ed.itens[+r.dataset.i];
-    it.hora = r.querySelector('[data-k=hora]').value.trim();
+    it.hora = horaFmt(r.querySelector('[data-k=hora]').value);
     const m = r.querySelector('[data-k=min]').value.trim(); it.min = /^\d+$/.test(m) ? +m : m;
     r.querySelectorAll('.pgl').forEach(lr => {
       const l = it.linhas[+lr.dataset.j];
@@ -252,6 +252,14 @@ function sincroniza() {
     });
   });
 }
+// Horário: o teclado numérico do celular não tem ":", então "1900", "19.00", "19,00" ou "19h" viram "19:00"
+const horaFmt = v => {
+  const t = String(v || '').trim(); let m;
+  if ((m = /^(\d{1,2})\s*[:h.,\s]\s*(\d{2})$/i.exec(t)) || (m = /^(\d{1,2})(\d{2})$/.exec(t))) return +m[1] + ':' + m[2];
+  if ((m = /^(\d{1,2})\s*h?$/i.exec(t)) && +m[1] < 24) return +m[1] + ':00';
+  return t;
+};
+frm.addEventListener('change', e => { const c = e.target; if (c.matches('[data-k=hora]')) c.value = horaFmt(c.value); });
 // Preencher pelo PDF: lê o arquivo e troca equipe e momentos pelo que estiver nele
 let pdfLendo = false;
 frm.addEventListener('change', async e => {
