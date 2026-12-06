@@ -529,7 +529,7 @@ function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=c
  if(sec==='crono'){const sel=cr.find(x=>x.id===S.pdia[p.id])||px||cr[cr.length-1];
   h+=sel?`<div class=pdg role=group aria-label="Dias do cronograma">${cr.map(x=>{const f=feito(p,x.id),st=x.data===t?' hoje':x.data<t&&!f?' atr':'';
    return `<button type=button class="pdb${st}${f?' ok':''}" data-pdia="${esc(p.id)}:${esc(x.id)}" aria-pressed="${x.id===sel.id}"><b>${DIAC[pd(x.data).getDay()]} ${ddmm(x.data)}</b><span>${esc(x.titulo)}</span><small>${f?'✓ '+(x.aviso?'Lido':'Enviado'):x.data===t?'Hoje':x.data<t?'Pendente':(artesPl(p,x.artes).length?'com arte':'só texto')}</small></button>`}).join('')}</div>${itemPl(p,sel)}`:'<p class=empty>Nenhuma mensagem neste plano.</p>'}
- if(sec==='check')h+=`<div class=pck>${ck.map(x=>cxFeito(p,x.id,esc(x.t))).join('')||'<p class=empty>Sem checklist.</p>'}</div>${MARC?'':'<p class=empty>Entre com seu cadastro aprovado para marcar.</p>'}`;
+ if(sec==='check')h+=`<div class=pck>${ck.map(x=>cxFeito(p,x.id,esc(x.t))).join('')||'<p class=empty>Sem checklist.</p>'}</div>${MARC?'':'<p class=empty>Só a Gisely marca o checklist. Aqui você acompanha o que já foi feito.</p>'}`;
  if(sec==='mat')h+=(p.materiais||[]).map(g=>`<section class=pmat><h4>${esc(g.titulo)}</h4>${g.obs?`<p class=obs>${esc(g.obs)}</p>`:''}
  ${https(g.link)?`<p class=plk><a href="${esc(g.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(g.link)}">Copiar o link</button></p>`:''}
  <div class="agrid pag">${artesPl(p,g.artes).map(a=>figPl(p,a)).join('')}</div></section>`).join('')
@@ -569,7 +569,7 @@ function planoClique(ds){
  if(ds.share){const src=ds.share;fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>navigator.share({files:[new File([b],src.split('/').pop(),{type:b.type||'image/png'})]})).catch(e=>{if(!e||e.name!=='AbortError')toast('Não deu para compartilhar. Use “Baixar”.')});return true}
  return false}
 async function marcaFeito(el){const[pid,id]=el.dataset.feito.split(':'),k=pid+'__'+id,v=el.checked;
- if(!MARC){el.checked=!v;return toast('Entre com seu cadastro aprovado para marcar.')}
+ if(!MARC){el.checked=!v;return toast('Só a Gisely marca o que já foi feito.')}
  const antes=S.feito[k];S.feito={...S.feito,[k]:{...(antes||{}),feito:v}};redes();const n=document.querySelector('[data-feito="'+CSS.escape(el.dataset.feito)+'"]');if(n)n.focus();
  try{await MARC(pid,id,v)}catch(e){S.feito={...S.feito,[k]:antes};redes();toast('Não foi possível salvar. Verifique a internet.')}}
 function mundo(){
@@ -782,8 +782,8 @@ render();
 })();
 }
 </script>
-<script src="app.js?v=com3"></script>
-<script type="module" src="cadastro.js?v=com3"></script>
+<script src="app.js?v=com4"></script>
+<script type="module" src="cadastro.js?v=com4"></script>
 <script src="programacao.js?v=hora1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>

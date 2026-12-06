@@ -11,5 +11,5 @@
   gera o PDF e as imagens em `agenda-oficial/` e publica o site. Roda todo dia às 6h17 e 18h17 (Brasília).
 - Passo a passo de configuração: `COMO-ABRIR-O-APP-PARA-TODOS.md`.
 - Aba Comunicação (`#redes`, só liderança): abas "Planos de divulgação" e "Redes sociais". Os planos vêm do campo
-  `plano` do `dados.json` privado; as artes ficam em `artes/<pasta>/` aqui; envios e checklist marcados ficam no
+  `plano` do `dados.json` privado; as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no
   Firestore em `comunicacao_feito` (regra no `firestore.rules`).
