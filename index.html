@@ -230,6 +230,7 @@ dialog.wide{width:min(880px,96vw)}
 .ld summary::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin-top:-4px;transition:transform .15s}
 .ld[open] summary::after{transform:rotate(225deg);margin-top:4px}
 .ld[open]{background:var(--sf)}
+.edep summary>span{display:flex;flex-direction:column}.edep summary small{font-weight:400;color:var(--mut);font-size:14px}.edb{padding:4px 16px 14px}.edb .rows{margin-top:10px}
 .lps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 14px;padding:4px 16px 16px}
 .lp b{display:block;font-weight:600;line-height:1.25}
 .lp span{display:block;font-size:14px;color:var(--mut);margin:2px 0 8px}
@@ -374,7 +375,7 @@ const LID=[['Liderança da igreja',[['Pastores',[['Pr. Patrick Duarte','Pastor t
  ['Escola Cristã de Férias',[['Camila Cafezeiro Sotero de Souza','Líder','camila-cafezeiro-sotero-de-souza']]],
  ['Ministério Jovem Distrital',[['Laura Storch Fezer','Líder','laura-storch-fezer']]]]]];
 const sAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const lAb=new Set();
+const lAb=new Set(),eAb=new Set();
 const filtraLid=()=>{const q=sAc(S.lq.trim());let n=0;
  for(const g of document.querySelectorAll('.lid .lgr')){let k=0;for(const c of g.querySelectorAll('.ld')){const ok=!q||c.dataset.q.includes(q);c.hidden=!ok;if(ok)k++}g.hidden=!k;n+=k}
  const z=$('#lnone');if(z)z.hidden=!!n};
@@ -445,6 +446,7 @@ function escalas(){
  <button type=button class="pri w" data-new=esc>Nova escala</button></div>
  <div class=filt role=group aria-label="Ver escalas"><button type=button class=chip data-ver=data>Por data</button><button type=button class=chip data-ver=dept>Por departamento</button></div><div id=fdiaw></div><div id=elist></div>`;
   v.addEventListener('change',e=>{if(e.target.id==='fdia'){S.edia=e.target.value;escalas()}});
+  v.addEventListener('toggle',e=>{const d=e.target.dataset&&e.target.dataset.edep;if(d){if(e.target.open)eAb.add(d);else eAb.delete(d)}},true);
   $('#fmes').addEventListener('change',e=>{S.mes=e.target.value||hoje().slice(0,7);S.edia='';escalas()});
   $('#fdep').addEventListener('change',e=>{S.dep=e.target.value;escalas()});
   $('#fbus').addEventListener('input',e=>{S.busca=e.target.value;escalas()})}
@@ -454,7 +456,8 @@ function escalas(){
  $('#fdiaw').innerHTML=S.ver==='dept'||!dias.length?'':`<label class=f style="max-width:320px;margin-bottom:12px">Data<select id=fdia><option value="">Todas as datas do mês</option>${dias.map(d=>`<option value="${esc(d)}" ${d===S.edia?'selected':''}>${M1(dw(d))}, ${dm(d)}</option>`).join('')}</select></label>`;
  const vazio=`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}.</p>`;
  if(S.ver==='dept'){const od=d=>{const i=cfg('departamentos').indexOf(d);return i<0?99:i};
-  $('#elist').innerHTML=[...grp(xs,'dept')].sort((a,b)=>od(a[0])-od(b[0])||a[0].localeCompare(b[0])).map(([dp,l])=>`<div class=dh><h3>${esc(dp)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copyd="${esc(dp)}">Copiar para o WhatsApp</button><button type=button class=w data-new=esc data-pdept="${esc(dp)}">Adicionar</button></span></div><ul class=rows>${sortEsc(l).map(x=>`<li><span class=dp>${dw(x.data).slice(0,3)}, ${pd(x.data).getDate()}/${pad(pd(x.data).getMonth()+1)}</span><span>${esc(x.culto)}${x.funcao?' · '+esc(x.funcao):''}</span><b>${esc(x.pessoa)}</b>${btns('esc',x.id)}</li>`).join('')}</ul>`).join('')||vazio;return}
+  const ab=dp=>eAb.has(dp)||!!S.dep||!!q;
+  $('#elist').innerHTML=[...grp(xs,'dept')].sort((a,b)=>od(a[0])-od(b[0])||a[0].localeCompare(b[0])).map(([dp,l])=>`<details class="ld edep" data-edep="${esc(dp)}"${ab(dp)?' open':''}><summary><span>${esc(dp)}<small>${new Set(l.map(x=>x.data)).size} ${new Set(l.map(x=>x.data)).size===1?'data':'datas'} no mês</small></span></summary><div class=edb><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copyd="${esc(dp)}">Copiar para o WhatsApp</button><button type=button class=w data-new=esc data-pdept="${esc(dp)}">Adicionar</button></span><ul class=rows>${sortEsc(l).map(x=>`<li><span class=dp>${dw(x.data).slice(0,3)}, ${pd(x.data).getDate()}/${pad(pd(x.data).getMonth()+1)}</span><span>${esc(x.culto)}${x.funcao?' · '+esc(x.funcao):''}</span><b>${esc(x.pessoa)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div></details>`).join('')||vazio;return}
  $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}${S.edia?' em '+dm(S.edia):''}.</p>`;
 }
 
