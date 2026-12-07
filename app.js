@@ -193,6 +193,9 @@ const mais = (abrir) => { $('#mais').hidden = !abrir; $('#veu').hidden = !abrir;
 $('#btmais').addEventListener('click', () => mais($('#mais').hidden));
 $('#veu').addEventListener('click', () => mais(false));
 $('#mais').addEventListener('click', e => { if (e.target.closest('a')) mais(false); });
+// Tocar em outro botão do menu de baixo (Início, Agenda, Escalas...) também fecha a janelinha do "Mais"
+tabs.addEventListener('click', e => { const b = e.target.closest('a, button'); if (b && b.id !== 'btmais') mais(false); });
+addEventListener('hashchange', () => mais(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') mais(false); });
 
 // Qual tela está aberta, e quem pode abrir cada uma
