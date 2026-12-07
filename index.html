@@ -79,6 +79,8 @@ button.pri{background:var(--wine);border-color:var(--wine);color:var(--on)}
 .rec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--ln)}
 .rec input[type=checkbox]{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--wine)}
 .rec .meta{font-size:14px;color:var(--mut)}
+.rec.ok .rt{text-decoration:line-through;color:var(--mut)}.rec .orig{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--wine)}
+.lemx{align-self:center}.lemb{display:block;margin-top:8px;font-size:14px}.lemb:disabled{opacity:1;color:var(--mut);cursor:default}
 .late{color:var(--rust)!important;font-weight:600}
 .alta{border-left:3px solid var(--rust);padding-left:8px}
 .ev{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:16px;padding:16px 0;border-top:1px solid var(--ln)}
@@ -271,7 +273,7 @@ details summary{cursor:pointer;color:var(--mut);padding:10px 0;font-weight:600}
  </div>
 </header>
 <nav><div class="wrap" id="tabs">
- <a href="#semana">Semana</a><a href="#calendario">Calendário</a><a href="#atencao" id="tabAt">Atenção</a><a href="#escalas">Escalas</a><a href="#eventos">Eventos</a><a href="#recados">Recados</a><a href="#redes">Comunicação</a><a href="#mundo">Igreja no mundo</a><a href="#ajustes">Departamentos e líderes</a>
+ <a href="#semana">Semana</a><a href="#calendario">Calendário</a><a href="#atencao" id="tabAt">Atenção</a><a href="#escalas">Escalas</a><a href="#eventos">Eventos</a><a href="#recados">Lembretes</a><a href="#redes">Comunicação</a><a href="#mundo">Igreja no mundo</a><a href="#ajustes">Departamentos e líderes</a>
 </div></nav>
 <main>
  <div class="band"><div class="wrap">
@@ -405,9 +407,22 @@ const grp=(a,k)=>{const m=new Map();for(const x of a){const v=x[k]||'Outros';if(
 const ex=x=>x.exemplo?'<span class=tag>exemplo</span>':'';
 const btns=(k,id)=>`<span class="act w"><button type=button data-ed="${k}:${esc(id)}">Editar</button><button type=button data-del="${k}:${esc(id)}">Apagar</button></span>`;
 const escBlock=list=>[...grp(sortEsc(list),'culto')].map(([c,xs])=>`<div class=cul><h4>${esc(c)}${hor(c,xs[0].data)?' · '+hor(c,xs[0].data):''}</h4><ul class=rows>${xs.map(x=>`<li><span class=dp>${esc(tDep(x.dept))}</span><span>${esc(fEsc(x))}</span><b>${esc(x.pessoa)}${ex(x)}</b>${btns('esc',x.id)}</li>`).join('')}</ul></div>`).join('');
-const pend=()=>S.rec.filter(r=>!r.feito).sort((a,b)=>(a.prazo||'9999').localeCompare(b.prazo||'9999')||(a.prio==='Alta'?-1:0)-(b.prio==='Alta'?-1:0));
+// Lembretes e atividades (Controle da Gisely). Os recados do dados.json continuam vindo do repositório privado;
+// o que a Gisely cria no app (inclusive a partir de Igreja no mundo) e o que ela marca como feito fica no Firebase
+// (lembretes_gisely). Só quem está em admins/ lê e grava (firestore.rules). LH só existe para ela.
+let LB=[],LH=null;const LADD=new Map();
+const lsan=v=>String(v).replace(/[^\w-]/g,'_').slice(0,80);
+const lhash=t=>{let h=5381;for(const c of String(t))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+const lemId=ref=>'m_'+lhash(ref);
+const lemb=()=>{const m=new Map(LB.map(x=>[x.id,x]));
+ return S.rec.map(r=>{const o=m.get('rec__'+lsan(r.id));return {...r,lid:'rec__'+lsan(r.id),base:true,feito:o?!!o.feito:!!r.feito}})
+  .concat(LB.filter(x=>x.origem!=='recado').map(x=>({...x,lid:x.id})))};
+const ORIG={noticia:'Notícia',agenda:'Agenda'};
+const lemBt=(ref,d)=>{if(!LH)return'';LADD.set(ref,d);const ja=LB.some(x=>x.id===lemId(ref));
+ return `<button type=button class=lemb data-lemadd="${esc(ref)}" ${ja?'disabled':''}>${ja?'✓ Está nos lembretes':'+ Lembretes e atividades'}</button>`};
+const pend=()=>lemb().filter(r=>!r.feito).sort((a,b)=>(a.prazo||'9999').localeCompare(b.prazo||'9999')||(a.prio==='Alta'?-1:0)-(b.prio==='Alta'?-1:0));
 const falta=e=>DIV.filter(([k])=>!(e.div||{})[k]).map(([,l])=>l);
-const recLi=r=>{const late=r.prazo&&!r.feito&&r.prazo<hoje();return `<div class="rec ${r.prio==='Alta'&&!r.feito?'alta':''}"><input type=checkbox aria-label="Marcar como feito" data-done="${esc(r.id)}" ${r.feito?'checked':''}><div><div>${esc(r.texto)}${ex(r)}</div><div class="meta ${late?'late':''}">${r.prazo?(late?'Atrasado · ':'Até ')+dw(r.prazo)+', '+dm(r.prazo):'Sem prazo'}${r.prio?' · prioridade '+esc(r.prio).toLowerCase():''}</div></div>${btns('rec',r.id)}</div>`};
+const recLi=r=>{const late=r.prazo&&!r.feito&&r.prazo<hoje();return `<div class="rec ${r.prio==='Alta'&&!r.feito?'alta':''}${r.feito?' ok':''}"><input type=checkbox aria-label="Marcar como feito: ${esc(r.texto)}" ${LH?`data-lem="${esc(r.lid)}"`:`data-done="${esc(r.id)}"`} ${r.feito?'checked':''}><div><div class=rt>${ORIG[r.origem]?`<span class=orig>${ORIG[r.origem]}</span> `:''}${esc(r.texto)}${ex(r)}</div>${r.nota?`<div class=meta>${esc(r.nota)}</div>`:''}<div class="meta ${late?'late':''}">${r.prazo?(late?'Atrasado · ':'Até ')+dw(r.prazo)+', '+dm(r.prazo):'Sem prazo'}${r.prio?' · prioridade '+esc(r.prio).toLowerCase():''}${https(r.fonte)?` · <a href="${esc(r.fonte)}" target=_blank rel=noopener>Fonte</a>`:''}</div></div>${LH?(r.base?'':`<button type=button class=lemx data-lemdel="${esc(r.lid)}" aria-label="Apagar: ${esc(r.texto)}">Apagar</button>`):r.base&&!r.origem?btns('rec',r.id):''}</div>`};
 
 function head(){
  const t=hoje(),s=proxSab();
@@ -418,7 +433,7 @@ function head(){
  const ab=S.alerta.filter(a=>!a.resolvido),urg=ab.filter(a=>a.prioridade==='Urgente').length;
  $('#tabAt').textContent='Atenção'+(ab.length?' ('+ab.length+')':'');
  const ex60=S.ext.filter(x=>(x.dataFim||x.data)>=t&&x.data<=addD(t,60)).length;
- $('#facts').innerHTML=(ab.length?`<a href="#atencao" class=hot><b>${ab.length}</b><span>${ab.length>1?'assuntos pedem':'assunto pede'} sua atenção${urg?', '+urg+' urgente'+(urg>1?'s':''):''}</span></a>`:'')+`<a href="#recados"><b>${p.length}</b><span>recados pendentes${late?`, <strong>${late} atrasado${late>1?'s':''}</strong>`:''}</span></a>
+ $('#facts').innerHTML=(ab.length?`<a href="#atencao" class=hot><b>${ab.length}</b><span>${ab.length>1?'assuntos pedem':'assunto pede'} sua atenção${urg?', '+urg+' urgente'+(urg>1?'s':''):''}</span></a>`:'')+`<a href="#recados"><b>${p.length}</b><span>lembretes e atividades pendentes${late?`, <strong>${late} atrasado${late>1?'s':''}</strong>`:''}</span></a>
  <a href="#eventos"><b>${fut.length}</b><span>${fut[0]?'eventos marcados. Próximo: '+esc(fut[0].titulo)+', '+dw(fut[0].data)+' '+dm(fut[0].data):'eventos marcados'}</span></a>
  <a href="#redes"><b>${semDiv}</b><span>evento${semDiv===1?'':'s'} nas próximas 3 semanas com divulgação incompleta</span></a>
  <a href="#mundo"><b>${ex60}</b><span>eventos da Associação, União, Divisão e Igreja mundial nos próximos 60 dias${S.res[0]?'. Último resumo: '+dw(S.res[0].data)+', '+dm(S.res[0].data):''}</span></a>`;
@@ -433,13 +448,13 @@ function head(){
 function semana(){
  const t=hoje();let h='';
  for(let i=0;i<7;i++){const d=addD(t,i);
-  const xt=S.ext.filter(x=>x.data<=d&&(x.dataFim||x.data)>=d);const ev=S.ev.filter(e=>naData(e,d)),es=S.esc.filter(x=>x.data===d),rc=S.rec.filter(r=>!r.feito&&r.prazo===d);
+  const xt=S.ext.filter(x=>x.data<=d&&(x.dataFim||x.data)>=d);const ev=S.ev.filter(e=>naData(e,d)),es=S.esc.filter(x=>x.data===d),rc=pend().filter(r=>r.prazo===d);
   const cs=[...grp(es,'culto')].map(([c,xs])=>`<div class=it><span class=h>Escala</span>${esc(c)}: ${xs.length} pessoa${xs.length>1?'s':''}</div>`).join('');
   const body=ev.map(e=>`<div class=it><span class=h>${esc(e.hora||'—')}</span><b>${esc(e.titulo)}</b>${e.local?' · '+esc(e.local):''}</div>`).join('')+cs+xt.map(x=>`<div class=it><span class="lvl ${esc(x.nivel)}">${esc(x.nivel)}</span> ${esc(x.titulo)}</div>`).join('')+rc.map(r=>`<div class=it><span class=h>Prazo</span>${esc(r.texto)}</div>`).join('');
   h+=`<div class="day ${i===0?'hoje':''}"><div class=d>${i===0?'Hoje':dw(d)}<small>${dm(d)}</small></div><div>${body||'<div class=empty>Nada marcado.</div>'}</div></div>`}
  const fut=S.ev.filter(e=>e.data>=t&&e.data<=addD(t,30)&&falta(e).length).sort((a,b)=>a.data.localeCompare(b.data));
  $('#v-semana').innerHTML=`<div class=bar><h2>Os próximos 7 dias</h2><button type=button class="pri w" data-new=rec>Novo recado</button><button type=button class=w data-new=ev>Novo evento</button></div>
- <div class=cols><div>${h}</div><div><div class=side><h3>Recados pendentes</h3>${pend().slice(0,8).map(recLi).join('')||'<p class=empty>Tudo em dia.</p>'}${pend().length>8?'<p><a href="#recados">Ver todos</a></p>':''}</div>
+ <div class=cols><div>${h}</div><div><div class=side><h3>Lembretes pendentes</h3>${pend().slice(0,8).map(recLi).join('')||'<p class=empty>Tudo em dia.</p>'}${pend().length>8?'<p><a href="#recados">Ver todos</a></p>':''}</div>
  <div class=side><h3>Falta divulgar</h3>${fut.map(e=>`<div class=it style="padding:6px 0;border-top:1px solid var(--ln)"><b>${esc(e.titulo)}</b> · ${dm(e.data)}<div class=meta style="font-size:14px;color:var(--mut)">Falta: ${falta(e).join(', ')}</div></div>`).join('')||'<p class=empty>Todos os eventos do próximo mês estão divulgados.</p>'}</div></div></div>`;
 }
 
@@ -489,13 +504,30 @@ function eventos(){
 }
 
 function recados(){
- const done=S.rec.filter(r=>r.feito);
- $('#v-recados').innerHTML=`<div class=bar><h2>Recados e lembretes</h2></div>
- <form class="quick w" id=qf><input type=text id=qt placeholder="Escreva um recado e aperte Enter" aria-label="Novo recado"><input type=date id=qd aria-label="Prazo"><select id=qp aria-label="Prioridade"><option>Normal</option><option>Alta</option></select><button class=pri>Adicionar</button></form>
- ${pend().map(recLi).join('')||'<p class=empty>Nenhum recado pendente.</p>'}
- ${done.length?`<details><summary>Feitos (${done.length})</summary>${done.map(recLi).join('')}</details>`:''}`;
- $('#qf').onsubmit=e=>{e.preventDefault();const t=$('#qt').value.trim();if(!t)return;save('rec',null,{texto:t,prazo:$('#qd').value,prio:$('#qp').value,feito:false,criado:new Date().toISOString()})};
+ const L=lemb(),done=L.filter(r=>r.feito);
+ $('#v-recados').innerHTML=`<div class=bar><h2>Lembretes e atividades</h2></div>
+ ${LH?'<p class=m style="margin:0 0 10px;color:var(--mut)">Marque o que já resolveu. Para trazer uma notícia ou um evento, use “+ Lembretes e atividades” na aba <a href="#mundo">Igreja no mundo</a>.</p>':''}
+ <form class="quick${LH?'':' w'}" id=qf><input type=text id=qt placeholder="Escreva um lembrete e aperte Enter" aria-label="Novo lembrete"><input type=date id=qd aria-label="Prazo"><select id=qp aria-label="Prioridade"><option>Normal</option><option>Alta</option></select><button class=pri>Adicionar</button></form>
+ <div class=chk>${pend().map(recLi).join('')||'<p class=empty>Nada pendente. Tudo resolvido!</p>'}</div>
+ ${done.length?`<details class=chk><summary>Resolvidos (${done.length})</summary>${done.sort((a,b)=>String(b.prazo||'').localeCompare(String(a.prazo||''))).map(recLi).join('')}</details>`:''}`;
+ $('#qf').onsubmit=async e=>{e.preventDefault();const t=$('#qt').value.trim();if(!t)return;const d={texto:t,prazo:$('#qd').value,prio:$('#qp').value,feito:false,criado:new Date().toISOString()};
+  if(!LH)return save('rec',null,d);
+  try{await LH.salvar(null,{...d,origem:'manual'});toast('Lembrete adicionado.');const q=$('#qt');if(q)q.focus()}catch(er){toast('Não foi possível salvar. Verifique a internet.')}};
 }
+const lemMostra=()=>{const n=document.getElementById('nrec');if(n)n.textContent=pend().length||'';render()};
+async function lemAdd(b){const ref=b.dataset.lemadd,d=LADD.get(ref);if(!d||!LH)return;const id=lemId(ref);if(LB.some(x=>x.id===id))return;
+ const x={...d,ref,prio:'Normal',feito:false,criado:new Date().toISOString()};
+ b.disabled=true;LB=[...LB,{...x,id}];lemMostra();
+ try{await LH.salvar(id,x);toast('Foi para Lembretes e atividades.',async()=>{try{await LH.apagar(id)}catch(e){toast('Não foi possível desfazer.')}})}
+ catch(e){LB=LB.filter(y=>y.id!==id);lemMostra();toast('Não foi possível salvar. Verifique a internet.')}}
+async function lemMarca(el){const id=el.dataset.lem,v=el.checked,r=lemb().find(x=>x.lid===id);if(!r||!LH)return;
+ const antes=LB;const doc=r.base?{texto:'',nota:'',prazo:'',prio:'Normal',feito:v,origem:'recado',ref:String(r.id),fonte:'',criado:new Date().toISOString()}:(({id:_,lid,base,em,...o})=>({...o,feito:v}))(r);
+ LB=[...LB.filter(x=>x.id!==id),{...doc,id}];lemMostra();const n=document.querySelector('[data-lem="'+CSS.escape(id)+'"]');if(n)n.focus();
+ try{await LH.salvar(id,doc)}catch(e){LB=antes;lemMostra();toast('Não foi possível salvar. Verifique a internet.')}}
+document.addEventListener('click',async e=>{const a=e.target.closest('[data-lemadd]');if(a)return lemAdd(a);const d=e.target.closest('[data-lemdel]');if(!d||!LH)return;
+ const id=d.dataset.lemdel,o=LB.find(x=>x.id===id);if(!o)return;const{id:_,em,...body}=o;LB=LB.filter(x=>x.id!==id);lemMostra();
+ try{await LH.apagar(id);toast('Apagado.',async()=>{try{await LH.salvar(id,body)}catch(er){toast('Não foi possível desfazer.')}})}catch(er){LB=[...LB,o];lemMostra();toast('Não foi possível apagar.')}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.lem)lemMarca(e.target)});
 
 function chips(e){return `<div class=chips>${DIV.map(([k,l])=>`<button type=button class=chip data-chip="${esc(e.id)}:${k}" aria-pressed="${!!(e.div||{})[k]}">${l}</button>`).join('')}<button type=button class=chip data-aviso="${esc(e.id)}">Copiar aviso</button></div>`}
 function redesHtml(){
@@ -603,11 +635,11 @@ function mundo(){
  const MOD=[['prox','Próximos'],['dia','Um dia'],['mes','Um mês'],['per','Período']];
  const ctl=M==='dia'?`<label class=f>Dia<input type=date id=ag_dia value="${esc(S.aDia)}"></label>`:M==='mes'?`<label class=f>Mês<input type=month id=ag_mes value="${esc(S.aMes)}"></label>`:M==='per'?`<label class=f>De<input type=date id=ag_de value="${esc(S.aDe)}"></label><label class=f>Até<input type=date id=ag_ate value="${esc(S.aAte)}"></label>`:'';
  const qual=M==='dia'?dw(S.aDia)+', '+dm(S.aDia):M==='mes'?MES[pd(S.aMes+'-01').getMonth()]+' de '+S.aMes.slice(0,4):M==='per'?(S.aDe&&S.aAte?per(S.aDe,S.aAte):S.aDe?'a partir de '+dm(S.aDe):S.aAte?'até '+dm(S.aAte):'todas as datas'):'';
- const row=x=>`<div class=ev id="ext-${esc(x.id)}"><div class=dt><b>${pd(x.data).getDate()}</b><span>${MES[pd(x.data).getMonth()].slice(0,3)} ${pd(x.data).getFullYear()}</span></div><div><div><span class="lvl ${esc(x.nivel)}">${esc(x.nivel)}</span> <span style="color:var(--mut)">${esc(x.area||'')}</span></div><h3 style="margin-top:4px">${esc(x.titulo)}</h3><div style="color:var(--mut)">${per(x.data,x.dataFim)}</div>${x.impacto?`<p style="margin:6px 0 0"><b>Para Botafogo:</b> ${esc(x.impacto)}</p>`:''}${https(x.fonte)?`<p style="margin:4px 0 0"><a href="${esc(x.fonte)}" target=_blank rel=noopener>Fonte</a></p>`:''}</div>${btns('ext',x.id)}</div>`;
+ const row=x=>`<div class=ev id="ext-${esc(x.id)}"><div class=dt><b>${pd(x.data).getDate()}</b><span>${MES[pd(x.data).getMonth()].slice(0,3)} ${pd(x.data).getFullYear()}</span></div><div><div><span class="lvl ${esc(x.nivel)}">${esc(x.nivel)}</span> <span style="color:var(--mut)">${esc(x.area||'')}</span></div><h3 style="margin-top:4px">${esc(x.titulo)}</h3><div style="color:var(--mut)">${per(x.data,x.dataFim)}</div>${x.impacto?`<p style="margin:6px 0 0"><b>Para Botafogo:</b> ${esc(x.impacto)}</p>`:''}${https(x.fonte)?`<p style="margin:4px 0 0"><a href="${esc(x.fonte)}" target=_blank rel=noopener>Fonte</a></p>`:''}${lemBt('ext:'+x.id,{origem:'agenda',texto:x.titulo,nota:[x.nivel,x.area,per(x.data,x.dataFim),x.impacto?'Para Botafogo: '+x.impacto:''].filter(Boolean).join(' · '),prazo:x.data,fonte:https(x.fonte)?x.fonte:''})}</div>${btns('ext',x.id)}</div>`;
  const N=S.mtab!=='agenda';
  $('#v-mundo').innerHTML=`<div class=bar><h2>Igreja no mundo</h2><button type=button class="pri w" data-new=ext>Novo evento externo</button></div>
  <div class=stabs role=tablist style="margin-bottom:18px"><button type=button role=tab data-mtab=noticias aria-selected="${N}">Notícias</button><button type=button role=tab data-mtab=agenda aria-selected="${!N}">Agenda (${up.length})</button></div>
- ${N?`<div class="side res">${r?`<h3>Resumo de ${dw(r.data)}, ${dm(r.data)}</h3>${r.destaque?`<p><b>${esc(r.destaque)}</b></p>`:''}${(Array.isArray(r.itens)?r.itens:[]).map(i=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><span class="lvl ${esc(i.nivel)}">${esc(i.nivel)}</span> <b>${esc(i.titulo)}</b>${i.quando?' · '+esc(i.quando):''}${i.impacto?`<p>${esc(i.impacto)}</p>`:''}${https(i.fonte)?`<a href="${esc(i.fonte)}" target=_blank rel=noopener>Fonte</a>`:''}</div>`).join('')}`:'<h3>Resumo da semana</h3><p>O resumo automático é feito aos domingos, quartas e sextas e aparece aqui.</p>'}</div>
+ ${N?`<div class="side res">${r?`<h3>Resumo de ${dw(r.data)}, ${dm(r.data)}</h3>${r.destaque?`<p><b>${esc(r.destaque)}</b></p>`:''}${(Array.isArray(r.itens)?r.itens:[]).map(i=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><span class="lvl ${esc(i.nivel)}">${esc(i.nivel)}</span> <b>${esc(i.titulo)}</b>${i.quando?' · '+esc(i.quando):''}${i.impacto?`<p>${esc(i.impacto)}</p>`:''}${https(i.fonte)?`<a href="${esc(i.fonte)}" target=_blank rel=noopener>Fonte</a>`:''}${lemBt('not:'+r.data+':'+sAc(i.titulo||''),{origem:'noticia',texto:i.titulo||'Notícia',nota:[i.nivel,i.quando,i.impacto].filter(Boolean).join(' · '),prazo:'',fonte:https(i.fonte)?i.fonte:''})}</div>`).join('')}`:'<h3>Resumo da semana</h3><p>O resumo automático é feito aos domingos, quartas e sextas e aparece aqui.</p>'}</div>
  ${S.res.length>1?`<details><summary>Resumos anteriores (${S.res.length-1})</summary>${S.res.slice(1).map(x=>`<p><b>${dm(x.data)}:</b> ${esc(x.destaque||'')}</p>`).join('')}</details>`:''}
  <div class=fontes>${NIV.map(n=>`<div><span class="lvl ${n}">${n}</span><div style="margin:6px 0 4px;font-weight:600">${NIVD[n]}</div>${FONTES[n].map(([l,u])=>`<a href="${u}" target=_blank rel=noopener>${l}</a>`).join('')}</div>`).join('')}</div>`:`
  <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-amod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div>${ctl?`<div class=agc>${ctl}</div>`:''}</div>
@@ -797,7 +829,7 @@ let ESB=[],ESX=[];const mergeEsc=()=>{const ids=new Set(ESB.map(x=>x.id));S.esc=
 // EVA: ajustes feitos pela Gisely no app (eventos editados, apagados ou criados), por id do evento
 let EVB=[],EVX=[],EVA={},EVH=null;const mergeEv=()=>{const ids=new Set(EVB.map(e=>e.id)),tk=new Set(EVB.map(e=>sAc(e.titulo)+'|'+e.data));const L=[...EVB,...EVX.filter(e=>!ids.has(e.id)&&!tk.has(sAc(e.titulo)+'|'+e.data))],vis=new Set(L.map(e=>e.id));
  S.ev=[...L,...Object.keys(EVA).filter(id=>!vis.has(id)&&EVA[id].novo).map(id=>({id}))].map(e=>{const a=EVA[e.id];return a?(a.apagado?null:{...e,...a.ev,id:e.id}):e}).filter(e=>e&&e.titulo&&e.data).map(nDep)};
-window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,feitos:m=>{S.feito=m||{};if(cur()==='redes')redes()},marcador:fn=>{MARC=fn;if(cur()==='redes')redes()},carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res','plano'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},ajustesEv:m=>{EVA=m||{};mergeEv();render()},editorEv:h=>{EVH=h;document.body.classList.toggle('evadm',!!h);render()},cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
+window.painel={dados:()=>S,deps:()=>LID.map(([g,ds])=>[g,ds.map(([d])=>d)]),lideres:()=>LID,feitos:m=>{S.feito=m||{};if(cur()==='redes')redes()},marcador:fn=>{MARC=fn;if(cur()==='redes')redes()},carregar:c=>{if(!c)return;for(const k of ['rec','post','ext','alerta','res','plano'])if(Array.isArray(c[k]))S[k]=c[k];if(Array.isArray(c.ev)){EVB=c.ev;mergeEv()}if(Array.isArray(c.esc)){ESB=c.esc;mergeEsc()}if(Array.isArray(c.prog)){PB=c.prog;mergeProg()}if(Array.isArray(c.res))S.res.sort((a,b)=>String(b.data).localeCompare(String(a.data)));if(c.em)S.em=c.em;render();if(c.em&&Array.isArray(c.esc)){const d=new Date(c.em);note('Dados atualizados em '+dw(ymd(d))+', '+dm(ymd(d))+', às '+d.getHours()+'h'+pad(d.getMinutes())+'.')}dispatchEvent(new CustomEvent('painel:dados',{detail:c}))},eventosExtra:l=>{EVX=Array.isArray(l)?l:[];if(!db){mergeEv();render()}},progExtra:l=>{PX=Array.isArray(l)?l:[];mergeProg();render()},escalasExtra:l=>{ESX=Array.isArray(l)?l:[];if(!db){mergeEsc();render()}},ajustesEv:m=>{EVA=m||{};mergeEv();render()},editorEv:h=>{EVH=h;document.body.classList.toggle('evadm',!!h);render()},lembretes:l=>{LB=Array.isArray(l)?l:[];lemMostra()},lembreteH:h=>{LH=h;lemMostra()},pendentes:()=>pend().length,cultos:()=>cfg('cultos'),deptsEscala:()=>[...new Set([...cfg('departamentos'),...ESB.map(x=>x.dept).filter(Boolean)])]};
 render();
 (async()=>{
  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
@@ -817,8 +849,8 @@ render();
 }
 </script>
 <script src="agenda-oficial/boletim.js?v=bol1"></script>
-<script src="app.js?v=ig2"></script>
-<script type="module" src="cadastro.js?v=com6"></script>
+<script src="app.js?v=lem1"></script>
+<script type="module" src="cadastro.js?v=lem1"></script>
 <script src="programacao.js?v=hora1"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>

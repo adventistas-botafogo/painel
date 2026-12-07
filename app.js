@@ -103,7 +103,7 @@ inicio.innerHTML = `
     <h2 id="ctrlt">Controle da Gisely</h2>
     <div>
       <a href="#atencao"><span class="n" id="nat"></span><span class="ic">${IC.atencao}</span><span>Atenção<small>acompanhamento da Gisely</small></span></a>
-      <a href="#recados"><span class="n" id="nrec"></span><span class="ic">${IC.recados}</span><span>Recados<small>lembretes da Gisely</small></span></a>
+      <a href="#recados"><span class="n" id="nrec"></span><span class="ic">${IC.recados}</span><span>Lembretes e atividades<small>checklist da Gisely</small></span></a>
       <a href="#aprovacoes" id="tapr" class="largo2" hidden><span class="n" id="napr"></span><span class="ic">${IC.aprov}</span><span>Aprovações<small>cadastros, eventos e escalas em análise</small></span></a>
     </div>
   </section>
@@ -128,7 +128,7 @@ addEventListener('painel:dados', () => {
   p.querySelector('small').textContent = (dia === ymd(hoje) ? 'Hoje' : 'Próximo sábado') + ' · ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + (ceia ? '9h' : '9h30');
   p.querySelector('strong').textContent = titulo;
   if (!p.querySelector('em')) { const em = document.createElement('em'); em.textContent = 'Ver programação e escala ›'; p.append(em); }
-  const nA = (c.alerta || []).filter(a => !a.resolvido).length, nR = (c.rec || []).filter(r => !r.feito).length;
+  const nA = (c.alerta || []).filter(a => !a.resolvido).length, nR = window.painel.pendentes ? window.painel.pendentes() : (c.rec || []).filter(r => !r.feito).length;
   $('#nat').textContent = nA || ''; $('#nrec').textContent = nR || '';
   if (c.em) { const a = new Date(c.em); $('#atual').textContent = 'Dados atualizados em ' + longa(a).toLowerCase() + ', às ' + a.getHours() + 'h' + pad(a.getMinutes()) + '.'; }
 });
@@ -187,7 +187,7 @@ document.body.insertAdjacentHTML('beforeend', `
     <a href="#equipes" role="menuitem">${IC.contatos}Equipes · fale com líderes e membros pelo WhatsApp</a>
     <a href="#aprovacoes" role="menuitem" id="mapr" class="so-admin" hidden>${IC.aprov}Aprovações · controle da Gisely</a>
     <a href="#atencao" role="menuitem" class="so-admin">${IC.atencao}Atenção · controle da Gisely</a>
-    <a href="#recados" role="menuitem" class="so-admin">${IC.recados}Recados · controle da Gisely</a>
+    <a href="#recados" role="menuitem" class="so-admin">${IC.recados}Lembretes e atividades · controle da Gisely</a>
   </div>`);
 const mais = (abrir) => { $('#mais').hidden = !abrir; $('#veu').hidden = !abrir; $('#btmais').setAttribute('aria-expanded', abrir); };
 $('#btmais').addEventListener('click', () => mais($('#mais').hidden));
@@ -240,7 +240,7 @@ listaDept();
 // Atenção e Recados: aviso de que é a área de controle da Gisely
 const notaCtrl = {
   'v-atencao': 'Controle da Gisely: assuntos que você está acompanhando. Só você vê esta área.',
-  'v-recados': 'Controle da Gisely: seus lembretes e pendências. Só você vê esta área.'
+  'v-recados': 'Controle da Gisely: seus lembretes e atividades. Só você vê esta área e só você marca.'
 };
 for (const [id, txt] of Object.entries(notaCtrl)) {
   const v = document.getElementById(id);
