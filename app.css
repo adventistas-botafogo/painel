@@ -374,6 +374,14 @@ body.extra #pgabas,body.agof #pgabas{display:none!important}
 #inicio .canais .ig .ic{background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)}
 #inicio .canais .yt .ic{background:#d9001a}
 #inicio .canais .wa .ic{background:#128c4a}
+#inicio .igdeps h3{margin:2px 2px 8px;font:700 13px/1.2 "Source Sans 3",system-ui,sans-serif;color:var(--mut)}
+#inicio .igdeps>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#inicio .igdeps a{gap:10px;padding:8px 10px;border-radius:14px;min-width:0}
+#inicio .igdeps a b{font-size:15px}
+#inicio .igdeps a small{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inicio .igdeps a>span:last-child{min-width:0}
+#inicio .igdeps .ic{width:34px;height:34px;border-radius:50%;background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)}
+#inicio .igdeps .ic svg{width:19px;height:19px}
 #inicio .oficial .souLider{margin-top:4px;border-style:dashed;background:transparent}
 #inicio .oficial .souLider .ic{background:light-dark(#f1e6ea,#3a2129);color:var(--wine)}
 :root[data-theme=dark] #inicio .oficial .souLider .ic{color:#e9a3bc}
