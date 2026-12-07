@@ -506,11 +506,11 @@ function telaEquipes() {
     const blocos = ds.map(({ d, ps }) => {
       // Líder: só quem está na lista "Líderes 2027" deste departamento. O cadastro aprovado com o mesmo nome traz o WhatsApp.
       const usados = new Set();
-      const lideres = ps.map(([n, cargo, foto, fotoDe]) => {
+      const lideres = ps.map(([n, cargo, foto]) => {
         const nomes = n.includes(' e ') ? n.split(/\s+e\s+/) : [n];
         const achados = nomes.map(x => todos.find(p => mesmoNome(p.nome, x))).filter(Boolean);
         achados.forEach(p => usados.add(p.id));
-        return { n, cargo, foto, fotoDe, achados };
+        return { n, cargo, foto, achados };
       });
       const membros = todos.filter(p => !usados.has(p.id) && cargosDe(p).some(c => c.dept === d))
         .map(p => ({ p, funcao: (cargosDe(p).find(c => c.dept === d) || {}).funcao || '' }))
@@ -539,8 +539,8 @@ function telaEquipes() {
   const filtros = `<div class="xfil xfil1"><label class="f">Buscar departamento, pessoa ou função<input type="search" id="pqbus" value="${esc(st.pq)}" placeholder="Ex.: Desbravadores"></label></div>`;
   return t + filtros + (nVis ? html : '<p class="empty">Nada encontrado com essa busca.</p>');
 }
-// Líder marcado com 'cadastro' na lista: na aba Equipes usa a foto que a pessoa pôs no cadastro
-const fotoLider = l => l.fotoDe === 'cadastro' && l.achados.length === 1 && fotoOk(l.achados[0].foto) ? `<img src="${esc(l.achados[0].foto)}" alt="" loading="lazy">` : l.foto ? `<img src="lideres/${esc(l.foto)}.jpg" alt="" loading="lazy" onerror="this.replaceWith(this.dataset.ini)" data-ini="${esc(primeiro(l.n).slice(0, 1))}">` : esc(primeiro(l.n).slice(0, 1));
+// Líder que já se cadastrou no app aparece com a foto do cadastro; sem cadastro (ou sem foto), usa a de lideres/
+const fotoLider = l => l.achados.length === 1 && fotoOk(l.achados[0].foto) ? `<img src="${esc(l.achados[0].foto)}" alt="" loading="lazy">` : l.foto ? `<img src="lideres/${esc(l.foto)}.jpg" alt="" loading="lazy" onerror="this.replaceWith(this.dataset.ini)" data-ini="${esc(primeiro(l.n).slice(0, 1))}">` : esc(primeiro(l.n).slice(0, 1));
 
 // ---------- Aprovações (Gisely) ----------
 function telaAprov() {
