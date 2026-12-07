@@ -14,6 +14,9 @@
   O robô `.github/workflows/site.yml` gera o PDF de `agenda-oficial/imprimir.html` com `.github/boletim-pdf.cjs`
   (todo dia 6h17 e 18h17). Depois de editar, rode `node .github/boletim-pdf.cjs .` para atualizar o PDF do repositório.
 - Passo a passo de configuração: `COMO-ABRIR-O-APP-PARA-TODOS.md`.
-- Aba Comunicação (`#redes`, só liderança): abas "Planos de divulgação" e "Redes sociais". Os planos vêm do campo
+- Aba Comunicação (`#redes`, só liderança): abas "Planos de divulgação" e "Redes sociais". "Redes sociais" tem uma aba por
+  Instagram (`PERFIS` no index.html: @adventistasbotafogo e @jovensbotafogo); cada post tem o campo `perfil`
+  ("Adventistas Botafogo" ou "Jovens Botafogo"; sem o campo, conta como do oficial). Posts somem sozinhos
+  quando a data do evento ligado (ou das artes, ou do próprio post) já passou (`postVivo`). Os planos vêm do campo
   `plano` do `dados.json` privado; as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no
   Firestore em `comunicacao_feito` (regra no `firestore.rules`).
