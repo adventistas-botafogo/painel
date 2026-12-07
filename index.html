@@ -197,6 +197,10 @@ dialog.wide{width:min(880px,96vw)}
 .pab{background:none;border:0;padding:0;min-height:40px;color:var(--wine);text-decoration:underline;text-underline-offset:2px;margin-left:calc(4.2em + 12px)}
 .pcb{margin:4px 0 6px calc(4.2em + 12px)}
 .obs{font-size:15px;color:var(--mut);margin:0 0 10px;max-width:70ch}
+.pcs{margin:16px 0 4px;border-left:4px solid var(--cn,var(--ln));padding-left:12px}.pcs h5{margin:0 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--cn,var(--ink))}.pcs h5 small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mut);margin-left:4px}
+.cn-grupo{--cn:#1f8a4c}.cn-feed,.cn-stories{--cn:#b4235d}.cn-igreja{--cn:var(--wine)}.cn-gravacao{--cn:var(--mut)}
+:root[data-theme=dark] .cn-grupo{--cn:#5fc88a}:root[data-theme=dark] .cn-feed,:root[data-theme=dark] .cn-stories{--cn:#f07aa8}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cn-grupo{--cn:#5fc88a}:root:not([data-theme=light]) .cn-feed,:root:not([data-theme=light]) .cn-stories{--cn:#f07aa8}}
+.pz{border-top:1px solid var(--ln);padding:10px 0 12px}.pz:first-of-type{border-top:0}.pzh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.pzt{display:grid}.pzt b{font-size:17px}.pzt small{color:var(--mut);font-size:13px}.pz .msg{margin-top:6px}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:12px 14px;max-width:46em;line-height:1.45}
 .pcl{margin:10px 0}
 .pag{margin-top:12px}.agrid figure.larga{grid-column:span 2}.agrid figcaption{flex-wrap:wrap}.agrid .fb{display:flex;gap:6px}.agrid a.dlb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--ln);border-radius:5px;background:var(--sf);color:var(--ink);font-weight:600;text-decoration:none}
@@ -569,18 +573,39 @@ const semanas=()=>todosPl().filter(ehSem);
 // A semana em andamento (ou a próxima; se não houver, a mais recente)
 const semanaAt=()=>{const t=hoje(),L=semanas();return L.find(p=>(p.inicio||p.data)<=t&&p.data>=t)||L.find(p=>p.data>=t)||L[0]};
 const planoAt=()=>todosPl().find(p=>p.id===S.pl);
-const rotF=(p,x)=>x.aviso?'Lido':ehSem(p)?'Postado':'Enviado';
+const rotF=(p,x)=>x.aviso||x.canal==='igreja'?'Lido':x.canal==='grupo'?'Enviado':x.canal==='gravacao'?'Feito':ehSem(p)?'Postado':'Enviado';
 const qdPl=p=>{if(p.periodo)return esc(p.periodo);if(!p.data)return'';const dd=Math.round((pd(p.data)-pd(hoje()))/864e5);return esc(dw(p.data)+', '+dm(p.data))+' · '+(dd>1?'faltam '+dd+' dias':dd===1?'é amanhã':dd===0?'é hoje':'já aconteceu')};
-const pfeitos=(p,n,tot)=>n+' de '+tot+(ehSem(p)?' posts feitos':' envios feitos');
+const pfeitos=(p,n,tot)=>n+' de '+tot+(ehSem(p)?' itens feitos':' envios feitos');
 const fk=(p,id)=>p.id+'__'+id;
 const feito=(p,id)=>!!(S.feito[fk(p,id)]&&S.feito[fk(p,id)].feito);
 const artesPl=(p,ids)=>(ids||[]).map(id=>(p.artes||[]).find(a=>a.id===id)).filter(Boolean);
-const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t&&!feito(p,x.id))||c.find(x=>x.data===t)||c.find(x=>x.data>t&&!feito(p,x.id))};
+// Dia com "pecas": tudo o que sai naquele dia, separado por canal. Peça com "ref" ("plano:item") reaproveita
+// a mensagem de outro plano (ex.: Ação Solidária) e marca o mesmo "Enviado" de lá.
+const CANAIS=[['grupo','Grupo de informativos','WhatsApp','Grupo'],['feed','Instagram · Feed','@adventistasbotafogo','Feed'],['stories','Instagram · Stories','@adventistasbotafogo','Stories'],['igreja','Na igreja','aviso lido no culto','Aviso no culto'],['gravacao','Gravação','Giovanna','Gravação']];
+const canaisDe=x=>CANAIS.filter(([k])=>(x.pecas||[]).some(c=>c.canal===k)).map(c=>c[3]).join(' · ');
+const pecas=(p,x)=>(x.pecas||[]).map(c=>{if(c.ref){const[rp,ri]=c.ref.split(':'),P=todosPl().find(y=>y.id===rp),I=P&&(P.cronograma||[]).find(y=>y.id===ri);
+  if(I)return {...I,obs:'',...c,msg:c.msg||I.msg,_p:P,_id:I.id,_de:P.titulo,artes:c.artes||I.artes||[]}}return {...c,_p:p,_id:c.id}});
+const feitoIt=(p,x)=>x.pecas?pecas(p,x).every(c=>feito(c._p,c._id)):feito(p,x.id);
+const contaIt=(p,cr)=>cr.reduce(([a,b],x)=>x.pecas?(L=>[a+L.filter(c=>feito(c._p,c._id)).length,b+L.length])(pecas(p,x)):[a+(feito(p,x.id)?1:0),b+1],[0,0]);
+const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t&&!feitoIt(p,x))||c.find(x=>x.data===t)||c.find(x=>x.data>t&&!feitoIt(p,x))};
 const quem=(p,id)=>{const f=S.feito[fk(p,id)];if(!f||!f.feito)return'';const d=f.em?new Date(f.em):null;return [f.por,d&&!isNaN(d)?d.getDate()+'/'+pad(d.getMonth()+1):''].filter(Boolean).join(' · ')};
 function figPl(p,a){const src=(p.pasta||'')+a.arq,[w,h]=a.fmt==='9:16'?[1080,1920]:a.fmt==='4:1'?[1600,400]:a.fmt==='16:9'?[1600,900]:[1080,1350],lg=a.fmt==='4:1'||a.fmt==='16:9';
  return `<figure${lg?' class=larga':''}><a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a><figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq.split('/').pop())}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
 function cxFeito(p,id,rot){const q=quem(p,id);return `<label class=fe><input type=checkbox data-feito="${esc(p.id)}:${esc(id)}" ${feito(p,id)?'checked':''} ${MARC?'':'disabled'}><span>${rot}${q?`<small>${esc(q)}</small>`:''}</span></label>`}
-function itemPl(p,x){const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',ab=true,as=artesPl(p,x.artes),f=feito(p,x.id);
+function pecaHtml(p,c){const q=c._p,f=feito(q,c._id),as=artesPl(q,c.artes),cop=c.canal==='grupo'?'Copiar mensagem':c.canal==='igreja'?'Copiar aviso':'Copiar texto';
+ return `<div class="pz${f?' ok':''}" id="pz-${esc(c._id)}"><div class=pzh><div class=pzt><b>${c.hora?esc(c.hora)+' · ':''}${esc(c.titulo)}</b>${c._de?`<small>do plano ${esc(c._de)}</small>`:''}</div>
+ <div class=pca>${c.msg?`<button type=button class=pri data-cmsg="${esc(q.id)}:${esc(c._id)}" data-cp="${esc(p.id)}">${cop}</button>`:''}${cxFeito(q,c._id,rotF(p,c))}</div></div>
+ ${c.obs?`<p class=obs>${esc(c.obs)}</p>`:''}${c.msg?`<div class=msg>${wz(c.msg)}</div>`:''}
+ ${https(c.link)?`<p class=plk><a href="${esc(c.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(c.link)}">Copiar o link</button></p>`:''}
+ ${as.length?`<div class="agrid pag">${as.map(a=>figPl(q,a)).join('')}</div>`:''}</div>`}
+function diaPl(p,x){const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',L=pecas(p,x),f=L.length&&L.every(c=>feito(c._p,c._id));
+ const usa=CANAIS.filter(([k])=>L.some(c=>c.canal===k));
+ return `<article class="pc sel ${st}${f?' ok':''}" id="pc-${esc(x.id)}"><div class=pch>
+ <div class=pcd><b>${DIAC[pd(x.data).getDay()]}</b><span>${ddmm(x.data)}</span>${st==='hoje'?'<em>Hoje</em>':''}</div>
+ <div class=pct><h4>${esc(x.titulo)}</h4><p>${esc(canaisDe(x))}</p></div></div>
+ <div class=pcb>${x.obs?`<p class=obs>${esc(x.obs)}</p>`:''}
+ ${usa.map(([k,n,sub])=>`<section class="pcs cn-${k}"><h5>${esc(n)} <small>${esc(sub)}</small></h5>${L.filter(c=>c.canal===k).map(c=>pecaHtml(p,c)).join('')}</section>`).join('')}</div></article>`}
+function itemPl(p,x){if(x.pecas)return diaPl(p,x);const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',ab=true,as=artesPl(p,x.artes),f=feito(p,x.id);
  return `<article class="pc sel ${st}${f?' ok':''}" id="pc-${esc(x.id)}"><div class=pch>
  <div class=pcd><b>${DIAC[pd(x.data).getDay()]}</b><span>${ddmm(x.data)}</span>${st==='hoje'?'<em>Hoje</em>':''}</div>
  <div class=pct><h4>${esc(x.titulo)}</h4><p>${esc(x.canal||'')} · <span class=tg>${as.length?'com arte':'só texto'}</span></p></div>
@@ -589,15 +614,15 @@ function itemPl(p,x){const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',ab
  ${x.legenda&&p.legenda?`<div class=pcl><button type=button data-cleg="${esc(p.id)}">Copiar legenda do carrossel</button></div>`:''}
  ${https(x.link)?`<p class=plk><a href="${esc(x.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(x.link)}">Copiar o link</button></p>`:''}
  ${as.length?`<div class="agrid pag">${as.map(a=>figPl(p,a)).join('')}</div>`:''}</div>`:''}</article>`}
-function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=cr.filter(x=>feito(p,x.id)).length,nC=ck.filter(x=>feito(p,x.id)).length;
+function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],[nE,nT]=contaIt(p,cr),nC=ck.filter(x=>feito(p,x.id)).length;
  const px=proxItem(p),SEC=[['crono','Cronograma'],['check','Checklist ('+nC+'/'+ck.length+')'],['mat','Materiais'],['res','Resumo']],sec=SEC.some(([k])=>k===S.psec)?S.psec:'crono';
  let h=`<div class=plh><h3>${esc(p.titulo)}</h3><p>${p.lema?esc(p.lema)+' · ':''}${qdPl(p)}</p>
- <p class=pprog>${pfeitos(p,nE,cr.length)} · checklist ${nC} de ${ck.length}</p>
- ${px?`<button type=button class=pnx data-plgo="${esc(px.id)}"><small>${px.data===t?'Para hoje':(ehSem(p)?'Próximo post · ':'Próximo envio · ')+esc(dw(px.data))+', '+ddmm(px.data)}</small><b>${esc(px.titulo)}</b><span>${esc(px.canal||'')}</span></button>`:''}</div>
+ <p class=pprog>${pfeitos(p,nE,nT)} · checklist ${nC} de ${ck.length}</p>
+ ${px?`<button type=button class=pnx data-plgo="${esc(px.id)}"><small>${px.data===t?'Para hoje':(ehSem(p)?'Próximo dia · ':'Próximo envio · ')+esc(dw(px.data))+', '+ddmm(px.data)}</small><b>${esc(px.titulo)}</b><span>${esc(px.pecas?canaisDe(px):px.canal||'')}</span></button>`:''}</div>
  <div class=filt role=group aria-label="Partes do plano">${SEC.map(([k,l])=>`<button type=button class=chip data-psec=${k} aria-pressed="${sec===k}">${l}</button>`).join('')}</div>`;
  if(sec==='crono'){const sel=cr.find(x=>x.id===S.pdia[p.id])||px||cr[cr.length-1];
-  h+=sel?`<div class=pdg role=group aria-label="Dias do cronograma">${cr.map(x=>{const f=feito(p,x.id),st=x.data===t?' hoje':x.data<t&&!f?' atr':'';
-   return `<button type=button class="pdb${st}${f?' ok':''}" data-pdia="${esc(p.id)}:${esc(x.id)}" aria-pressed="${x.id===sel.id}"><b>${DIAC[pd(x.data).getDay()]} ${ddmm(x.data)}</b><span>${esc(x.titulo)}</span><small>${f?'✓ '+rotF(p,x):x.data===t?'Hoje':x.data<t?'Pendente':(artesPl(p,x.artes).length?'com arte':'só texto')}</small></button>`}).join('')}</div>${itemPl(p,sel)}`:'<p class=empty>Nenhuma mensagem neste plano.</p>'}
+  h+=sel?`<div class=pdg role=group aria-label="Dias do cronograma">${cr.map(x=>{const f=feitoIt(p,x),st=x.data===t?' hoje':x.data<t&&!f?' atr':'',pz=x.pecas?pecas(p,x):null,nf=pz?pz.filter(c=>feito(c._p,c._id)).length:0;
+   return `<button type=button class="pdb${st}${f?' ok':''}" data-pdia="${esc(p.id)}:${esc(x.id)}" aria-pressed="${x.id===sel.id}"><b>${DIAC[pd(x.data).getDay()]} ${ddmm(x.data)}</b><span>${esc(x.titulo)}</span><small>${pz?(f?'✓ Tudo feito':(x.data===t?'Hoje · ':x.data<t?'Pendente · ':'')+nf+' de '+pz.length+' feitos'):f?'✓ '+rotF(p,x):x.data===t?'Hoje':x.data<t?'Pendente':(artesPl(p,x.artes).length?'com arte':'só texto')}</small></button>`}).join('')}</div>${itemPl(p,sel)}`:'<p class=empty>Nenhuma mensagem neste plano.</p>'}
  if(sec==='check')h+=`<div class=pck>${ck.map(x=>cxFeito(p,x.id,esc(x.t))).join('')||'<p class=empty>Sem checklist.</p>'}</div>${MARC?'':'<p class=empty>Só a Gisely marca o checklist. Aqui você acompanha o que já foi feito.</p>'}`;
  if(sec==='mat')h+=(p.materiais||[]).map(g=>`<section class=pmat><h4>${esc(g.titulo)}</h4>${g.obs?`<p class=obs>${esc(g.obs)}</p>`:''}
  ${https(g.link)?`<p class=plk><a href="${esc(g.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(g.link)}">Copiar o link</button></p>`:''}
@@ -607,11 +632,11 @@ function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=c
  ${(p.pedidos||[]).length?`<h4 class=ph4>${esc(p.pedidosTit||'Pedidos da campanha')}</h4><ul class=pped>${p.pedidos.map(x=>`<li>${wz(x)}</li>`).join('')}</ul>`:''}
  ${https(p.form)?`<p class=plk><a href="${esc(p.form)}" target=_blank rel=noopener>Formulário de voluntários</a><button type=button data-clink="${esc(p.form)}">Copiar o link</button></p>`:''}`;
  return h}
-function cartaoPl(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=cr.filter(x=>feito(p,x.id)).length,nC=ck.filter(x=>feito(p,x.id)).length,px=proxItem(p);
+function cartaoPl(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],[nE,nT]=contaIt(p,cr),nC=ck.filter(x=>feito(p,x.id)).length,px=proxItem(p);
  return `<button type=button class=plc data-pl="${esc(p.id)}"><span class=plct><b>${esc(p.titulo)}</b><span class=seta aria-hidden=true>›</span></span>
  <span class=plcd>${qdPl(p)}</span>
  ${px?`<span class=plcx>${px.data===t?'Para hoje':(ehSem(p)?'Próximo post · ':'Próximo envio · ')+esc(dw(px.data))+', '+ddmm(px.data)}: <b>${esc(px.titulo)}</b></span>`:''}
- <span class=plcp>${pfeitos(p,nE,cr.length)} · checklist ${nC} de ${ck.length}</span></button>`}
+ <span class=plcp>${pfeitos(p,nE,nT)} · checklist ${nC} de ${ck.length}</span></button>`}
 function planosHtml(){const L=planos(),t=hoje();if(!L.length)return '<p class=empty>Nenhum plano de divulgação por aqui ainda. Quando a Gisely montar um, ele aparece nesta aba.</p>';
  const p=planoAt();
  if(p){
@@ -636,7 +661,9 @@ function planoClique(ds){
  if(ds.popen){const k=ds.popen;if(cOpen.has(k))cOpen.delete(k);else cOpen.add(k);redes();const n=document.querySelector('[data-popen="'+CSS.escape(k)+'"]');if(n)n.focus();return true}
  if(ds.pdia){const[pid,id]=ds.pdia.split(':');S.pdia[pid]=id;redes();const el=$('#pc-'+CSS.escape(id));if(el&&celular())el.scrollIntoView({block:'start',behavior:'smooth'});return true}
  if(ds.plgo){const p=planoAt();if(!p)return true;S.psec='crono';S.pdia[p.id]=ds.plgo;redes();const el=$('#pc-'+CSS.escape(ds.plgo));if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return true}
- if(ds.cmsg){const[pid,id]=ds.cmsg.split(':'),p=todosPl().find(x=>x.id===pid),x=p&&(p.cronograma||[]).find(x=>x.id===id);if(x)copy(x.msg||'',x.aviso?'Aviso copiado.':ehSem(p)?'Texto copiado. É só colar no Instagram.':'Mensagem copiada. É só colar no WhatsApp.');return true}
+ if(ds.cmsg){const[pid,id]=ds.cmsg.split(':'),p=todosPl().find(x=>x.id===pid),cr=p?p.cronograma||[]:[],c=ds.cp&&todosPl().find(x=>x.id===ds.cp);
+  let x=cr.find(x=>x.id===id);if(c)for(const d of c.cronograma||[])for(const z of pecas(c,d))if(z._p===p&&z._id===id)x=z;
+  if(x)copy(x.msg||'',x.aviso||x.canal==='igreja'?'Aviso copiado.':x.canal==='grupo'||!ehSem(p)?'Mensagem copiada. É só colar no WhatsApp.':'Texto copiado. É só colar no Instagram.');return true}
  if(ds.cleg){const p=todosPl().find(x=>x.id===ds.cleg);if(p)copy(p.legenda||'','Legenda copiada. É só colar no Instagram.');return true}
  if(ds.clink){copy(ds.clink,'Link copiado.');return true}
  if(ds.share){const src=ds.share;fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>navigator.share({files:[new File([b],src.split('/').pop(),{type:b.type||'image/png'})]})).catch(e=>{if(!e||e.name!=='AbortError')toast('Não deu para compartilhar. Use “Baixar”.')});return true}

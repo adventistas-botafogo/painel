@@ -18,5 +18,5 @@
   Instagram (`PERFIS` no index.html: @adventistasbotafogo e @jovensbotafogo); cada post tem o campo `perfil`
   ("Adventistas Botafogo" ou "Jovens Botafogo"; sem o campo, conta como do oficial). Posts somem sozinhos
   quando a data do evento ligado (ou das artes, ou do próprio post) já passou (`postVivo`). Os planos vêm do campo
-  `plano` do `dados.json` privado (plano com `tipo: "semana"` vai para a aba "Semana": posts da semana do Instagram, com `inicio`, `periodo` e caminhos completos nas artes); as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no
+  `plano` do `dados.json` privado (plano com `tipo: "semana"` vai para a aba "Semana": um item de `cronograma` por dia, com `pecas` separadas por `canal`: grupo, feed, stories, igreja, gravacao; peça com `ref: "plano:item"` reaproveita a mensagem e o "Enviado" de outro plano; `inicio`, `periodo` e caminhos completos nas artes); as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no
   Firestore em `comunicacao_feito` (regra no `firestore.rules`).
