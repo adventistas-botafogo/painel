@@ -332,7 +332,6 @@ const postVivo=p=>{const e=p.evento&&S.ev.find(e=>e.titulo===p.evento),a=artesDe
 function artesPost(p){const a=artesDe(p);if(!a||!pOpen.has(p.id))return'';
  return `<div class=partes id="artes-${esc(p.id)}"><p class=m style="margin:0 0 10px">PNG 1080 px · toque na imagem para ver em tamanho real</p>
  <div class=agrid>${a.itens.map(([f,n,r])=>`<figure><a class=th href="${a.pasta+f}" target=_blank rel=noopener><img src="${a.pasta+f}" alt="${esc(n)}" loading=lazy width=1080 height="${r==='4:5'?1350:1920}"></a><figcaption><span>${esc(n)} <span class=fmt>${r}</span></span><button type=button class=dlb data-baixar="${a.pasta+f}" ${DL?'':'hidden'}>Baixar</button></figcaption></figure>`).join('')}</div></div>`}
-const CAN=[['Instagram','https://www.instagram.com/adventistasbotafogo/','@adventistasbotafogo'],['YouTube','https://www.youtube.com/@AdventistasBotafogo','@AdventistasBotafogo'],['Site','https://adventistasbotafogo.org.br/','adventistasbotafogo.org.br'],['WhatsApp','https://chat.whatsapp.com/HE3UNU4Rd3a8SfRhSiBjEj','Informativos - Adventistas Botafogo']];
 const ST=['Ideia','Em produção','Pronto','Publicado'];
 const NIV=['Mundial','Divisão','União','Associação'];
 const NIVD={'Mundial':'Associação Geral','Divisão':'Divisão Sul-Americana','União':'União Sudeste Brasileira (USEB)','Associação':'Associação Rio Central (ARC)'};
@@ -543,7 +542,7 @@ function redesHtml(){
  const evs=S.ev.filter(e=>e.data>=t&&e.data<=addD(t,60)).sort((a,b)=>a.data.localeCompare(b.data));
  const all=doPerfil.filter(postVivo);
  const ps=all.filter(p=>!S.pst||p.status===S.pst).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
- return `${abas}${P[0]==='oficial'?`<nav class=links aria-label="Canais da igreja">${CAN.map(([n,u,s])=>`<a href="${u}" target=_blank rel=noopener>${n}<small>${s}</small></a>`).join('')}</nav>`:`<nav class=links aria-label="Canais dos Jovens"><a href="${P[2]}" target=_blank rel=noopener>Instagram<small>${P[3]}</small></a></nav>`}
+ return `${abas}<nav class=links aria-label="Instagram ${P[1]}"><a href="${P[2]}" target=_blank rel=noopener>Instagram<small>${P[3]}</small></a></nav>
  <div class=cols><div><h3 style="font-size:24px;margin-bottom:8px">Calendário de posts · ${P[1]}</h3>
  <div class=filt>${['',...ST].map(s=>`<button type=button class=chip data-pst="${s}" aria-pressed="${S.pst===s}">${s||'Todos'} (${s?all.filter(p=>p.status===s).length:all.length})</button>`).join('')}</div>
  ${ps.map(p=>{const dp=dataPost(p),a=artesDe(p),ab=pOpen.has(p.id);return `<div class=post><div><b>${dw(dp).slice(0,3)}, ${pd(dp).getDate()}/${pad(pd(dp).getMonth()+1)}</b></div><div>${a?`<button type=button class=ptit data-partes="${esc(p.id)}" aria-expanded="${ab}"${ab?` aria-controls="artes-${esc(p.id)}"`:''}>${esc(p.tema)}<span>${ab?'Esconder as artes':'Ver as '+a.itens.length+' artes'}</span></button>`:`<b>${esc(p.tema)}</b>`}<div class=m>${[p.rede,p.formato,p.resp,p.status==='Em produção'&&a?'aguardando aprovação':''].filter(Boolean).map(esc).join(' · ')}${https(p.link)?` · <a href="${esc(p.link)}" target=_blank rel=noopener>ver post</a>`:''}</div></div>
