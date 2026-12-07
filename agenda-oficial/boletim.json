@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-06T20:00:00-03:00",
+  "atualizada": "2026-12-07T20:00:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -154,6 +154,45 @@
       "texto": "Uma noite de música e teatro para celebrar o Natal. Entrada franca: traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
       "youtube": true
+    },
+    {
+      "id": "acao-solidaria-natal-2026",
+      "inicio": "2026-12-20T15:00:00-03:00",
+      "titulo": "Ação Solidária de Natal",
+      "sub": "Amor em ação: meta de 50 refeições",
+      "img": "img/acao-solidaria.jpg",
+      "retrato": true,
+      "alt": "Arte da Ação Solidária de Natal: voluntários com caixas de alimentos numa igreja iluminada e o selo \"Meta 50 refeições\". Domingo, 20/12: 15h montagem na igreja, 17h na Praça da UPA, em Botafogo.",
+      "texto": "Vamos levar janta, roupas, oração e a Palavra de Deus às pessoas em situação de rua de Botafogo. Às 15h montamos as quentinhas na igreja e às 17h vamos juntos para a Praça da UPA. Você pode doar e também servir com a gente.",
+      "local": "15h: montagem na igreja (Rua da Matriz, 16) · 17h: Praça da UPA, Botafogo",
+      "itens": [
+        {
+          "titulo": "Roupas",
+          "texto": "Todos os tamanhos, principalmente masculinas adultas. Entregue à equipe do diaconato ou da recepção da igreja, ou direto com André, Hila ou Gisely. Se puder, doe até 12/12."
+        },
+        {
+          "titulo": "Doações via Pix",
+          "texto": "Chave (e-mail): secretaria.iasdbotafogo@gmail.com. Na descrição, escreva \"Ação Solidária de Natal\"."
+        },
+        {
+          "titulo": "Voluntários",
+          "texto": "Precisamos de gente para a montagem (15h), para a ação (17h) e para corte de cabelo. Inscreva-se no formulário."
+        }
+      ],
+      "aviso": "Envie o comprovante do Pix no WhatsApp da igreja, (21) 97212-3345, dizendo que é para a Ação Solidária de Natal. Sem o comprovante, a doação não chega à ação.",
+      "botoes": [
+        {
+          "rotulo": "Inscrever-se para servir",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSeCfX4TdLZbDer2ensEW8lykg-Cb_iBXHzrZ_t7MMicYuAjGg/viewform",
+          "curta": "Formulário no link da bio do @adventistasbotafogo"
+        },
+        {
+          "rotulo": "Enviar o comprovante",
+          "url": "https://wa.me/5521972123345",
+          "ic": "whatsapp",
+          "curta": "wa.me/5521972123345"
+        }
+      ]
     }
   ],
   "servicos": [
