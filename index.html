@@ -549,8 +549,9 @@ function redesHtml(){
  <label class=st><span class=hid>Situação</span><select data-pstat="${esc(p.id)}" aria-label="Situação do post">${ST.map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></label>${btns('post',p.id)}${artesPost(p)}</div>`}).join('')||`<p class=empty>Nenhum post planejado para o ${P[3]}. Use “Novo post” para montar o calendário.</p>`}</div>
  <div><div class=side><h3>Eventos para divulgar</h3>${evs.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--ln)"><b>${esc(e.titulo)}</b> · ${dw(e.data)}, ${dm(e.data)}${chips(e)}</div>`).join('')||'<p class=empty>Nenhum evento nos próximos 60 dias.</p>'}</div></div></div>`;
 }
-// Comunicação: abas "Planos de divulgação" e "Redes sociais".
+// Comunicação: abas "Semana", "Planos de divulgação" e "Redes sociais".
 // Os planos chegam do repositório privado painel-dados (campo "plano" do dados.json); as artes ficam em artes/<pasta>.
+// Plano com tipo "semana" é o plano de divulgação da semana (aba "Semana"); os demais são campanhas.
 // O que já foi enviado e o checklist ficam no Firebase (comunicacao_feito), iguais para todos os líderes.
 let MARC=null;
 const cOpen=new Set();
@@ -560,50 +561,57 @@ const PODE_COMP=(()=>{try{return !!(navigator.canShare&&navigator.canShare({file
 // Texto do WhatsApp com *negrito*, _itálico_ e links, para ler na tela (o botão Copiar leva o texto original)
 const wz=t=>esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target=_blank rel=noopener>${u}</a>`)
  .replace(/(^|[\s(])\*([^*\n]+?)\*(?=$|[\s.,!?:;)])/gm,'$1<b>$2</b>').replace(/(^|[\s(])_([^_\n]+?)_(?=$|[\s.,!?:;)])/gm,'$1<i>$2</i>');
-const planos=()=>{const t=hoje(),L=(Array.isArray(S.plano)?S.plano:[]).filter(p=>p&&p.id&&p.titulo);
+const todosPl=()=>{const t=hoje(),L=(Array.isArray(S.plano)?S.plano:[]).filter(p=>p&&p.id&&p.titulo);
  return [...L.filter(p=>(p.data||'')>=t).sort((a,b)=>String(a.data).localeCompare(String(b.data))),...L.filter(p=>(p.data||'')<t).sort((a,b)=>String(b.data).localeCompare(String(a.data)))]};
-const planoAt=()=>planos().find(p=>p.id===S.pl);
+const ehSem=p=>p.tipo==='semana';
+const planos=()=>todosPl().filter(p=>!ehSem(p));
+const semanas=()=>todosPl().filter(ehSem);
+// A semana em andamento (ou a próxima; se não houver, a mais recente)
+const semanaAt=()=>{const t=hoje(),L=semanas();return L.find(p=>(p.inicio||p.data)<=t&&p.data>=t)||L.find(p=>p.data>=t)||L[0]};
+const planoAt=()=>todosPl().find(p=>p.id===S.pl);
+const rotF=(p,x)=>x.aviso?'Lido':ehSem(p)?'Postado':'Enviado';
+const qdPl=p=>{if(p.periodo)return esc(p.periodo);if(!p.data)return'';const dd=Math.round((pd(p.data)-pd(hoje()))/864e5);return esc(dw(p.data)+', '+dm(p.data))+' · '+(dd>1?'faltam '+dd+' dias':dd===1?'é amanhã':dd===0?'é hoje':'já aconteceu')};
+const pfeitos=(p,n,tot)=>n+' de '+tot+(ehSem(p)?' posts feitos':' envios feitos');
 const fk=(p,id)=>p.id+'__'+id;
 const feito=(p,id)=>!!(S.feito[fk(p,id)]&&S.feito[fk(p,id)].feito);
 const artesPl=(p,ids)=>(ids||[]).map(id=>(p.artes||[]).find(a=>a.id===id)).filter(Boolean);
-const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t)||c.find(x=>x.data>t&&!feito(p,x.id))};
+const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t&&!feito(p,x.id))||c.find(x=>x.data===t)||c.find(x=>x.data>t&&!feito(p,x.id))};
 const quem=(p,id)=>{const f=S.feito[fk(p,id)];if(!f||!f.feito)return'';const d=f.em?new Date(f.em):null;return [f.por,d&&!isNaN(d)?d.getDate()+'/'+pad(d.getMonth()+1):''].filter(Boolean).join(' · ')};
-function figPl(p,a){const src=(p.pasta||'')+a.arq,[w,h]=a.fmt==='9:16'?[1080,1920]:a.fmt==='4:1'?[1600,400]:[1080,1350];
- return `<figure${a.fmt==='4:1'?' class=larga':''}><a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a><figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq)}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
+function figPl(p,a){const src=(p.pasta||'')+a.arq,[w,h]=a.fmt==='9:16'?[1080,1920]:a.fmt==='4:1'?[1600,400]:a.fmt==='16:9'?[1600,900]:[1080,1350],lg=a.fmt==='4:1'||a.fmt==='16:9';
+ return `<figure${lg?' class=larga':''}><a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a><figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq.split('/').pop())}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
 function cxFeito(p,id,rot){const q=quem(p,id);return `<label class=fe><input type=checkbox data-feito="${esc(p.id)}:${esc(id)}" ${feito(p,id)?'checked':''} ${MARC?'':'disabled'}><span>${rot}${q?`<small>${esc(q)}</small>`:''}</span></label>`}
 function itemPl(p,x){const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',ab=true,as=artesPl(p,x.artes),f=feito(p,x.id);
  return `<article class="pc sel ${st}${f?' ok':''}" id="pc-${esc(x.id)}"><div class=pch>
  <div class=pcd><b>${DIAC[pd(x.data).getDay()]}</b><span>${ddmm(x.data)}</span>${st==='hoje'?'<em>Hoje</em>':''}</div>
  <div class=pct><h4>${esc(x.titulo)}</h4><p>${esc(x.canal||'')} · <span class=tg>${as.length?'com arte':'só texto'}</span></p></div>
- <div class=pca><button type=button class=pri data-cmsg="${esc(p.id)}:${esc(x.id)}">${x.aviso?'Copiar aviso':'Copiar mensagem'}</button>${cxFeito(p,x.id,x.aviso?'Lido':'Enviado')}</div></div>
- ${ab?`<div class=pcb>${x.obs?`<p class=obs>${esc(x.obs)}</p>`:''}<div class=msg>${wz(x.msg||'')}</div>
+ <div class=pca>${x.msg?`<button type=button class=pri data-cmsg="${esc(p.id)}:${esc(x.id)}">${x.aviso?'Copiar aviso':ehSem(p)?'Copiar texto':'Copiar mensagem'}</button>`:''}${cxFeito(p,x.id,rotF(p,x))}</div></div>
+ ${ab?`<div class=pcb>${x.obs?`<p class=obs>${esc(x.obs)}</p>`:''}${x.msg?`<div class=msg>${wz(x.msg)}</div>`:''}
  ${x.legenda&&p.legenda?`<div class=pcl><button type=button data-cleg="${esc(p.id)}">Copiar legenda do carrossel</button></div>`:''}
+ ${https(x.link)?`<p class=plk><a href="${esc(x.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(x.link)}">Copiar o link</button></p>`:''}
  ${as.length?`<div class="agrid pag">${as.map(a=>figPl(p,a)).join('')}</div>`:''}</div>`:''}</article>`}
 function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=cr.filter(x=>feito(p,x.id)).length,nC=ck.filter(x=>feito(p,x.id)).length;
- const dd=Math.round((pd(p.data)-pd(t))/864e5),qd=dd>1?'faltam '+dd+' dias':dd===1?'é amanhã':dd===0?'é hoje':'já aconteceu';
  const px=proxItem(p),SEC=[['crono','Cronograma'],['check','Checklist ('+nC+'/'+ck.length+')'],['mat','Materiais'],['res','Resumo']],sec=SEC.some(([k])=>k===S.psec)?S.psec:'crono';
- let h=`<div class=plh><h3>${esc(p.titulo)}</h3><p>${p.lema?esc(p.lema)+' · ':''}${p.data?esc(dw(p.data)+', '+dm(p.data))+' · '+qd:''}</p>
- <p class=pprog>${nE} de ${cr.length} envios feitos · checklist ${nC} de ${ck.length}</p>
- ${px?`<button type=button class=pnx data-plgo="${esc(px.id)}"><small>${px.data===t?'Para hoje':'Próximo envio · '+esc(dw(px.data))+', '+ddmm(px.data)}</small><b>${esc(px.titulo)}</b><span>${esc(px.canal||'')}</span></button>`:''}</div>
+ let h=`<div class=plh><h3>${esc(p.titulo)}</h3><p>${p.lema?esc(p.lema)+' · ':''}${qdPl(p)}</p>
+ <p class=pprog>${pfeitos(p,nE,cr.length)} · checklist ${nC} de ${ck.length}</p>
+ ${px?`<button type=button class=pnx data-plgo="${esc(px.id)}"><small>${px.data===t?'Para hoje':(ehSem(p)?'Próximo post · ':'Próximo envio · ')+esc(dw(px.data))+', '+ddmm(px.data)}</small><b>${esc(px.titulo)}</b><span>${esc(px.canal||'')}</span></button>`:''}</div>
  <div class=filt role=group aria-label="Partes do plano">${SEC.map(([k,l])=>`<button type=button class=chip data-psec=${k} aria-pressed="${sec===k}">${l}</button>`).join('')}</div>`;
  if(sec==='crono'){const sel=cr.find(x=>x.id===S.pdia[p.id])||px||cr[cr.length-1];
   h+=sel?`<div class=pdg role=group aria-label="Dias do cronograma">${cr.map(x=>{const f=feito(p,x.id),st=x.data===t?' hoje':x.data<t&&!f?' atr':'';
-   return `<button type=button class="pdb${st}${f?' ok':''}" data-pdia="${esc(p.id)}:${esc(x.id)}" aria-pressed="${x.id===sel.id}"><b>${DIAC[pd(x.data).getDay()]} ${ddmm(x.data)}</b><span>${esc(x.titulo)}</span><small>${f?'✓ '+(x.aviso?'Lido':'Enviado'):x.data===t?'Hoje':x.data<t?'Pendente':(artesPl(p,x.artes).length?'com arte':'só texto')}</small></button>`}).join('')}</div>${itemPl(p,sel)}`:'<p class=empty>Nenhuma mensagem neste plano.</p>'}
+   return `<button type=button class="pdb${st}${f?' ok':''}" data-pdia="${esc(p.id)}:${esc(x.id)}" aria-pressed="${x.id===sel.id}"><b>${DIAC[pd(x.data).getDay()]} ${ddmm(x.data)}</b><span>${esc(x.titulo)}</span><small>${f?'✓ '+rotF(p,x):x.data===t?'Hoje':x.data<t?'Pendente':(artesPl(p,x.artes).length?'com arte':'só texto')}</small></button>`}).join('')}</div>${itemPl(p,sel)}`:'<p class=empty>Nenhuma mensagem neste plano.</p>'}
  if(sec==='check')h+=`<div class=pck>${ck.map(x=>cxFeito(p,x.id,esc(x.t))).join('')||'<p class=empty>Sem checklist.</p>'}</div>${MARC?'':'<p class=empty>Só a Gisely marca o checklist. Aqui você acompanha o que já foi feito.</p>'}`;
  if(sec==='mat')h+=(p.materiais||[]).map(g=>`<section class=pmat><h4>${esc(g.titulo)}</h4>${g.obs?`<p class=obs>${esc(g.obs)}</p>`:''}
  ${https(g.link)?`<p class=plk><a href="${esc(g.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(g.link)}">Copiar o link</button></p>`:''}
  <div class="agrid pag">${artesPl(p,g.artes).map(a=>figPl(p,a)).join('')}</div></section>`).join('')
   +(p.legenda?`<section class=pmat><h4>Legenda do carrossel (Instagram)</h4><div class=msg>${wz(p.legenda)}</div><div class=pcl><button type=button class=pri data-cleg="${esc(p.id)}">Copiar legenda</button></div></section>`:'');
  if(sec==='res')h+=`<dl class=pres>${(p.resumo||[]).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
- ${(p.pedidos||[]).length?`<h4 class=ph4>Pedidos da campanha</h4><ul class=pped>${p.pedidos.map(x=>`<li>${wz(x)}</li>`).join('')}</ul>`:''}
+ ${(p.pedidos||[]).length?`<h4 class=ph4>${esc(p.pedidosTit||'Pedidos da campanha')}</h4><ul class=pped>${p.pedidos.map(x=>`<li>${wz(x)}</li>`).join('')}</ul>`:''}
  ${https(p.form)?`<p class=plk><a href="${esc(p.form)}" target=_blank rel=noopener>Formulário de voluntários</a><button type=button data-clink="${esc(p.form)}">Copiar o link</button></p>`:''}`;
  return h}
 function cartaoPl(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],nE=cr.filter(x=>feito(p,x.id)).length,nC=ck.filter(x=>feito(p,x.id)).length,px=proxItem(p);
- const dd=p.data?Math.round((pd(p.data)-pd(t))/864e5):null,qd=dd===null?'':dd>1?'faltam '+dd+' dias':dd===1?'é amanhã':dd===0?'é hoje':'já aconteceu';
  return `<button type=button class=plc data-pl="${esc(p.id)}"><span class=plct><b>${esc(p.titulo)}</b><span class=seta aria-hidden=true>›</span></span>
- <span class=plcd>${p.data?esc(dw(p.data)+', '+dm(p.data))+' · '+qd:''}</span>
- ${px?`<span class=plcx>${px.data===t?'Para hoje':'Próximo envio · '+esc(dw(px.data))+', '+ddmm(px.data)}: <b>${esc(px.titulo)}</b></span>`:''}
- <span class=plcp>${nE} de ${cr.length} envios feitos · checklist ${nC} de ${ck.length}</span></button>`}
+ <span class=plcd>${qdPl(p)}</span>
+ ${px?`<span class=plcx>${px.data===t?'Para hoje':(ehSem(p)?'Próximo post · ':'Próximo envio · ')+esc(dw(px.data))+', '+ddmm(px.data)}: <b>${esc(px.titulo)}</b></span>`:''}
+ <span class=plcp>${pfeitos(p,nE,cr.length)} · checklist ${nC} de ${ck.length}</span></button>`}
 function planosHtml(){const L=planos(),t=hoje();if(!L.length)return '<p class=empty>Nenhum plano de divulgação por aqui ainda. Quando a Gisely montar um, ele aparece nesta aba.</p>';
  const p=planoAt();
  if(p){
@@ -611,21 +619,25 @@ function planosHtml(){const L=planos(),t=hoje();if(!L.length)return '<p class=em
  const at=L.filter(x=>(x.data||'')>=t),an=L.filter(x=>(x.data||'')<t);
  return (at.length?`<div class=plg>${at.map(cartaoPl).join('')}</div>`:'<p class=empty>Nenhum plano em andamento.</p>')
   +(an.length?`<h3 class=ph4 style="margin-top:22px">Planos anteriores</h3><div class=plg>${an.map(cartaoPl).join('')}</div>`:'')}
-function redes(){const n=planos().filter(p=>(p.data||'')>=hoje()).length,T=S.ctab||(n?'planos':'redes');
+function semanaHtml(){const L=semanas();if(!L.length)return '<p class=empty>Nenhum plano da semana por aqui ainda. Quando a Gisely montar um, ele aparece nesta aba.</p>';
+ const sel=planoAt(),p=sel&&ehSem(sel)?sel:semanaAt(),out=L.filter(x=>x.id!==p.id);
+ return (sel&&ehSem(sel)&&sel.id!==semanaAt().id?`<button type=button class=plv data-plvolta=1>‹ Semana atual</button>`:'')+planoHtml(p)
+  +(out.length?`<h3 class=ph4 style="margin-top:28px">Outras semanas</h3><div class=plg>${out.map(cartaoPl).join('')}</div>`:'')}
+function redes(){const t=hoje(),n=planos().filter(p=>(p.data||'')>=t).length,ns=semanas().some(p=>p.data>=t),T=S.ctab||(ns?'semana':n?'planos':'redes');
  $('#v-redes').innerHTML=`<div class=bar><h2>Comunicação</h2>${T==='redes'?'<button type=button class="pri w" data-new=post>Novo post</button>':''}</div>
- <div class=stabs role=tablist style="margin-bottom:18px"><button type=button role=tab data-ctab=planos aria-selected="${T==='planos'}">Planos de divulgação${n?' ('+n+')':''}</button><button type=button role=tab data-ctab=redes aria-selected="${T==='redes'}">Redes sociais</button></div>
- ${T==='redes'?redesHtml():planosHtml()}`}
+ <div class=stabs role=tablist style="margin-bottom:18px"><button type=button role=tab data-ctab=semana aria-selected="${T==='semana'}">Semana</button><button type=button role=tab data-ctab=planos aria-selected="${T==='planos'}">Planos de divulgação${n?' ('+n+')':''}</button><button type=button role=tab data-ctab=redes aria-selected="${T==='redes'}">Redes sociais</button></div>
+ ${T==='redes'?redesHtml():T==='semana'?semanaHtml():planosHtml()}`}
 function planoClique(ds){
  if(ds.rtab){S.rtab=ds.rtab;redes();const n=document.querySelector('[data-rtab="'+ds.rtab+'"]');if(n)n.focus();return true}
- if(ds.ctab){S.ctab=ds.ctab;if(ds.ctab==='planos')S.pl='';redes();return true}
+ if(ds.ctab){S.ctab=ds.ctab;S.pl='';redes();return true}
  if(ds.pl){S.pl=ds.pl;S.psec='crono';redes();scrollTo({top:celular()?0:$('nav').offsetTop});return true}
  if(ds.plvolta){S.pl='';redes();scrollTo({top:celular()?0:$('nav').offsetTop});return true}
  if(ds.psec){S.psec=ds.psec;redes();return true}
  if(ds.popen){const k=ds.popen;if(cOpen.has(k))cOpen.delete(k);else cOpen.add(k);redes();const n=document.querySelector('[data-popen="'+CSS.escape(k)+'"]');if(n)n.focus();return true}
  if(ds.pdia){const[pid,id]=ds.pdia.split(':');S.pdia[pid]=id;redes();const el=$('#pc-'+CSS.escape(id));if(el&&celular())el.scrollIntoView({block:'start',behavior:'smooth'});return true}
  if(ds.plgo){const p=planoAt();if(!p)return true;S.psec='crono';S.pdia[p.id]=ds.plgo;redes();const el=$('#pc-'+CSS.escape(ds.plgo));if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return true}
- if(ds.cmsg){const[pid,id]=ds.cmsg.split(':'),p=planos().find(x=>x.id===pid),x=p&&(p.cronograma||[]).find(x=>x.id===id);if(x)copy(x.msg||'',x.aviso?'Aviso copiado.':'Mensagem copiada. É só colar no WhatsApp.');return true}
- if(ds.cleg){const p=planos().find(x=>x.id===ds.cleg);if(p)copy(p.legenda||'','Legenda copiada. É só colar no Instagram.');return true}
+ if(ds.cmsg){const[pid,id]=ds.cmsg.split(':'),p=todosPl().find(x=>x.id===pid),x=p&&(p.cronograma||[]).find(x=>x.id===id);if(x)copy(x.msg||'',x.aviso?'Aviso copiado.':ehSem(p)?'Texto copiado. É só colar no Instagram.':'Mensagem copiada. É só colar no WhatsApp.');return true}
+ if(ds.cleg){const p=todosPl().find(x=>x.id===ds.cleg);if(p)copy(p.legenda||'','Legenda copiada. É só colar no Instagram.');return true}
  if(ds.clink){copy(ds.clink,'Link copiado.');return true}
  if(ds.share){const src=ds.share;fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>navigator.share({files:[new File([b],src.split('/').pop(),{type:b.type||'image/png'})]})).catch(e=>{if(!e||e.name!=='AbortError')toast('Não deu para compartilhar. Use “Baixar”.')});return true}
  return false}
