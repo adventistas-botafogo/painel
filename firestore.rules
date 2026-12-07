@@ -18,6 +18,8 @@ rules_version = '2';
 // - escalas_app/{id}: linhas de escala aprovadas. Só líder aprovado e admin leem (aba Escalas); só admin grava.
 // - comunicacao_feito/{plano__item}: o que já foi enviado nos planos de divulgação (aba Comunicação) e o checklist.
 //   Líder aprovado e admin leem; só admin (a Gisely) marca e apaga.
+// - lembretes_gisely/{id}: aba "Lembretes e atividades" (checklist da Gisely, com itens trazidos de Igreja no mundo).
+//   Só admin (a Gisely) lê, cria, marca e apaga. Nenhum líder vê.
 // - admins/{uid}: lista de quem aprova. Criada à mão no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -137,6 +139,19 @@ service cloud.firestore {
         && request.resource.data.feito is bool && texto(request.resource.data.por, 150)
         && request.resource.data.em == request.time;
       allow delete: if admin();
+    }
+
+    // Lembretes e atividades: só a Gisely (admins/) vê e mexe.
+    match /lembretes_gisely/{id} {
+      allow read, delete: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['texto', 'nota', 'prazo', 'prio', 'feito', 'origem', 'ref', 'fonte', 'criado', 'em'])
+        && texto(request.resource.data.texto, 1000) && texto(request.resource.data.nota, 3000)
+        && (request.resource.data.prazo == '' || dataOk(request.resource.data.prazo))
+        && request.resource.data.prio in ['Normal', 'Alta'] && request.resource.data.feito is bool
+        && request.resource.data.origem in ['noticia', 'agenda', 'manual', 'recado']
+        && texto(request.resource.data.ref, 300) && texto(request.resource.data.fonte, 1000) && texto(request.resource.data.criado, 40)
+        && request.resource.data.em == request.time;
     }
 
     match /escalas_envios/{id} {

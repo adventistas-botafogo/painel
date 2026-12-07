@@ -819,6 +819,20 @@ function controle() {
     const por = lim((st.perfil && st.perfil.nome) || (st.user && st.user.displayName) || (st.admin ? 'Gisely' : ''), 150);
     return F.setDoc(F.doc(db, 'comunicacao_feito', lim(plano, 100) + '__' + lim(item, 60)), { plano: lim(plano, 100), item: lim(item, 60), feito: !!feito, por, em: F.serverTimestamp() });
   });
+  // Lembretes e atividades: checklist só da Gisely (itens criados no app, vindos de Igreja no mundo, e o que já foi resolvido)
+  F.onSnapshot(F.collection(db, 'lembretes_gisely'), s => {
+    if (painel().lembretes) painel().lembretes(s.docs.map(d => ({ ...d.data(), id: d.id, em: null })));
+  }, () => {});
+  if (painel().lembreteH) painel().lembreteH({
+    salvar: (id, x) => {
+      const lim = (v, n) => String(v ?? '').slice(0, n);
+      const prazo = /^\d{4}-\d{2}-\d{2}$/.test(x.prazo || '') ? x.prazo : '';
+      const limpo = { texto: lim(x.texto, 1000), nota: lim(x.nota, 3000), prazo, prio: x.prio === 'Alta' ? 'Alta' : 'Normal', feito: !!x.feito,
+        origem: ['noticia', 'agenda', 'manual', 'recado'].includes(x.origem) ? x.origem : 'manual', ref: lim(x.ref, 300), fonte: lim(x.fonte, 1000), criado: lim(x.criado, 40), em: F.serverTimestamp() };
+      return F.setDoc(id ? F.doc(db, 'lembretes_gisely', id) : F.doc(F.collection(db, 'lembretes_gisely')), limpo);
+    },
+    apagar: id => F.deleteDoc(F.doc(db, 'lembretes_gisely', id))
+  });
   // A Gisely edita, cria e apaga eventos direto na aba Eventos
   if (painel().editorEv) painel().editorEv({
     salvar: (id, ev) => {
