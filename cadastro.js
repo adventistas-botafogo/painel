@@ -478,7 +478,8 @@ const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]
 const primeiro = n => String(n || '').trim().split(/\s+/)[0];
 const WA_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 // Nome sem acento e sem "Pr." na frente, para ligar a lista de líderes ao cadastro da pessoa
-const partesNome = n => semAcento(n).replace(/^(pr|pra|pastor|pastora)\.?\s+/, '').split(/\s+/).filter(Boolean);
+// Letras dobradas contam como uma só (Soper = Sopper), para um erro de digitação não separar a pessoa do cargo
+const partesNome = n => semAcento(n).replace(/^(pr|pra|pastor|pastora)\.?\s+/, '').replace(/([a-z])\1+/g, '$1').split(/\s+/).filter(Boolean);
 const mesmoNome = (a, b) => { const x = partesNome(a), y = partesNome(b); return x.length > 0 && y.length > 0 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1]; };
 function telaEquipes() {
   const t = topo('Equipes', 'Toque no departamento para ver o líder e os membros da equipe. Toque em “WhatsApp” para falar direto com a pessoa.');
