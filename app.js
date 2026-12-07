@@ -51,6 +51,12 @@ const CANAIS = [
   { cls: 'wa', ic: IC.whats, t: 'Fale com a igreja', s: 'WhatsApp (21) 97212-3345', href: 'https://wa.me/' + WA_IGREJA + '?text=' + encodeURIComponent('Olá! Vim pelo app da igreja.') },
   { cls: 'site largo', ic: IC.mundo, t: 'Site oficial', s: 'adventistasbotafogo.org.br', href: 'https://adventistasbotafogo.org.br/' }
 ];
+// Instagram dos departamentos: aparecem menores, logo abaixo dos canais oficiais (o @adventistasbotafogo segue em destaque).
+// Para incluir outro, é só acrescentar uma linha aqui.
+const INSTA_DEPS = [
+  { t: 'Jovens', u: 'jovensbotafogo' },
+  { t: 'Desbravadores', u: 'desbravadoresbotafogo' }
+];
 
 // Tela de Início
 const hoje = new Date();
@@ -67,6 +73,10 @@ inicio.innerHTML = `
   <a class="agof" href="#agenda-oficial"><span class="ic">${IC.agof}</span><span><b>Agenda oficial</b><small>eventos e avisos divulgados nos cultos</small></span><span class="seta" aria-hidden="true">›</span></a>
   <div class="canais">
     ${CANAIS.map(c => `<a class="${c.cls}" href="${esc(c.href)}" target="_blank" rel="noopener"><span class="ic">${c.ic}</span><span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span></a>`).join('')}
+  </div>
+  <div class="igdeps" aria-labelledby="igdt">
+    <h3 id="igdt">Instagram dos departamentos</h3>
+    <div>${INSTA_DEPS.map(d => `<a href="https://www.instagram.com/${esc(d.u)}/" target="_blank" rel="noopener"><span class="ic">${IC.insta}</span><span><b>${esc(d.t)}</b><small>@${esc(d.u)}</small></span></a>`).join('')}</div>
   </div>
   <a class="souLider deps so-membro" href="#ajustes"><span class="ic">${IC.dept}</span><span><b>Departamentos e líderes</b><small>conheça quem lidera cada departamento e ministério</small></span><span class="seta" aria-hidden="true">›</span></a>
   <a class="souLider so-membro" href="#perfil"><span class="ic">${IC.perfil}</span><span><b>É líder ou responsável de departamento?</b><small>Entre ou cadastre seu perfil para ver a área da liderança</small></span><span class="seta" aria-hidden="true">›</span></a>
