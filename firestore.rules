@@ -16,6 +16,7 @@ rules_version = '2';
 // - escalas_envios/{id}: escalas enviadas pelos líderes (texto e/ou PDF, o PDF em pedaços na subcoleção pdf/).
 //   Só quem tem perfil aprovado envia; a pessoa vê só as dela; só admin aprova.
 // - escalas_app/{id}: linhas de escala aprovadas. Só líder aprovado e admin leem (aba Escalas); só admin grava.
+// - escalas_ajustes/{id}: linhas de escala corrigidas, apagadas ou criadas pela Gisely na aba Escalas. Só líder aprovado e admin leem; só admin grava.
 // - comunicacao_feito/{plano__item}: o que já foi enviado nos planos de divulgação (aba Comunicação) e o checklist.
 //   Líder aprovado e admin leem; só admin (a Gisely) marca e apaga.
 // - lembretes_gisely/{id}: aba "Lembretes e atividades" (checklist da Gisely, com itens trazidos de Igreja no mundo).
@@ -176,6 +177,16 @@ service cloud.firestore {
     match /escalas_app/{id} {
       allow read: if aprovado() || admin();
       allow write: if admin();
+    }
+
+    // Correções nas escalas (nome, data, função…): líderes aprovados veem; só quem está em admins/ (a Gisely) grava.
+    match /escalas_ajustes/{id} {
+      allow read: if aprovado() || admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['ref', 'esc', 'apagado', 'novo', 'em'])
+        && texto(request.resource.data.ref, 300) && request.resource.data.esc is map
+        && request.resource.data.apagado is bool && request.resource.data.novo is bool;
+      allow delete: if admin();
     }
 
     match /{outro=**} {

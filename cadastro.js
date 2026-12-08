@@ -804,6 +804,12 @@ function lideranca() {
     for (const d of s.docs) { const x = d.data(); m[d.id] = { feito: !!x.feito, por: x.por || '', em: x.em && x.em.toMillis ? x.em.toMillis() : null }; }
     if (painel().feitos) painel().feitos(m);
   }, () => {});
+  // Ajustes da Gisely nas escalas (nome trocado, data corrigida, linha apagada ou criada): valem para todos os líderes
+  F.onSnapshot(F.collection(db, 'escalas_ajustes'), s => {
+    st.ajustesEsc = {};
+    for (const d of s.docs) { const x = d.data(); if (x.ref) st.ajustesEsc[x.ref] = x; }
+    if (painel().ajustesEsc) painel().ajustesEsc(st.ajustesEsc);
+  }, () => {});
   // Escalas aprovadas: entram na aba Escalas dos líderes
   F.onSnapshot(F.collection(db, 'escalas_app'), s => {
     if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
@@ -843,6 +849,18 @@ function controle() {
     },
     apagar: (id, ev) => F.setDoc(F.doc(db, 'eventos_ajustes', docAjuste(id)), { ...(st.ajustes[id] || { ref: id, ev: {}, novo: false }), ref: id, apagado: true, em: F.serverTimestamp() }),
     desfaz: id => F.updateDoc(F.doc(db, 'eventos_ajustes', docAjuste(id)), { apagado: false })
+  });
+  // A Gisely corrige, cria e apaga linhas de escala direto na aba Escalas (sem apagar a escala inteira)
+  if (painel().editorEsc) painel().editorEsc({
+    salvar: (id, x) => {
+      const ref = id || 'adm-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const lim = (v, n) => String(v ?? '').slice(0, n);
+      const limpo = { data: lim(x.data, 10), culto: lim(x.culto, 100), dept: lim(x.dept, 150), funcao: lim(x.funcao, 150), pessoa: lim(x.pessoa, 300) };
+      const aj = (st.ajustesEsc || {})[ref];
+      return F.setDoc(F.doc(db, 'escalas_ajustes', docAjuste(ref)), { ref, esc: limpo, apagado: false, novo: !id || !!(aj && aj.novo), em: F.serverTimestamp() });
+    },
+    apagar: id => F.setDoc(F.doc(db, 'escalas_ajustes', docAjuste(id)), { ...((st.ajustesEsc || {})[id] || { ref: id, esc: {}, novo: false }), ref: id, apagado: true, em: F.serverTimestamp() }),
+    desfaz: id => F.updateDoc(F.doc(db, 'escalas_ajustes', docAjuste(id)), { apagado: false })
   });
 }
 // Id do evento vira nome de documento (sem barra, até 300 letras)
