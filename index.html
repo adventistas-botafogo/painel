@@ -128,7 +128,7 @@ dialog.wide{width:min(880px,96vw)}
 .agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .agrid figure{margin:0}
 .agrid a.th{display:block;border-radius:5px;overflow:hidden;background:#06121b;border:1px solid var(--ln)}
-.agrid img{display:block;width:100%;height:auto}
+.agrid img,.agrid video{display:block;width:100%;height:auto}
 .agrid figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin-top:6px}
 .agrid figcaption .dlb{min-height:44px;padding:0 14px;font-weight:600;flex:none}
 .agrid figcaption .dlb[hidden]{display:none}
@@ -590,7 +590,7 @@ const contaIt=(p,cr)=>cr.reduce(([a,b],x)=>x.pecas?(L=>[a+L.filter(c=>feito(c._p
 const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t&&!feitoIt(p,x))||c.find(x=>x.data===t)||c.find(x=>x.data>t&&!feitoIt(p,x))};
 const quem=(p,id)=>{const f=S.feito[fk(p,id)];if(!f||!f.feito)return'';const d=f.em?new Date(f.em):null;return [f.por,d&&!isNaN(d)?d.getDate()+'/'+pad(d.getMonth()+1):''].filter(Boolean).join(' · ')};
 function figPl(p,a){const src=(p.pasta||'')+a.arq,[w,h]=a.fmt==='9:16'?[1080,1920]:a.fmt==='4:1'?[1600,400]:a.fmt==='16:9'?[1600,900]:[1080,1350],lg=a.fmt==='4:1'||a.fmt==='16:9';
- return `<figure${lg?' class=larga':''}><a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a><figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq.split('/').pop())}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
+ return `<figure${lg?' class=larga':''}>${/\.mp4$/i.test(a.arq)?`<div class=th><video src="${esc(src)}#t=0.1" aria-label="${esc(a.nome)}" controls muted loop playsinline preload=metadata width=${w} height=${h}></video></div>`:`<a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a>`}<figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq.split('/').pop())}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
 function cxFeito(p,id,rot){const q=quem(p,id);return `<label class=fe><input type=checkbox data-feito="${esc(p.id)}:${esc(id)}" ${feito(p,id)?'checked':''} ${MARC?'':'disabled'}><span>${rot}${q?`<small>${esc(q)}</small>`:''}</span></label>`}
 function pecaHtml(p,c){const q=c._p,f=feito(q,c._id),as=artesPl(q,c.artes),cop=c.canal==='grupo'?'Copiar mensagem':c.canal==='igreja'?'Copiar aviso':'Copiar texto';
  return `<div class="pz${f?' ok':''}" id="pz-${esc(c._id)}"><div class=pzh><div class=pzt><b>${c.hora?esc(c.hora)+' · ':''}${esc(c.titulo)}</b>${c._de?`<small>do plano ${esc(c._de)}</small>`:''}</div>
