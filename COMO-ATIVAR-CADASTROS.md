@@ -26,7 +26,7 @@ Leva uns 15 minutos. Use a sua conta Google.
 2. Em **Método de login**, ative:
    - **E-mail/senha** (só a primeira chave) › Salvar.
    - **Google** › escolha seu e-mail de suporte › Salvar.
-3. Em **Configurações › Domínios autorizados › Adicionar domínio**, adicione: `giselychagas.github.io`
+3. Em **Configurações › Domínios autorizados › Adicionar domínio**, adicione: `adventistas-botafogo.github.io`
 
 ## 4. Criar o banco de dados
 
