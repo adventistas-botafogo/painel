@@ -55,7 +55,8 @@ const CANAIS = [
 // Para incluir outro, é só acrescentar uma linha aqui.
 const INSTA_DEPS = [
   { t: 'Jovens', u: 'jovensbotafogo' },
-  { t: 'Desbravadores', u: 'desbravadoresbotafogo' }
+  { t: 'Desbravadores', u: 'desbravadoresbotafogo' },
+  { t: 'Aventureiros', u: 'estrelinhasdebotafogo' }
 ];
 
 // Tela de Início
