@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-07T20:00:00-03:00",
+  "atualizada": "2026-12-10T12:30:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -191,6 +191,40 @@
           "url": "https://wa.me/5521972123345",
           "ic": "whatsapp",
           "curta": "wa.me/5521972123345"
+        }
+      ]
+    },
+    {
+      "id": "capacitacao-teologica-2027",
+      "inicio": "2027-03-02T19:30:00-03:00",
+      "selo": "Inscrições abertas",
+      "titulo": "Curso de Capacitação Teológica",
+      "sub": "100% online · Início das aulas",
+      "img": "img/capacitacao-teologica.jpg",
+      "alt": "Logotipo do Curso de Capacitação Teológica (uma cruz sobre a Bíblia aberta) ao lado do logotipo da Igreja Adventista do Sétimo Dia, Associação Paulistana, sobre fundo escuro.",
+      "texto": "Aprenda a Bíblia com profundidade e anuncie com sabedoria o amor de Deus e o breve retorno de Cristo. Curso regulamentado pela Faculdade de Teologia do Campus Engenheiro Coelho, com formatura presencial ao final.",
+      "local": "100% online · Aulas gravadas",
+      "online": true,
+      "itens": [
+        {
+          "titulo": "Aulas",
+          "texto": "Terças e quintas, das 19h30 às 21h30 (aulas gravadas). Início em 2 de março de 2027."
+        },
+        {
+          "titulo": "Valores",
+          "texto": "Inscrição de R$ 25 e mensalidade de R$ 20."
+        },
+        {
+          "titulo": "Inscrições",
+          "texto": "Com o Pr. Edson Edy, pelo WhatsApp (11) 99607-5934."
+        }
+      ],
+      "botoes": [
+        {
+          "rotulo": "Inscrever-se pelo WhatsApp",
+          "url": "https://wa.me/5511996075934",
+          "ic": "whatsapp",
+          "curta": "wa.me/5511996075934"
         }
       ]
     }

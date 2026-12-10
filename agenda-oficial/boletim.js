@@ -56,7 +56,7 @@
     const dt = new Date(e.inicio), p = partes(dt);
     const prog = e.programa ? e.programa.partes.map(pt => `<div class="bprog"><h4>${esc(pt.titulo)}</h4><ol>${pt.momentos.map(mo => `<li><b>${esc(mo.momento)}</b>${mo.pecas.length ? `<ul>${mo.pecas.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol></div>`).join('') : '';
     const itens = e.itens ? `<ul class="bitens">${e.itens.map(x => `<li><b>${esc(x.titulo)}</b><span>${esc(x.texto)}</span></li>`).join('')}</ul>` : '';
-    const bts = [...(e.botoes || []).map((b, i) => botao(b.rotulo, b.url, b.ic || 'seta', imp ? b.curta : '', i === 0)), e.youtube && ig.youtube ? botao('Assistir no YouTube', ig.youtube, 'play', imp ? ig.youtubeCurto : '', true) : '', ig.mapa && !imp ? botao('Como chegar', ig.mapa, 'mapa') : ''].filter(Boolean).map(b => `<div class="bbtw">${b}</div>`).join('');
+    const bts = [...(e.botoes || []).map((b, i) => botao(b.rotulo, b.url, b.ic || 'seta', imp ? b.curta : '', i === 0)), e.youtube && ig.youtube ? botao('Assistir no YouTube', ig.youtube, 'play', imp ? ig.youtubeCurto : '', true) : '', ig.mapa && !imp && !e.online ? botao('Como chegar', ig.mapa, 'mapa') : ''].filter(Boolean).map(b => `<div class="bbtw">${b}</div>`).join('');
     return `<article class="bev${e.retrato ? ' ret' : ''}" id="b-${esc(e.id)}">
       ${e.img ? `<div class="bart"><img src="${esc(base + e.img)}" alt="${esc(e.alt)}" ${e.retrato ? 'width="900" height="1125"' : 'width="1400" height="788"'} loading="${imp ? 'eager' : 'lazy'}" decoding="async">${e.selo ? `<span class="bselo">${esc(e.selo)}</span>` : ''}</div>` : ''}
       <div class="bcorpo">
