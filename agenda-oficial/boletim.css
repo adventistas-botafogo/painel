@@ -72,7 +72,8 @@
 
 /* Eventos */
 .bart{background:var(--azul);position:relative}
-.bart img{width:100%}
+.bart img,.bart video{width:100%}
+.bart video{display:block;height:auto;aspect-ratio:16/9;background:#000}
 .bev.ret .bart{background:#ece6db;padding:18px 18px 0;display:flex;justify-content:center}
 .bev.ret .bart img{width:min(100%,340px);border-radius:10px 10px 0 0;box-shadow:0 10px 30px -14px rgba(0,0,0,.5)}
 .bcab{display:flex;gap:14px;align-items:flex-start}

@@ -1,6 +1,6 @@
 // App Adventistas Botafogo: busca sempre a versão mais nova na internet
 // e guarda uma cópia para abrir mesmo sem conexão.
-const CACHE = 'painel-v46';
+const CACHE = 'painel-v47';
 const BASE = ['./', 'index.html', 'instalar.html', 'manifest.webmanifest', 'app.css', 'app.js', 'cadastro.js', 'programacao.js', 'agenda-oficial/boletim.js', 'agenda-oficial/boletim.css', 'firebase-config.js', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +16,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // Vídeos (ex.: agenda oficial) vão direto à internet: o navegador pede em pedaços e não guardamos cópia.
+  if (req.headers.has('range') || /\.mp4(\?|$)/i.test(req.url)) return;
   const arte = req.url.includes('/artes/');
   e.respondWith(
     fetch(req).then(res => {
