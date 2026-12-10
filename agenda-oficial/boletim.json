@@ -201,6 +201,7 @@
       "titulo": "Curso de Capacitação Teológica",
       "sub": "100% online · Início das aulas",
       "img": "img/capacitacao-teologica.jpg",
+      "video": "img/capacitacao-teologica.mp4",
       "alt": "Logotipo do Curso de Capacitação Teológica (uma cruz sobre a Bíblia aberta) ao lado do logotipo da Igreja Adventista do Sétimo Dia, Associação Paulistana, sobre fundo escuro.",
       "texto": "Aprenda a Bíblia com profundidade e anuncie com sabedoria o amor de Deus e o breve retorno de Cristo. Curso regulamentado pela Faculdade de Teologia do Campus Engenheiro Coelho, com formatura presencial ao final.",
       "local": "100% online · Aulas gravadas",
@@ -212,7 +213,7 @@
         },
         {
           "titulo": "Valores",
-          "texto": "Inscrição de R$ 25 e mensalidade de R$ 20."
+          "texto": "Inscrição de R$ 25 e mensalidade de R$ 20."
         },
         {
           "titulo": "Inscrições",
