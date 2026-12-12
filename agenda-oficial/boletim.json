@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-12T13:30:00-03:00",
+  "atualizada": "2026-12-12T14:30:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -26,7 +26,8 @@
         "ref": "Juízes 6:14",
         "versao": "ARA"
       },
-      "desde": "2026-12-13T00:00:00-03:00"
+      "foraAte": "2026-12-13T00:00:00-03:00",
+      "secao": "Boas-vindas"
     }
   ],
   "eventos": [
