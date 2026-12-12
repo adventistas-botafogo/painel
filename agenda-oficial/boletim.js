@@ -2,7 +2,8 @@
 // Usado pelo app (tela #agenda-oficial) e por agenda-oficial/imprimir.html (de onde o robô gera o PDF).
 // Evento com "video" mostra o vídeo no app (a "img" vira a capa); no PDF fica só a imagem.
 // Itens com data passada somem sozinhos: eventos no fim do dia do evento; os demais em "ate".
-// "desde" faz um item só aparecer a partir daquela hora. Evento com "destaqueAte" sobe para a seção Destaque até essa hora.
+// Evento com "destaqueAte" sobe para a seção Destaque até essa hora. Destaque com "foraAte" fica, até essa hora,
+// numa seção própria depois dos eventos (título em "secao"), e depois volta para o Destaque.
 (function () {
   const TZ = 'America/Sao_Paulo';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,7 +94,8 @@
   function montar(el, d, o) {
     o = o || {};
     const base = o.base || '', imp = !!o.impressao, agora = o.agora || new Date(), ig = d.igreja || {};
-    const dest = (d.destaque || []).filter(x => vale(x, agora));
+    const dest0 = (d.destaque || []).filter(x => vale(x, agora)), fora = x => x.foraAte && agora < new Date(x.foraAte);
+    const dest = dest0.filter(x => !fora(x)), destFora = dest0.filter(fora);
     const todos = (d.eventos || []).filter(x => vale(x, agora)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const emDest = e => e.destaqueAte && agora < new Date(e.destaqueAte);
     const evDest = todos.filter(emDest), evs = todos.filter(e => !emDest(e));
@@ -110,13 +112,14 @@
       </div>
       ${sec('dest', 'Destaque', evDest.map(x => evento(x, base, imp, ig)).join('') + dest.map(x => destaque(x, base, imp)).join(''))}
       ${sec('ev', 'Próximos eventos', evs.map(x => evento(x, base, imp, ig)).join(''))}
+      ${destFora.map((x, i) => sec('df' + i, x.secao || 'Também em destaque', destaque(x, base, imp))).join('')}
       ${sec('sv', 'Serviços e contato', svs.length ? `<div class="bsvs">${svs.map(x => servico(x, imp)).join('')}</div>` : '')}
       <footer class="brod">
         <img src="${esc(base)}img/simbolo.png" alt="" width="48" height="48">
         <div><b>${esc(ig.nome || '')}</b><span>${esc(ig.endereco || '')}</span><span>${esc(ig.cultos || '')}</span>${ig.youtube ? `<a href="${url(ig.youtube)}" target="_blank" rel="noopener">${esc(ig.youtubeCurto || ig.youtube)}</a>` : ''}</div>
       </footer>
     </div>`;
-    return { destaque: dest.length + evDest.length, eventos: evs.length, servicos: svs.length };
+    return { destaque: dest0.length + evDest.length, eventos: evs.length, servicos: svs.length };
   }
   const p2 = p => p.weekday + ', ' + p.day + ' de ' + p.month + ' de ' + p.year;
 
