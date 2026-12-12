@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-10T12:30:00-03:00",
+  "atualizada": "2026-12-12T12:40:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -152,6 +152,18 @@
       "img": "img/musical-natal.jpg",
       "alt": "Arte do Musical de Natal: uma caixa de papelão amarrada com barbante, com ramos de pinheiro e a palavra PAZ escrita à mão.",
       "texto": "Uma noite de música e teatro para celebrar o Natal. Entrada franca: traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
+    },
+    {
+      "id": "culto-domingo-2026-12-13",
+      "inicio": "2026-12-13T19:00:00-03:00",
+      "titulo": "Cristão incomum",
+      "sub": "Culto de domingo com o Pr. Artur Marski",
+      "img": "img/culto-domingo-artur-marski.jpg",
+      "retrato": true,
+      "alt": "Arte do culto de domingo: o Pr. Artur Marski, de terno e braços cruzados, à frente do símbolo da Igreja Adventista, com a palavra DOMINGO em destaque.",
+      "texto": "Venha ouvir a mensagem \"Cristão incomum\" e adorar com a gente. Traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
       "youtube": true
     },
