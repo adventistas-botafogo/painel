@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-12T12:40:00-03:00",
+  "atualizada": "2026-12-12T13:30:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -25,7 +25,8 @@
         "texto": "Então, se virou o Senhor para ele e disse: Vai nessa tua força e livra Israel da mão dos midianitas; porventura, não te enviei eu?",
         "ref": "Juízes 6:14",
         "versao": "ARA"
-      }
+      },
+      "desde": "2026-12-13T00:00:00-03:00"
     }
   ],
   "eventos": [
@@ -153,7 +154,8 @@
       "alt": "Arte do Musical de Natal: uma caixa de papelão amarrada com barbante, com ramos de pinheiro e a palavra PAZ escrita à mão.",
       "texto": "Uma noite de música e teatro para celebrar o Natal. Entrada franca: traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
-      "youtube": true
+      "youtube": true,
+      "destaqueAte": "2026-12-13T00:00:00-03:00"
     },
     {
       "id": "culto-domingo-2026-12-13",
