@@ -2,6 +2,7 @@
 // Usado pelo app (tela #agenda-oficial) e por agenda-oficial/imprimir.html (de onde o robô gera o PDF).
 // Evento com "video" mostra o vídeo no app (a "img" vira a capa); no PDF fica só a imagem.
 // Itens com data passada somem sozinhos: eventos no fim do dia do evento; os demais em "ate".
+// "desde" faz um item só aparecer a partir daquela hora. Evento com "destaqueAte" sobe para a seção Destaque até essa hora.
 (function () {
   const TZ = 'America/Sao_Paulo';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,6 +18,7 @@
   const diaLongo = d => { const p = partes(d); return cap(p.weekday) + ', ' + p.day + ' de ' + p.month; };
   const fimDoDia = d => { const p = partes(d); return new Date(new Date(d).getTime() + ((23 - parseInt(p.hour, 10)) * 60 + (59 - parseInt(p.minute, 10)) + 1) * 60000); };
   const vale = (it, agora) => {
+    if (it.desde && agora < new Date(it.desde)) return false;
     if (it.ate) return agora < new Date(it.ate);
     if (it.inicio) return agora < fimDoDia(new Date(it.inicio));
     return true;
@@ -92,7 +94,9 @@
     o = o || {};
     const base = o.base || '', imp = !!o.impressao, agora = o.agora || new Date(), ig = d.igreja || {};
     const dest = (d.destaque || []).filter(x => vale(x, agora));
-    const evs = (d.eventos || []).filter(x => vale(x, agora)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
+    const todos = (d.eventos || []).filter(x => vale(x, agora)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
+    const emDest = e => e.destaqueAte && agora < new Date(e.destaqueAte);
+    const evDest = todos.filter(emDest), evs = todos.filter(e => !emDest(e));
     const svs = (d.servicos || []).filter(x => vale(x, agora));
     const at = d.atualizada ? new Date(d.atualizada) : null, pa = at && partes(at);
     const sec = (id, t, corpo) => corpo ? `<section class="bsec" aria-labelledby="bs-${id}"><h2 class="btit" id="bs-${id}"><span>${esc(t)}</span></h2>${corpo}</section>` : '';
@@ -104,7 +108,7 @@
         <p class="blead">Eventos e avisos da nossa igreja</p>
         ${pa ? `<p class="bat">Atualizada em ${esc(p2(pa))}</p>` : ''}
       </div>
-      ${sec('dest', 'Destaque', dest.map(x => destaque(x, base, imp)).join(''))}
+      ${sec('dest', 'Destaque', evDest.map(x => evento(x, base, imp, ig)).join('') + dest.map(x => destaque(x, base, imp)).join(''))}
       ${sec('ev', 'Próximos eventos', evs.map(x => evento(x, base, imp, ig)).join(''))}
       ${sec('sv', 'Serviços e contato', svs.length ? `<div class="bsvs">${svs.map(x => servico(x, imp)).join('')}</div>` : '')}
       <footer class="brod">
@@ -112,7 +116,7 @@
         <div><b>${esc(ig.nome || '')}</b><span>${esc(ig.endereco || '')}</span><span>${esc(ig.cultos || '')}</span>${ig.youtube ? `<a href="${url(ig.youtube)}" target="_blank" rel="noopener">${esc(ig.youtubeCurto || ig.youtube)}</a>` : ''}</div>
       </footer>
     </div>`;
-    return { destaque: dest.length, eventos: evs.length, servicos: svs.length };
+    return { destaque: dest.length + evDest.length, eventos: evs.length, servicos: svs.length };
   }
   const p2 = p => p.weekday + ', ' + p.day + ' de ' + p.month + ' de ' + p.year;
 
