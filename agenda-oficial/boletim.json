@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-19T10:20:00-03:00",
+  "atualizada": "2026-12-19T10:30:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -26,7 +26,7 @@
         "ref": "Juízes 6:14",
         "versao": "ARA"
       },
-      "foraAte": "2026-12-13T00:00:00-03:00",
+      "foraAte": "2026-12-21T00:00:00-03:00",
       "secao": "Boas-vindas"
     }
   ],
@@ -219,7 +219,8 @@
           "ic": "whatsapp",
           "curta": "wa.me/5521972123345"
         }
-      ]
+      ],
+      "destaqueAte": "2026-12-21T00:00:00-03:00"
     },
     {
       "id": "culto-da-virada-2026",
