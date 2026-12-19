@@ -368,6 +368,9 @@ body.extra #pgabas,body.agof #pgabas{display:none!important}
 #inicio .oficial .agof b{font:400 24px/1.1 "DM Serif Display",Georgia,serif}
 #inicio .oficial .agof small,#inicio .oficial .agof .seta{color:#fff;opacity:.85}
 #inicio .oficial .agof .ic{background:rgba(255,255,255,.16);width:56px;height:56px}
+#inicio .oficial .trad{background:light-dark(#eef3fa,#16202e);border-color:light-dark(#c9d6ea,#2a3a52)}
+#inicio .oficial .trad .ic{background:#1f3a66}
+#inicio .oficial .trad small+small{margin-top:0}
 #inicio .canais{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 #inicio .canais a{flex-direction:column;align-items:flex-start;gap:10px;min-height:118px}
 #inicio .canais a.largo{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0}
