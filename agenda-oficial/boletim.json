@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-15T15:00:00-03:00",
+  "atualizada": "2026-12-19T10:20:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -218,6 +218,23 @@
           "url": "https://wa.me/5521972123345",
           "ic": "whatsapp",
           "curta": "wa.me/5521972123345"
+        }
+      ]
+    },
+    {
+      "id": "culto-da-virada-2026",
+      "inicio": "2026-12-31T18:15:00-03:00",
+      "titulo": "Culto da Virada",
+      "sub": "Mensagem do Pr. Wladimir Gonçalves",
+      "img": "img/culto-da-virada.jpg",
+      "retrato": true,
+      "alt": "Arte do Culto da Virada: o Pr. Wladimir Gonçalves, de terno azul, ao lado do ano 2027 em dourado e de fogos de artifício. Quinta, 31 de dezembro, às 18h15, Rua da Matriz 16, Botafogo.",
+      "texto": "Não há lugar melhor para começar o ano do que na presença de Deus. Venha agradecer pelo ano que passou e entregar 2027 nas mãos do Senhor. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "itens": [
+        {
+          "titulo": "Confraternização",
+          "texto": "Depois do culto, vamos celebrar juntos a chegada do novo ano. Se puder, traga um prato doce ou salgado para partilharmos à mesa."
         }
       ]
     },
