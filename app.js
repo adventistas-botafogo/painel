@@ -27,6 +27,7 @@ const IC = {
   grupo: svg('<path d="M3 10v4h3l7 5V5L6 10z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'),
   pdf: svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9.5 15.5 12 18l2.5-2.5"/>'),
   compartilhar: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>'),
+  trad: svg('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/>'),
   mais: svg('<circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/>')
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,6 +54,8 @@ const CANAIS = [
 ];
 // Instagram dos departamentos: aparecem menores, logo abaixo dos canais oficiais (o @adventistasbotafogo segue em destaque).
 // Para incluir outro, é só acrescentar uma linha aqui.
+// Tradução simultânea dos cultos de sábado (o mesmo link do card da Agenda oficial, em agenda-oficial/boletim.json).
+const TRADUCAO = 'https://adventvoice7.com/en/view/0c4fb4f6?lang=EN-US';
 const INSTA_DEPS = [
   { t: 'Jovens', u: 'jovensbotafogo' },
   { t: 'Desbravadores', u: 'desbravadoresbotafogo' },
@@ -72,6 +75,7 @@ inicio.innerHTML = `
 <section class="oficial" aria-labelledby="oft">
   <h2 id="oft" class="so-lider">Canais oficiais</h2>
   <a class="agof" href="#agenda-oficial"><span class="ic">${IC.agof}</span><span><b>Agenda oficial</b><small>eventos e avisos divulgados nos cultos</small></span><span class="seta" aria-hidden="true">›</span></a>
+  <a class="trad" href="${esc(TRADUCAO)}" target="_blank" rel="noopener"><span class="ic">${IC.trad}</span><span><b>Tradução simultânea</b><small lang="en">Translation · Listen in your language</small><small lang="es">Traducción · Escucha en tu idioma</small></span><span class="seta" aria-hidden="true">›</span></a>
   <div class="canais">
     ${CANAIS.map(c => `<a class="${c.cls}" href="${esc(c.href)}" target="_blank" rel="noopener"><span class="ic">${c.ic}</span><span><b>${esc(c.t)}</b><small>${esc(c.s)}</small></span></a>`).join('')}
   </div>
