@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-19T10:30:00-03:00",
+  "atualizada": "2026-12-20T15:20:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -221,6 +221,18 @@
         }
       ],
       "destaqueAte": "2026-12-21T00:00:00-03:00"
+    },
+    {
+      "id": "culto-domingo-2026-12-20",
+      "inicio": "2026-12-20T19:00:00-03:00",
+      "titulo": "Perseguir ou distrair?",
+      "sub": "Culto de domingo com Karen Kalbermatter",
+      "img": "img/culto-domingo-karen-kalbermatter.jpg",
+      "retrato": true,
+      "alt": "Arte do culto de domingo: Karen Kalbermatter, de óculos, blusa estampada e braços cruzados, à frente do símbolo da Igreja Adventista, com a palavra DOMINGO em destaque.",
+      "texto": "Venha ouvir a mensagem \"Perseguir ou distrair?\" e adorar com a gente. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
     },
     {
       "id": "culto-da-virada-2026",
