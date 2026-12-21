@@ -398,7 +398,7 @@ const lideres=()=>`<section class=lid aria-labelledby=lidt><div class=lidh><div>
  ${LID.map(([g,ds])=>`<div class=lgr><h4>${esc(g)}</h4>${ds.map(([d,ps])=>`<details class=ld data-d="${esc(d)}" data-q="${esc(sAc(d+' '+ps.map(p=>p[0]).join(' ')))}"${lAb.has(d)?' open':''}><summary>${esc(d)}</summary><div class=lps>${ps.length?'':'<p class=lpv>O líder será cadastrado aqui em breve.</p>'}${ps.map(([n,c,f])=>{const duo=n.includes(' e ');return `<div class="lp${duo?' duo':''}"><b>${esc(n)}</b><span>${esc(c)}</span><img src="lideres/${f}.jpg" alt="Foto de ${esc(n)}" loading=lazy width="${duo?600:300}" height=375 onerror="this.remove()"></div>`}).join('')}</div></details>`).join('')}</div>`).join('')}
  <p class=empty id=lnone hidden>Nenhum departamento encontrado com essa busca.</p></section>`;
 const DIV=[['arte','Arte'],['redes','Redes sociais'],['aviso','Aviso no culto'],['boletim','Boletim']];
-const S={pdia:{},edia:'',ctab:'',rtab:'oficial',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'dept',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:'',eTipo:''};
+const S={pdia:{},edia:'',ctab:'',rtab:'oficial',plano:[],pl:'',psec:'crono',feito:{},aMode:'prox',aDia:hoje(),aMes:hoje().slice(0,7),aDe:hoje(),aAte:'',mtab:'noticias',calMes:hoje().slice(0,7),calDia:hoje(),focus:null,prog:[],stab:'prog',ver:'dept',alerta:[],esc:[],ev:[],rec:[],post:[],ext:[],res:[],niv:'',pst:'',lq:'',cfg:DEF,mes:hoje().slice(0,7),dep:'',busca:'',eMode:'prox',eDia:hoje(),eMes:hoje().slice(0,7),eDe:hoje(),eAte:'',eTipo:'',eDep:''};
 let db=null;
 // Departamentos renomeados: o nome antigo que ainda vier nos dados aparece com o nome novo.
 const NOME_DEP={'Pastorado':'Pastores'},nDep=x=>x&&NOME_DEP[x.dept]?{...x,dept:NOME_DEP[x.dept]}:x;
@@ -494,19 +494,23 @@ function escalas(){
  $('#elist').innerHTML=days.map(([d,list])=>`<div class=dh id="esc-${esc(d)}"><h3>${dw(d)}, ${dm(d)}</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type=button data-copy="${esc(d)}">Copiar para o WhatsApp</button><button type=button class=w data-dup="${esc(d)}">Repetir em outra data</button><button type=button class=w data-new=esc data-pre="${esc(d)}">Adicionar</button></span></div>${escBlock(list)}`).join('')||`<p class=empty>Nenhuma escala em ${MES[pd(S.mes+'-01').getMonth()]}${S.dep||q?' com esse filtro':''}${S.edia?' em '+dm(S.edia):''}.</p>`;
 }
 
+// Filtro por departamento em Eventos: "Aventureiros" (painel) e "Ministério dos Aventureiros" (cadastro no app) contam como o mesmo.
+const chDep=d=>sAc(d||'').replace(/^ministerio (d[aeo]s? )?/,'').replace(/ (\(ja\)|crista|adventista)$/,'').trim();
+const depsEv=()=>{const m=new Map();for(const e of S.ev){const k=chDep(e.dept);if(k&&(!m.has(k)||e.dept.length<m.get(k).length))m.set(k,e.dept)}return [...m].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'))};
 function eventos(){
  const t=hoje();
  const M=S.eMode,P=M==='pass',[ia,ib]=M==='dia'?[S.eDia,S.eDia]:M==='mes'?[S.eMes+'-01',S.eMes+'-31']:M==='per'?[S.eDe||'0000',S.eAte||'9999']:P?['0000',addD(t,-1)]:[t,'9999'];
  const T=S.eTipo,okT=e=>!T||(T==='-'?!e.tipo:e.tipo===T);
- const xs=S.ev.filter(e=>e.data<=ib&&fim(e)>=ia&&!(P&&fim(e)>=t)&&okT(e)).sort((a,b)=>(P?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
+ const DS=depsEv(),D=S.eDep,nD=D==='-'?'sem departamento':(DS.find(([k])=>k===D)||[D,D])[1],okD=e=>!D||(D==='-'?!chDep(e.dept):chDep(e.dept)===D);
+ const xs=S.ev.filter(e=>e.data<=ib&&fim(e)>=ia&&!(P&&fim(e)>=t)&&okT(e)&&okD(e)).sort((a,b)=>(P?-1:1)*(a.data.localeCompare(b.data)||String(a.hora).localeCompare(String(b.hora))));
  const MOD=[['prox','Próximos'],['pass','Passados'],['dia','Um dia'],['mes','Um mês'],['per','Período']];
  const ctl=M==='dia'?`<label class=f>Dia<input type=date id=ef_dia value="${esc(S.eDia)}"></label>`:M==='mes'?`<label class=f>Mês<input type=month id=ef_mes value="${esc(S.eMes)}"></label>`:M==='per'?`<label class=f>De<input type=date id=ef_de value="${esc(S.eDe)}"></label><label class=f>Até<input type=date id=ef_ate value="${esc(S.eAte)}"></label>`:'';
  const qual=M==='dia'?dw(S.eDia)+', '+dm(S.eDia):M==='mes'?MES[pd(S.eMes+'-01').getMonth()]+' de '+S.eMes.slice(0,4):M==='per'?(S.eDe&&S.eAte?per(S.eDe,S.eAte):S.eDe?'a partir de '+dm(S.eDe):S.eAte?'até '+dm(S.eAte):'todas as datas'):'';
  $('#v-eventos').innerHTML=`<div class=bar><h2>Eventos</h2><button type=button class="pri w" data-new=ev>Novo evento</button></div>
- <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-emod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div><div class=agc>${ctl}<label class=f>Tipo<select id=ef_tipo><option value="">Todos os tipos</option>${TIPOS.map(x=>`<option ${x===T?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${T==='-'?'selected':''}>Sem tipo definido</option></select></label></div></div>
- ${qual||T?`<p style="margin:0 0 6px;color:var(--mut);font-size:14px">${xs.length} evento${xs.length===1?'':'s'}${T?' do tipo “'+esc(T==='-'?'sem tipo definido':T)+'”':''}${qual?' em '+esc(qual):''}</p>`:''}
+ <div class=agf><div class=filt role=group aria-label="Quando">${MOD.map(([k,l])=>`<button type=button class=chip data-emod="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div><div class=agc>${ctl}<label class=f>Departamento<select id=ef_dep><option value="">Todos os departamentos</option>${DS.map(([k,n])=>`<option value="${esc(k)}" ${k===D?'selected':''}>${esc(n)}</option>`).join('')}${D==='-'||S.ev.some(e=>!chDep(e.dept))?`<option value="-" ${D==='-'?'selected':''}>Sem departamento</option>`:''}</select></label><label class=f>Tipo<select id=ef_tipo><option value="">Todos os tipos</option>${TIPOS.map(x=>`<option ${x===T?'selected':''}>${esc(x)}</option>`).join('')}<option value="-" ${T==='-'?'selected':''}>Sem tipo definido</option></select></label></div></div>
+ ${qual||T||D?`<p style="margin:0 0 6px;color:var(--mut);font-size:14px">${xs.length} evento${xs.length===1?'':'s'}${T?' do tipo “'+esc(T==='-'?'sem tipo definido':T)+'”':''}${D?' · '+esc(nD):''}${qual?' em '+esc(qual):''}</p>`:''}
  ${xs.map(e=>{const d=pd(e.data);return `<div class=ev id="ev-${esc(e.id)}"><div class=dt><b>${d.getDate()}</b><span>${MES[d.getMonth()].slice(0,3)} · ${dw(e.data).slice(0,3)}</span></div><div><h3>${esc(e.titulo)}${tagTipo(e)}${ex(e)}</h3><div style="color:var(--mut)">${[ate(e),e.hora,e.local,e.dept].filter(Boolean).map(esc).join(' · ')}</div>${e.obs?`<p style="margin:6px 0 0">${esc(e.obs)}</p>`:''}
- ${chips(e)}</div>${btns('ev',e.id)}</div>`}).join('')||`<p class=empty>${P?'Nenhum evento passado.':M==='prox'?'Nenhum evento marcado. Use “Novo evento”.':'Nenhum evento nesse período.'}</p>`}`;
+ ${chips(e)}</div>${btns('ev',e.id)}</div>`}).join('')||`<p class=empty>${T||D?'Nenhum evento com esse filtro.':P?'Nenhum evento passado.':M==='prox'?'Nenhum evento marcado. Use “Novo evento”.':'Nenhum evento nesse período.'}</p>`}`;
 }
 
 function recados(){
@@ -851,7 +855,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
  if(ds.mtab){S.mtab=ds.mtab;return mundo()}
  if(ds.amod){S.aMode=ds.amod;return mundo()}
  if(ds.emod){S.eMode=ds.emod;return eventos()}
- if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.eMode=fim(o)<hoje()?'pass':'prox';S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
+ if(ds.go){const i=ds.go.indexOf(':'),k=ds.go.slice(0,i),id=ds.go.slice(i+1);if(k==='ev'){const o=one('ev',id);if(o)S.eMode=fim(o)<hoje()?'pass':'prox';S.eTipo=S.eDep='';S.focus='ev-'+id;return ir('eventos')}S.mtab='agenda';S.niv='';S.focus='ext-'+id;return ir('mundo')}
  if(ds.goesc){S.mes=ds.goesc.slice(0,7);S.ver='data';S.edia='';S.dep='';S.busca='';const fb=$('#fbus');if(fb)fb.value='';S.focus='esc-'+ds.goesc;return ir('escalas')}
  if(ds.goprog){S.stab='prog';head();$('#sab').scrollIntoView({block:'start'});return}
  if(ds.stab){S.stab=ds.stab;return head()}
@@ -871,7 +875,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],
   if(!o||!db)return;const{id:_,...body}=o;
   try{await db.collection(C[k]).doc(id).delete();toast('Apagado.',()=>db.collection(C[k]).doc(id).set(body).catch(()=>toast('Não foi possível desfazer.')))}catch(er){toast('Não foi possível apagar.')}return}
  if(ds.chip){const[id,f]=ds.chip.split(':'),o=one('ev',id);if(!o)return;const{id:_,...body}=o;await save('ev',id,{...body,div:{...(o.div||{}),[f]:!(o.div||{})[f]}})}});
-document.addEventListener('change',e=>{if(e.target.id==='ef_tipo'){S.eTipo=e.target.value;eventos();const n=$('#ef_tipo');if(n)n.focus();return}const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
+document.addEventListener('change',e=>{const EF={ef_tipo:'eTipo',ef_dep:'eDep'}[e.target.id];if(EF){const id=e.target.id;S[EF]=e.target.value;eventos();const n=$('#'+id);if(n)n.focus();return}const AG={ag_dia:'aDia',ag_mes:'aMes',ag_de:'aDe',ag_ate:'aAte',ef_dia:'eDia',ef_mes:'eMes',ef_de:'eDe',ef_ate:'eAte'}[e.target.id];if(AG){const v=e.target.value,id=e.target.id;if(v||/De|Ate/.test(AG)){S[AG]=v;(AG[0]==='e'?eventos:mundo)();const n=$('#'+id);if(n)n.focus()}return}
  if(e.target.id==='fcal'){const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)){S.calDia=v;S.calMes=v.slice(0,7);calendario()}return}if(e.target.dataset&&e.target.dataset.feito)return marcaFeito(e.target);const ps=e.target.dataset&&e.target.dataset.pstat;if(ps){const o=one('post',ps);if(o){const{id:_,...body}=o;save('post',ps,{...body,status:e.target.value})}return}
  const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const o=one('rec',id);if(!o)return;const{id:_,...body}=o;save('rec',id,{...body,feito:e.target.checked})});
 
