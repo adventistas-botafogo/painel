@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-20T15:20:00-03:00",
+  "atualizada": "2026-12-22T15:00:00-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -26,7 +26,7 @@
         "ref": "Juízes 6:14",
         "versao": "ARA"
       },
-      "foraAte": "2026-12-21T00:00:00-03:00",
+      "foraAte": "2027-01-04T00:00:00-03:00",
       "secao": "Boas-vindas"
     }
   ],
@@ -233,6 +233,47 @@
       "texto": "Venha ouvir a mensagem \"Perseguir ou distrair?\" e adorar com a gente. Traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
       "youtube": true
+    },
+    {
+      "id": "box-jesus-2027",
+      "inicio": "2026-12-26T09:30:00-03:00",
+      "ate": "2027-02-01T00:00:00-03:00",
+      "quando": "Compre já! Retirada a partir de sábado, 26/12",
+      "titulo": "Box Jesus: 4 livros por R$ 15",
+      "sub": "Leitura de 2027 · Campanha OneVoice27",
+      "img": "img/box-jesus.jpg",
+      "retrato": true,
+      "alt": "Arte do box Jesus: a caixa com os quatro livros de Ellen White sobre fundo dourado. R$ 15 o box, um por família, quantidade limitada. Retirada no Espaço Cultural, a partir de sábado, 26/12. QR Code do Pix da igreja.",
+      "texto": "Em 2027, vamos ler juntos quatro livros de Ellen White sobre Jesus. Começamos em 1º de janeiro!",
+      "local": "Espaço Cultural da igreja · Rua da Matriz, 16",
+      "itens": [
+        {
+          "titulo": "Nossa leitura em 2027",
+          "texto": "Janeiro: Caminho a Cristo. Fevereiro e março: O Maior Discurso de Cristo. Abril a junho: Parábolas de Jesus. Julho a dezembro: O Desejado de Todas as Nações."
+        },
+        {
+          "titulo": "1. Faça o Pix de R$ 15",
+          "texto": "Chave (e-mail): secretaria.iasdbotafogo@gmail.com"
+        },
+        {
+          "titulo": "2. Envie o comprovante",
+          "texto": "No WhatsApp da igreja, (21) 97212-3345, com a frase \"Compra do box Jesus\"."
+        },
+        {
+          "titulo": "3. Retire a partir de sábado, 26/12",
+          "texto": "No Espaço Cultural. É só dizer o nome de quem fez o Pix."
+        }
+      ],
+      "aviso": "Um box por família. A quantidade é limitada, e pedimos que só uma pessoa de cada família compre.",
+      "botoes": [
+        {
+          "rotulo": "Enviar o comprovante",
+          "url": "https://wa.me/5521972123345?text=Compra%20do%20box%20Jesus",
+          "ic": "whatsapp",
+          "curta": "wa.me/5521972123345"
+        }
+      ],
+      "destaqueAte": "2027-01-04T00:00:00-03:00"
     },
     {
       "id": "culto-da-virada-2026",
