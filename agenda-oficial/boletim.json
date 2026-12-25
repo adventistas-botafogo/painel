@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-22T15:00:00-03:00",
+  "atualizada": "2026-12-25T16:33:08-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -231,6 +231,18 @@
       "retrato": true,
       "alt": "Arte do culto de domingo: Karen Kalbermatter, de óculos, blusa estampada e braços cruzados, à frente do símbolo da Igreja Adventista, com a palavra DOMINGO em destaque.",
       "texto": "Venha ouvir a mensagem \"Perseguir ou distrair?\" e adorar com a gente. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
+    },
+    {
+      "id": "culto-sabado-2026-12-26",
+      "inicio": "2026-12-26T09:30:00-03:00",
+      "titulo": "2027: Uma decisão para prosperar",
+      "sub": "Culto de sábado com o Pr. Marco Faria",
+      "img": "img/culto-sabado-marco-faria.jpg",
+      "retrato": true,
+      "alt": "Arte do culto de sábado: o Pr. Marco Faria, sorrindo, de paletó cinza e camisa clara, à frente do símbolo da Igreja Adventista, com a palavra SÁBADO em destaque.",
+      "texto": "Venha ouvir a mensagem \"2027: Uma decisão para prosperar\" e adorar com a gente. Traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
       "youtube": true
     },
