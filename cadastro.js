@@ -55,7 +55,7 @@ const st = {
   minhas: [], aprovados: [], perfis: [], pendEv: [], decEv: [], diaPend: {}, lista: [], listaOn: false, pq: '', eqAb: new Set(),
   authModo: 'entrar', editando: false, enviado: null, abertos: new Set(),
   dP: {}, dE: { locais: [] }, msgAdm: '', avisos: lsJ.get('cad-avisos', []),
-  minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}, ajustes: {}
+  minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, aprTab: '', linhas: {}, notaEsc: {}, notasApp: {}, deptEsc: {}, pdfUrl: {}, pdfMsg: {}, ajustes: {}
 };
 let F = null, A = null, db = null, auth = null, ouvintes = [];
 
@@ -308,7 +308,8 @@ function telaEscala() {
       ${pdf ? `<div class="xpdfa"><span><b>${esc(pdf.nome)}</b><small>${esc(tamTxt(pdf.tam))}</small></span><button type="button" class="xlink" data-x="tiraPdf">Remover</button></div>` : ''}
       <label class="xbt2">${pdf ? 'Trocar PDF' : 'Escolher PDF'}<input type="file" id="spdf" accept="application/pdf,.pdf" hidden></label>
       <small class="mut">Até 5 MB. Pode mandar o PDF e também escrever no campo acima.</small></div>
-    <label class="f">Observações para a Gisely (opcional)<textarea id="sobs" name="obs" rows="3" maxlength="3000" placeholder="Ex.: Fulano ainda vai confirmar o dia 20.">${esc(d.obs ?? '')}</textarea></label>
+    <label class="f">Observações (opcional)<textarea id="sobs" name="obs" rows="3" maxlength="3000" placeholder="Ex.: A recepção começa às 9h.">${esc(d.obs ?? '')}</textarea></label>
+    <small class="mut">As observações aparecem junto da escala no app, depois que a Gisely conferir.</small>
     <p class="xerr" id="serr" role="alert"></p>
     <button class="pri xbt">Enviar para a Gisely</button>
   </form>` + fim + hist;
@@ -330,13 +331,28 @@ function listaMinhasEsc() {
 // É só um ponto de partida: a Gisely confere e ajusta antes de aprovar.
 const MESN = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
 const CULTO_DIA = { 6: 'Culto Divino', 0: 'Culto de Domingo', 3: 'Culto de Oração (quarta)' };
+// Frases que não são pessoas ("Recepção começa às 9h", "Obs: chegar cedo") viram observações da escala (lista .notas).
+const NOTA_INI = /^(obs|observa[çc][ãa]o|observa[çc][õo]es|nota|notas|aten[çc][ãa]o|importante|lembrete|lembretes)(?=[\s.:;,–—-]|$)[\s.:;,–—-]*/i;
+const NOTA_VERBO = /\b(come[cç]a(r|m|ndo)?|inicia(r|m|ndo)?|inicio|horario|chegar|chega|cheguem|chegada|favor|lembrar|lembrem|estar(ao)? (na|no|as|presentes?)|devem|deve|precisam?|antecedencia)\b/;
+const NOTA_HORA = /^(as |a partir das |das |de )?\d{1,2}\s*(h|hs|horas?|:|h\d{2})?\s*(\d{2})?\s*(h|hs|horas?|min)?\s*(da manha|da tarde|da noite)?\.?$/;
+const NOTA_GRUPO = /^((a|o|na|no|para|todos?|toda) )*(recepc|recepcao|recepcionistas?|porta|equipe|culto|escala|todos|diaconato|escola sabatina)\b[^:]*\bas \d{1,2}/;
+const SEP_ESC = /\s*[:=](?!\d)\s*|\s+[-–—]\s+/;
+function ehNota(txt) {
+  const s = semAcento(txt).replace(/\([^)]*(\)|$)/g, ' ').replace(/\s{2,}/g, ' ').trim(), sep = s.match(SEP_ESC);
+  if (!sep) return NOTA_VERBO.test(s) || NOTA_GRUPO.test(s) || NOTA_HORA.test(s) && /\d\s*(h|:)|^(as|das|a partir)/.test(s);
+  const p = s.slice(sep.index + sep[0].length).trim();
+  return !!p && (NOTA_VERBO.test(p) || NOTA_HORA.test(p));
+}
 function lerEscala(texto, mes) {
   const [ano0, mes0] = String(mes || hoje().slice(0, 7)).split('-').map(Number);
   const cultos = (painel().cultos ? painel().cultos() : []).slice().sort((a, b) => b.length - a.length);
-  const out = []; let dia = null, culto = '';
+  const out = [], notas = []; let dia = null, culto = '', soNotas = false;
+  out.notas = notas;
   for (let ln of String(texto || '').split(/\r?\n/)) {
     ln = ln.replace(/^[\s•*·\-–—>]+/, '').replace(/\*|_/g, '').trim();
     if (!ln) continue;
+    const ini = ln.match(NOTA_INI);
+    if (ini) { const t = ln.slice(ini[0].length).trim(); if (t) notas.push(t); else soNotas = true; continue; }
     let resto = ln, achou = null, m;
     if ((m = resto.match(/\b(\d{1,2})\s*[\/.\-]\s*(\d{1,2})(?:\s*[\/.\-]\s*(\d{2,4}))?\b/))) achou = [+m[1], +m[2], m[3] ? +m[3] : 0];
     else if ((m = resto.match(/\b(\d{1,2})\s+de\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?(?:\s+de\s+(\d{4}))?/i))) achou = [+m[1], MESN[m[2].toLowerCase()], m[3] ? +m[3] : 0];
@@ -348,13 +364,17 @@ function lerEscala(texto, mes) {
       dia = a + '-' + pad(achou[1]) + '-' + pad(achou[0]);
       culto = CULTO_DIA[pd(dia).getDay()] || '';
       resto = resto.replace(m[0], ' ');
+      soNotas = false;
     }
+    if (soNotas) { notas.push(ln); continue; }
     const sa = semAcento(resto);
     for (const c of cultos) { const i = sa.indexOf(semAcento(c)); if (i >= 0) { culto = c; resto = resto.slice(0, i) + ' ' + resto.slice(i + c.length); break; } }
     resto = resto.replace(/\b(s[áa]bado|s[áa]b|domingo|dom|segunda|ter[çc]a|quarta|quinta|sexta)(-feira)?\b\.?/gi, ' ').replace(/^[\s,;:·•|()\-–—]+|[\s,;:·•|()\-–—]+$/g, '').replace(/\s{2,}/g, ' ');
+    if (/\([^)]*$/.test(resto)) resto += ')';
+    if (resto && ehNota(resto)) { notas.push(ln); continue; }
     if (!resto || !dia) continue;
     let funcao = '', pessoa = resto;
-    const sep = resto.match(/\s*[:=]\s*|\s+[-–—]\s+/);
+    const sep = resto.match(SEP_ESC);
     if (sep) { funcao = resto.slice(0, sep.index).trim(); pessoa = resto.slice(sep.index + sep[0].length).trim(); }
     if (pessoa) out.push({ data: dia, culto, funcao: funcao.slice(0, 150), pessoa: pessoa.slice(0, 300) });
   }
@@ -570,9 +590,9 @@ function telaAprov() {
   else corpo = `<h3 class="xh3">Escalas enviadas pelos líderes <span class="cnt">${pes.length}</span></h3>
   <p class="mut">Confira as linhas que vão para a aba Escalas (o app tenta preencher pelo texto ou pelo PDF), ajuste o que precisar e aprove.</p>
   ${pes.length ? pes.map(cardEscala).join('') : '<p class="empty">Nenhuma escala esperando análise.</p>'}
-  <details class="xhist"><summary>Escalas já analisadas (últimas ${st.decEsc.length})</summary>
+  <details class="xhist"${st.decEsc.some(e => st.abertos.has('n:' + e.id)) ? ' open' : ''}><summary>Escalas já analisadas (últimas ${st.decEsc.length})</summary>
     ${st.decEsc.length ? `<ul class="xlist">${st.decEsc.map(e => `<li><div class="xlh"><b>${esc(tituloEsc(e))}</b>${selo(e.status)}</div><span>por ${esc(e.autor)}${e.status === 'aprovado' && e.linhas ? ` · ${e.linhas} ${e.linhas === 1 ? 'linha' : 'linhas'} na aba Escalas` : ''}</span>${e.status === 'recusado' && e.motivo ? `<span>Motivo: ${esc(e.motivo)}</span>` : ''}
-      <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEscala(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="tiraEsc:${esc(e.id)}">Tirar das Escalas</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="empty">Nenhuma ainda.</p>'}
+      <div class="xbts">${e.autorWhats ? `<a class="xbt" target="_blank" rel="noopener" href="${esc(wa(e.autorWhats, msgEscala(e)))}">WhatsApp</a>` : ''}${e.status === 'aprovado' ? `<button type="button" class="xbt" data-x="abre:n:${esc(e.id)}">${st.notasApp[e.id] ? 'Editar a observação' : 'Pôr observação'}</button><button type="button" class="xbt" data-x="tiraEsc:${esc(e.id)}">Tirar das Escalas</button>` : ''}</div>${e.status === 'aprovado' && st.abertos.has('n:' + e.id) ? editaNota(e) : ''}</li>`).join('')}</ul>` : '<p class="empty">Nenhuma ainda.</p>'}
   </details>`;
   return t + (st.msgAdm ? `<div class="xst ok" role="status">${st.msgAdm}</div>` : '') + `
   <div class="stabs xatabs" role="tablist" aria-label="Tipo de aprovação">${tab('p', 'Perfis', pend.length)}${tab('e', 'Eventos', pev.length)}${tab('s', 'Escalas', pes.length)}</div>
@@ -592,6 +612,7 @@ const msgEscala = e => e.status === 'aprovado'
   ? `Olá, ${primeiro(e.autor)}! A ${escDe(e)} foi aprovada e já está na aba Escalas do app da igreja.`
   : e.status === 'recusado' ? `Olá, ${primeiro(e.autor)}! Sobre a ${escDe(e)}: ela não foi aprovada${e.motivo ? '. Motivo: ' + e.motivo : ''}. Pode ajustar e me mandar de novo?`
   : `Olá, ${primeiro(e.autor)}! Recebi a ${escDe(e)}.`;
+const editaNota = e => `<div class="xmot">${e.obs ? `<p class="mut">No envio, a pessoa escreveu em observações: “${esc(e.obs)}”</p>` : ''}<label class="f">Observações que aparecem na escala<textarea id="mot-n-${esc(e.id)}" rows="3" maxlength="3000" placeholder="Ex.: A recepção começa às 9h.">${esc((st.notasApp[e.id] || {}).nota || '')}</textarea></label><div class="xbts"><button type="button" class="pri xbt" data-x="salvaNota:n:${esc(e.id)}">Salvar observação</button><button type="button" class="xlink" data-x="abre:n:${esc(e.id)}">Cancelar</button></div></div>`;
 function recusa(k, id) {
   if (!st.abertos.has(k + ':' + id)) return `<button type="button" class="xbt" data-x="abre:${k}:${esc(id)}">Não aprovar</button>`;
   return `<div class="xmot"><label class="f">Motivo (aparece para a pessoa)<textarea id="mot-${k}-${esc(id)}" rows="2"></textarea></label><div class="xbts"><button type="button" class="xbt no" data-x="recusa:${k}:${esc(id)}">Confirmar: não aprovar</button><button type="button" class="xlink" data-x="abre:${k}:${esc(id)}">Cancelar</button></div></div>`;
@@ -612,6 +633,9 @@ const cardEvento = e => { const it = jaNoDia(e.data, e.id); return `<article cla
 
 // Linhas da escala (editáveis pela Gisely antes de aprovar)
 const linhasDe = e => st.linhas[e.id] ??= lerEscala(e.texto, e.mes);
+// Observações que vão aparecer na escala: o que a pessoa escreveu em "Observações" + as frases achadas no texto
+const juntaNotas = (...l) => { const v = new Set(); return l.join('\n').split(/\r?\n/).map(x => x.trim()).filter(x => x && !v.has(semAcento(x)) && v.add(semAcento(x))).join('\n').slice(0, 3000); };
+const notaDe = e => st.notaEsc[e.id] ??= juntaNotas(e.obs || '', ...(linhasDe(e).notas || []));
 function cardEscala(e) {
   const L = linhasDe(e), dep = st.deptEsc[e.id] ?? e.dept, id = esc(e.id), url = st.pdfUrl[e.id];
   const cultos = painel().cultos ? painel().cultos() : [], deps = [...new Set([...(painel().deptsEscala ? painel().deptsEscala() : []), e.dept])];
@@ -633,9 +657,12 @@ function cardEscala(e) {
       <label class="f">Culto<input id="l-${id}-${i}-culto" list="dl-cultos" data-l="${id}:${i}:culto" value="${esc(l.culto)}"></label>
       <label class="f">Função<input id="l-${id}-${i}-funcao" data-l="${id}:${i}:funcao" value="${esc(l.funcao)}" placeholder="Ex.: Recepção da porta"></label>
       <label class="f">Pessoa(s)<input id="l-${id}-${i}-pessoa" data-l="${id}:${i}:pessoa" value="${esc(l.pessoa)}"></label>
+      <button type="button" class="xbt2 xobs" data-x="obsLin:${id}:${i}" aria-label="Passar a linha ${i + 1} para as observações">Não é pessoa: passar para as observações</button>
       <button type="button" class="xlink" data-x="rmLin:${id}:${i}" aria-label="Remover a linha ${i + 1}">Remover</button></li>`).join('')}</ol>`
       : `<p class="empty">${e.texto ? 'Não consegui ler as linhas pelo texto. ' : ''}${e.pdfPartes ? 'Carregue o PDF e toque em “Preencher as linhas pelo PDF”, ou ' : ''}adicione as linhas olhando a escala.</p>`}
     <div class="xbts"><button type="button" class="xbt2" data-x="addLin:${id}">+ Adicionar linha</button>${e.texto ? `<button type="button" class="xlink" data-x="relin:${id}">Ler o texto de novo</button>` : ''}</div>
+    <label class="f">Observações que aparecem na escala<textarea id="nota-${id}" data-ln="${id}" rows="3" maxlength="3000" placeholder="Ex.: A recepção começa às 9h.">${esc(notaDe(e))}</textarea></label>
+    <small class="mut">Os líderes veem este texto junto da escala. Apague o que for só para você.</small>
   </div>
   <p class="xerr" id="lerr-${id}" role="alert"></p>
   <div class="xbts"><button type="button" class="pri xbt" data-x="aprova:s:${id}">Aprovar e pôr nas Escalas</button>${recusa('s', e.id)}</div>
@@ -703,7 +730,7 @@ async function iniciar() {
   dispatchEvent(new Event('cadastro:pronto'));
   A.onAuthStateChanged(auth, u => {
     ouvintes.forEach(f => f()); ouvintes = [];
-    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, adminVisto: !u, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {}, minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, linhas: {}, deptEsc: {} });
+    Object.assign(st, { user: u || null, perfil: u ? undefined : null, admin: false, adminVisto: !u, minhas: [], perfis: [], lista: [], listaOn: false, pendEv: [], decEv: [], editando: false, dP: {}, diaPend: {}, minhasEsc: [], pendEsc: [], decEsc: [], dS: {}, pdf: null, enviadoEsc: null, linhas: {}, notaEsc: {}, deptEsc: {} });
     if (u) ouvir(u);
     dispatchEvent(new Event('cadastro:admin'));
     desenha();
@@ -812,7 +839,10 @@ function lideranca() {
   }, () => {});
   // Escalas aprovadas: entram na aba Escalas dos líderes
   F.onSnapshot(F.collection(db, 'escalas_app'), s => {
-    if (painel().escalasExtra) painel().escalasExtra(s.docs.map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
+    st.notasApp = {};
+    for (const d of s.docs) { const x = d.data(); if (x.nota) st.notasApp[x.envio] = x; }
+    if (painel().notasEsc) painel().notasEsc(Object.values(st.notasApp).map(x => ({ dept: x.dept || '', meses: Array.isArray(x.meses) ? x.meses : [], nota: x.nota })));
+    if (painel().escalasExtra) painel().escalasExtra(s.docs.filter(d => !d.data().nota).map(d => { const x = d.data(); return { id: 'app-' + d.id, data: x.data, culto: x.culto || '', dept: x.dept || '', funcao: x.funcao || '', pessoa: x.pessoa || '', origem: 'app' }; }));
   }, () => {});
 }
 function controle() {
@@ -901,6 +931,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'pqbus') { st.pq = e.target.value; return desenha(); }
   const dl = e.target.dataset.l, dd = e.target.dataset.ld;
   if (dd) { st.deptEsc[dd] = e.target.value; return; }
+  if (e.target.dataset.ln) { st.notaEsc[e.target.dataset.ln] = e.target.value; return; }
   if (dl) { const [id, i, k] = dl.split(':'), l = (st.linhas[id] || [])[+i]; if (l) l[k] = e.target.value; return; }
   const f = e.target.closest('#fperfil,#fevento,#fescala'); if (!f || !e.target.name || e.target.type === 'file') return;
   const alvo = f.id === 'fperfil' ? st.dP : f.id === 'fescala' ? st.dS : st.dE;
@@ -1041,13 +1072,14 @@ document.addEventListener('click', async e => {
   }
   if (!st.admin) return;
   if (acao === 'aba') { st.aprTab = k; st.msgAdm = ''; desenha(); const n = document.getElementById('atab-' + k); if (n) n.focus(); return; }
-  if (acao === 'addLin' || acao === 'rmLin' || acao === 'relin') {
+  if (acao === 'addLin' || acao === 'rmLin' || acao === 'obsLin' || acao === 'relin') {
     const e2 = st.pendEsc.find(x => x.id === k); if (!e2) return;
     const L = linhasDe(e2);
     if (acao === 'addLin') { const u = L[L.length - 1]; L.push({ data: u ? u.data : '', culto: u ? u.culto : '', funcao: '', pessoa: '' }); desenha(); const n = document.getElementById(`l-${k}-${L.length - 1}-${u ? 'funcao' : 'data'}`); if (n) n.focus(); return; }
+    if (acao === 'obsLin') { const l = L[+id0]; if (l) { st.notaEsc[k] = juntaNotas(notaDe(e2), [l.funcao, l.pessoa].filter(Boolean).join(': ')); L.splice(+id0, 1); } return desenha(); }
     if (acao === 'rmLin') { L.splice(+id0, 1); return desenha(); }
     if (!confirm('Ler o texto de novo? As mudanças feitas nas linhas vão ser perdidas.')) return;
-    st.linhas[k] = lerEscala(e2.texto, e2.mes); return desenha();
+    st.linhas[k] = lerEscala(e2.texto, e2.mes); delete st.notaEsc[k]; return desenha();
   }
   if (acao === 'pdf' || acao === 'lerPdf') {
     const e2 = st.pendEsc.find(x => x.id === k); if (!e2) return;
@@ -1059,7 +1091,7 @@ document.addEventListener('click', async e => {
       if (acao === 'lerPdf') {
         const L = await linhasDoPdf(bytes, e2.mes);
         if (!L.length) st.pdfMsg[k] = 'Não consegui ler as linhas desse PDF (ele pode ser uma imagem). Abra o PDF e adicione as linhas.';
-        else if (!linhasDe(e2).length || confirm(`Encontrei ${L.length} ${L.length === 1 ? 'linha' : 'linhas'} no PDF. Trocar as linhas atuais por elas?`)) { st.linhas[k] = L; st.pdfMsg[k] = `${L.length} ${L.length === 1 ? 'linha preenchida' : 'linhas preenchidas'} pelo PDF. Confira antes de aprovar.`; }
+        else if (!linhasDe(e2).length || confirm(`Encontrei ${L.length} ${L.length === 1 ? 'linha' : 'linhas'} no PDF. Trocar as linhas atuais por elas?`)) { st.notaEsc[k] = juntaNotas(notaDe(e2), ...(L.notas || [])); st.linhas[k] = L; st.pdfMsg[k] = `${L.length} ${L.length === 1 ? 'linha preenchida' : 'linhas preenchidas'} pelo PDF. Confira antes de aprovar.`; }
       }
     } catch { st.pdfMsg[k] = 'Não foi possível abrir o PDF agora. Verifique a internet e tente de novo.'; }
     return desenha();
@@ -1090,9 +1122,11 @@ document.addEventListener('click', async e => {
       if (L.length > 300) return mostraErro('lerr-' + id, 'São linhas demais de uma vez (máximo 300).');
       const lote = F.writeBatch(db);
       L.forEach((l, i) => lote.set(F.doc(db, 'escalas_app', id + '-' + i), { ...l, dept: dep, envio: id, autor: e2.autor || '', aprovadoEm: ts }));
+      const nota = notaDe(e2).trim().slice(0, 3000);
+      if (nota) lote.set(F.doc(db, 'escalas_app', id + '-nota'), { nota, dept: dep, meses: [...new Set(L.map(l => l.data.slice(0, 7)))], envio: id, aprovadoEm: ts });
       lote.update(F.doc(db, 'escalas_envios', id), { status: 'aprovado', motivo: '', linhas: L.length, deptFinal: dep, decididoEm: ts });
       await lote.commit();
-      delete st.linhas[id];
+      delete st.linhas[id]; delete st.notaEsc[id];
       st.msgAdm = `${esc(tituloEsc(e2))} aprovada: ${L.length} ${L.length === 1 ? 'linha incluída' : 'linhas incluídas'} na aba Escalas. ${e2.autorWhats ? `<a target="_blank" rel="noopener" href="${esc(wa(e2.autorWhats, msgEscala({ ...e2, status: 'aprovado' })))}">Avisar no WhatsApp</a>` : ''}`;
     } else if (acao === 'recusa') {
       const t = document.getElementById(`mot-${k}-${id}`), motivo = t ? t.value.trim().slice(0, 500) : '';
@@ -1112,11 +1146,20 @@ document.addEventListener('click', async e => {
       lote.update(F.doc(db, 'solicitacoes', id), { status: 'recusado', motivo: 'Evento retirado da agenda', decididoEm: ts });
       await lote.commit();
       st.msgAdm = 'Evento retirado da agenda.';
+    } else if (acao === 'salvaNota') {
+      // Observação de uma escala que já foi aprovada (em branco = tira a observação)
+      const e2 = st.decEsc.find(x => x.id === id), t = document.getElementById('mot-n-' + id); if (!e2 || !t) return;
+      const nota = t.value.trim().slice(0, 3000), ref = F.doc(db, 'escalas_app', id + '-nota'), ant = st.notasApp[id];
+      if (nota) await F.setDoc(ref, { nota, dept: e2.deptFinal || e2.dept, meses: ant && ant.meses && ant.meses.length ? ant.meses : [e2.mes], envio: id, aprovadoEm: ts });
+      else await F.deleteDoc(ref);
+      st.abertos.delete('n:' + id);
+      st.msgAdm = nota ? `Observação salva em ${esc(tituloEsc(e2))}.` : 'Observação retirada da escala.';
     } else if (acao === 'tiraEsc') {
       const e2 = st.decEsc.find(x => x.id === id); if (!e2) return;
       if (!confirm('Tirar esta escala da aba Escalas? A pessoa vai ver que ela não foi aprovada.')) return;
       const lote = F.writeBatch(db);
       for (let i = 0; i < (e2.linhas || 0); i++) lote.delete(F.doc(db, 'escalas_app', id + '-' + i));
+      lote.delete(F.doc(db, 'escalas_app', id + '-nota'));
       lote.update(F.doc(db, 'escalas_envios', id), { status: 'recusado', motivo: 'Escala retirada da aba Escalas', decididoEm: ts });
       await lote.commit();
       st.msgAdm = 'Escala retirada da aba Escalas.';

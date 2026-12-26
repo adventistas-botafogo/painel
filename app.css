@@ -321,6 +321,7 @@ body.pga-dias #pghoje{display:none!important}
 .xlin ol>li::before{content:"Linha " counter(ln);position:absolute;top:9px;left:10px;font-size:13px;font-weight:700;color:var(--mut)}
 .xlin ol>li .f{margin:0;font-size:13px}
 .xlin ol>li .f input{width:100%;box-sizing:border-box}
+.xlin ol>li .xobs{grid-column:1/-1;justify-self:start;font-size:13.5px}
 .xlin ol>li .xlink{position:absolute;top:4px;right:8px;min-height:28px}
 @media(max-width:380px){.xlin ol>li{grid-template-columns:minmax(0,1fr)}}
 .xatabs{overflow-x:auto}

@@ -14,6 +14,9 @@
   atualiza o JSON/imagens (o robô NÃO baixa os slides). Eventos somem no fim do dia (`inicio`); outros itens em `ate`.
   O robô `.github/workflows/site.yml` gera o PDF de `agenda-oficial/imprimir.html` com `.github/boletim-pdf.cjs`
   (todo dia 6h17 e 18h17). Depois de editar, rode `node .github/boletim-pdf.cjs .` para atualizar o PDF do repositório.
+- Observações das escalas: ao aprovar uma escala enviada, frases como "começa às 9h" e o campo Observações vão para a caixa
+  "Observações que aparecem na escala"; ficam em `escalas_app/<envio>-nota` (`nota`, `dept`, `meses`) e aparecem no departamento,
+  por data e no texto do WhatsApp.
 - Passo a passo de configuração: `COMO-ABRIR-O-APP-PARA-TODOS.md`.
 - Aba Comunicação (`#redes`, só liderança): abas "Semana", "Planos de divulgação" e "Redes sociais". "Redes sociais" tem uma aba por
   Instagram (`PERFIS` no index.html: @adventistasbotafogo e @jovensbotafogo); cada post tem o campo `perfil`
