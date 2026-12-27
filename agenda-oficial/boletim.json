@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-25T16:33:08-03:00",
+  "atualizada": "2026-12-27T07:17:15-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -286,6 +286,47 @@
         }
       ],
       "destaqueAte": "2027-01-04T00:00:00-03:00"
+    },
+    {
+      "id": "licao-e-curso-2027-1",
+      "inicio": "2026-12-26T09:30:00-03:00",
+      "ate": "2027-03-27T00:00:00-03:00",
+      "quando": "13 semanas, de 26 de dezembro a 26 de março",
+      "titulo": "Nova lição da Escola Sabatina + curso gratuito sobre o Apocalipse",
+      "sub": "Um tema, dois jeitos de estudar",
+      "img": "img/licao-e-curso-apocalipse.jpg",
+      "retrato": true,
+      "alt": "Arte \"Um tema, dois jeitos de estudar\": a capa da lição \"Grandes profecias apocalípticas\", 13 semanas, de 26/12 a 26/3, autor Ángel M. Rodríguez, e o curso \"Desvendando o Apocalipse\", 27 aulas de 20 a 25 minutos, professor Felipe Lemos.",
+      "texto": "Neste trimestre, vamos estudar as profecias de Daniel, de Mateus 24 e do Apocalipse. No centro de todas elas está Jesus. E, para apoiar o estudo da lição, a Igreja Adventista preparou um curso gratuito em vídeo.",
+      "local": "Escola Sabatina, aos sábados · Curso 100% online",
+      "online": true,
+      "itens": [
+        {
+          "titulo": "A lição: \"Grandes profecias apocalípticas\"",
+          "texto": "Cada semana tem um tema, e cada dia, um assunto. Estude a lição de cada dia e venha conversar sobre o tema na Escola Sabatina, aos sábados."
+        },
+        {
+          "titulo": "O curso: \"Desvendando o Apocalipse\"",
+          "texto": "27 aulas em 13 módulos, com Felipe Lemos. Cada aula tem de 20 a 25 minutos, em linguagem simples. Inclui apostilas, apresentações e avaliações. As primeiras aulas já estão no ar."
+        },
+        {
+          "titulo": "Como fazer o curso",
+          "texto": "Acesse 7class.app, entre com a sua conta e procure por \"Desvendando o Apocalipse\"."
+        }
+      ],
+      "botoes": [
+        {
+          "rotulo": "Estudar a lição",
+          "url": "https://licoes.cpb.com.br/",
+          "curta": "licoes.cpb.com.br"
+        },
+        {
+          "rotulo": "Fazer o curso",
+          "url": "https://www.7class.app/",
+          "ic": "play",
+          "curta": "7class.app"
+        }
+      ]
     },
     {
       "id": "culto-da-virada-2026",
