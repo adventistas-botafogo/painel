@@ -25,3 +25,5 @@
   `plano` do `dados.json` privado (plano com `tipo: "semana"` vai para a aba "Semana": um item de `cronograma` por dia, com `pecas` separadas por `canal`: grupo, feed, stories, igreja, gravacao; peça com `ref: "plano:item"` reaproveita a mensagem e o "Enviado" de outro plano; `inicio`, `periodo` e caminhos completos nas artes); plano sem datas ainda pode ficar só com `materiais` (cronograma vazio): cada grupo aceita `msg` (legenda com botão de copiar, título em `msgTit`) e `links` (`[{t,url}]`); as artes ficam em `artes/<pasta>/` aqui; envios e checklist (só a Gisely marca; líderes veem) ficam no
   Firestore em `comunicacao_feito` (regra no `firestore.rules`).
 - Legendas e textos: não dar títulos/cargos aos pastores (nada de "pastor sênior", "pastor adjunto"); citar só o nome (ex.: "Pr. Patrick Duarte").
+- Artes de posts: **todo post leva o logo Adventistas Botafogo em todos os slides, sempre** (feed, Stories, imagem e vídeo), mesmo quando
+  já houver o logo de uma campanha. Arquivo: `agenda-oficial/img/adventistas-botafogo.svg`. Conferir slide por slide antes de entregar.
