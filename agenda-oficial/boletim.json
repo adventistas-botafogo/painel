@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-27T07:17:15-03:00",
+  "atualizada": "2026-12-28T10:35:52-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -344,6 +344,18 @@
           "texto": "Depois do culto, vamos celebrar juntos a chegada do novo ano. Se puder, traga um prato doce ou salgado para partilharmos à mesa."
         }
       ]
+    },
+    {
+      "id": "culto-sabado-2027-01-02",
+      "inicio": "2027-01-02T09:30:00-03:00",
+      "titulo": "2027: Vestindo as vestes de José",
+      "sub": "Culto de sábado com o Pr. Artur Marski",
+      "img": "img/culto-sabado-artur-marski.jpg",
+      "retrato": true,
+      "alt": "Arte do culto de sábado: o Pr. Artur Marski, sorrindo, de terno e braços cruzados, à frente do símbolo da Igreja Adventista, com a palavra SÁBADO em destaque.",
+      "texto": "Venha ouvir a mensagem \"2027: Vestindo as vestes de José\" e adorar com a gente. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
     },
     {
       "id": "capacitacao-teologica-2027",
