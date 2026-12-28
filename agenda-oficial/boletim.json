@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-28T10:35:52-03:00",
+  "atualizada": "2026-12-28T10:40:07-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -247,7 +247,48 @@
       "youtube": true
     },
     {
+      "id": "plano-leitura-2027",
+      "secao": "estudo",
+      "inicio": "2027-01-01T00:00:00-03:00",
+      "ate": "2028-01-01T00:00:00-03:00",
+      "quando": "De janeiro a dezembro de 2027",
+      "titulo": "Plano de leitura: 4 livros em 2027",
+      "sub": "Leitura de 2027 · Campanha OneVoice27",
+      "img": "img/plano-de-leitura-2027.jpg",
+      "retrato": true,
+      "alt": "Arte \"4 livros em 2027\", do OneVoice27: janeiro, Caminho a Cristo; fevereiro e março, O Maior Discurso de Cristo; abril a junho, Parábolas de Jesus; julho a dezembro, O Desejado de Todas as Nações.",
+      "texto": "Em 2027, vamos ler juntos quatro livros de Ellen White sobre Jesus, um de cada vez. Começamos em 1º de janeiro!",
+      "local": "Livros em PDF, de graça, no site do Centro White",
+      "online": true,
+      "itens": [
+        {
+          "titulo": "Janeiro: Caminho a Cristo",
+          "texto": "Como chegar a Jesus e crescer com Ele."
+        },
+        {
+          "titulo": "Fevereiro e março: O Maior Discurso de Cristo",
+          "texto": "O Sermão do Monte, frase a frase."
+        },
+        {
+          "titulo": "Abril a junho: Parábolas de Jesus",
+          "texto": "As histórias que Jesus contava."
+        },
+        {
+          "titulo": "Julho a dezembro: O Desejado de Todas as Nações",
+          "texto": "A vida de Jesus, do começo ao fim."
+        }
+      ],
+      "botoes": [
+        {
+          "rotulo": "Baixar os livros em PDF",
+          "url": "https://centrowhite.org.br/downloads/ebooks/",
+          "curta": "centrowhite.org.br/downloads/ebooks"
+        }
+      ]
+    },
+    {
       "id": "box-jesus-2027",
+      "secao": "estudo",
       "inicio": "2026-12-26T09:30:00-03:00",
       "ate": "2027-02-01T00:00:00-03:00",
       "quando": "Compre já! Retirada a partir de sábado, 26/12",
@@ -256,13 +297,9 @@
       "img": "img/box-jesus.jpg",
       "retrato": true,
       "alt": "Arte do box Jesus: a caixa com os quatro livros de Ellen White sobre fundo dourado. R$ 15 o box, um por família, quantidade limitada. Retirada no Espaço Cultural, a partir de sábado, 26/12. QR Code do Pix da igreja.",
-      "texto": "Em 2027, vamos ler juntos quatro livros de Ellen White sobre Jesus. Começamos em 1º de janeiro!",
+      "texto": "Os quatro livros do nosso plano de leitura de 2027, de Ellen White, reunidos em um box.",
       "local": "Espaço Cultural da igreja · Rua da Matriz, 16",
       "itens": [
-        {
-          "titulo": "Nossa leitura em 2027",
-          "texto": "Janeiro: Caminho a Cristo. Fevereiro e março: O Maior Discurso de Cristo. Abril a junho: Parábolas de Jesus. Julho a dezembro: O Desejado de Todas as Nações."
-        },
         {
           "titulo": "1. Faça o Pix de R$ 15",
           "texto": "Chave (e-mail): secretaria.iasdbotafogo@gmail.com"
@@ -284,11 +321,11 @@
           "ic": "whatsapp",
           "curta": "wa.me/5521972123345"
         }
-      ],
-      "destaqueAte": "2027-01-04T00:00:00-03:00"
+      ]
     },
     {
       "id": "licao-e-curso-2027-1",
+      "secao": "estudo",
       "inicio": "2026-12-26T09:30:00-03:00",
       "ate": "2027-03-27T00:00:00-03:00",
       "quando": "13 semanas, de 26 de dezembro a 26 de março",
