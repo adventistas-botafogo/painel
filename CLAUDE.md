@@ -12,6 +12,7 @@
   (público: só o que já é anunciado no culto), imagens em `agenda-oficial/img/`, montado por `agenda-oficial/boletim.js`
   + `boletim.css`. Fonte: o Google Slides "Boletim do aplicativo" (conta da igreja); a Gisely avisa quando muda e o Claude
   atualiza o JSON/imagens (o robô NÃO baixa os slides). Eventos somem no fim do dia (`inicio`); outros itens em `ate`.
+  Materiais de leitura e estudo (plano de leitura, box Jesus, lição e curso) levam `"secao": "estudo"` e aparecem em "Para ler e estudar".
   O robô `.github/workflows/site.yml` gera o PDF de `agenda-oficial/imprimir.html` com `.github/boletim-pdf.cjs`
   (todo dia 6h17 e 18h17). Depois de editar, rode `node .github/boletim-pdf.cjs .` para atualizar o PDF do repositório.
 - Observações das escalas: ao aprovar uma escala enviada, frases como "começa às 9h" e o campo Observações vão para a caixa

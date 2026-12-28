@@ -5,6 +5,7 @@
 // Evento com "quando" mostra esse texto no lugar da data e da hora (ex.: venda de livros); "inicio" só ordena e "ate" diz quando sai.
 // Evento com "destaqueAte" sobe para a seção Destaque até essa hora. Destaque com "foraAte" fica, até essa hora,
 // numa seção própria depois dos eventos (título em "secao"), e depois volta para o Destaque.
+// Evento com "secao": "estudo" vai para a seção "Para ler e estudar", na ordem em que está no JSON.
 (function () {
   const TZ = 'America/Sao_Paulo';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,9 +98,11 @@
     const base = o.base || '', imp = !!o.impressao, agora = o.agora || new Date(), ig = d.igreja || {};
     const dest0 = (d.destaque || []).filter(x => vale(x, agora)), fora = x => x.foraAte && agora < new Date(x.foraAte);
     const dest = dest0.filter(x => !fora(x)), destFora = dest0.filter(fora);
-    const todos = (d.eventos || []).filter(x => vale(x, agora)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
+    const validos = (d.eventos || []).filter(x => vale(x, agora)), ehEstudo = e => e.secao === 'estudo';
+    const todos = validos.filter(e => !ehEstudo(e)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const emDest = e => e.destaqueAte && agora < new Date(e.destaqueAte);
     const evDest = todos.filter(emDest), evs = todos.filter(e => !emDest(e));
+    const estudo = validos.filter(ehEstudo);
     const svs = (d.servicos || []).filter(x => vale(x, agora));
     const at = d.atualizada ? new Date(d.atualizada) : null, pa = at && partes(at);
     const sec = (id, t, corpo) => corpo ? `<section class="bsec" aria-labelledby="bs-${id}"><h2 class="btit" id="bs-${id}"><span>${esc(t)}</span></h2>${corpo}</section>` : '';
@@ -113,6 +116,7 @@
       </div>
       ${sec('dest', 'Destaque', evDest.map(x => evento(x, base, imp, ig)).join('') + dest.map(x => destaque(x, base, imp)).join(''))}
       ${sec('ev', 'Próximos eventos', evs.map(x => evento(x, base, imp, ig)).join(''))}
+      ${sec('est', 'Para ler e estudar', estudo.map(x => evento(x, base, imp, ig)).join(''))}
       ${destFora.map((x, i) => sec('df' + i, x.secao || 'Também em destaque', destaque(x, base, imp))).join('')}
       ${sec('sv', 'Serviços e contato', svs.length ? `<div class="bsvs">${svs.map(x => servico(x, imp)).join('')}</div>` : '')}
       <footer class="brod">
