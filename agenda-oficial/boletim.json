@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-28T10:44:34-03:00",
+  "atualizada": "2026-12-28T10:46:45-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -364,6 +364,18 @@
           "curta": "7class.app"
         }
       ]
+    },
+    {
+      "id": "culto-quarta-2026-12-30",
+      "inicio": "2026-12-30T19:30:00-03:00",
+      "titulo": "A Oração de Quem Não Desistiu",
+      "sub": "Culto de oração com Marcelly Lengruber",
+      "img": "img/culto-quarta-marcelly-lengruber.jpg",
+      "retrato": true,
+      "alt": "Arte do culto de quarta: Marcelly Lengruber, sorrindo, de blazer caramelo e blusa branca, à frente do símbolo da Igreja Adventista, com a palavra QUARTA em destaque.",
+      "texto": "Venha ouvir a mensagem \"A Oração de Quem Não Desistiu\" e orar com a gente. Traga a família e convide os amigos.",
+      "local": "Rua da Matriz, 16 · Botafogo (RJ)",
+      "youtube": true
     },
     {
       "id": "culto-da-virada-2026",
