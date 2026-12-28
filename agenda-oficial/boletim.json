@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-28T10:40:07-03:00",
+  "atualizada": "2026-12-28T10:44:34-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -396,6 +396,7 @@
     },
     {
       "id": "capacitacao-teologica-2027",
+      "secao": "estudo",
       "inicio": "2027-03-02T19:30:00-03:00",
       "selo": "Inscrições abertas",
       "titulo": "Curso de Capacitação Teológica",
