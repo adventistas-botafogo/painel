@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-28T10:46:45-03:00",
+  "atualizada": "2026-12-28T21:09:46-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -320,6 +320,56 @@
           "url": "https://wa.me/5521972123345?text=Compra%20do%20box%20Jesus",
           "ic": "whatsapp",
           "curta": "wa.me/5521972123345"
+        }
+      ]
+    },
+    {
+      "id": "serie-e-concurso-2027",
+      "secao": "estudo",
+      "inicio": "2026-12-28T09:00:00-03:00",
+      "ate": "2027-03-01T00:00:00-03:00",
+      "quando": "Série já disponível · Inscrições no concurso até 28 de fevereiro",
+      "titulo": "Uma série e um concurso sobre os livros",
+      "sub": "Para acompanhar a leitura de 2027",
+      "img": "img/livros-serie-concurso.jpg",
+      "retrato": true,
+      "alt": "Arte \"Quatro livros, uma série e um concurso. Leia, assista e participe: um convite para conhecer Jesus em 2027\", com o rosto de Jesus em mosaico colorido.",
+      "texto": "Enquanto você lê os quatro livros, assista à série que conta como eles nasceram. E um dos livros virou concurso para jovens, com viagens de prêmio.",
+      "online": true,
+      "itens": [
+        {
+          "titulo": "A série: \"Retratos de Jesus em Ellen G. White\"",
+          "texto": "5 episódios de cerca de 20 minutos, de graça, no Feliz7Play. O primeiro é sobre Ellen White, e cada um dos outros fala de um livro."
+        },
+        {
+          "titulo": "Os episódios",
+          "texto": "1. Uma história, muitos retratos. 2. Retratos da graça (Caminho a Cristo). 3. Retratos do Mestre (O Desejado de Todas as Nações). 4. Retratos do cotidiano (Parábolas de Jesus). 5. Retratos do Reino (O Maior Discurso de Cristo)."
+        },
+        {
+          "titulo": "O concurso: \"Jesus: O Desejado\"",
+          "texto": "Para adventistas de 18 a 30 anos, sobre o livro O Desejado de Todas as Nações. São 5 etapas, com final em Brasília. Vale começar a ler o livro desde já."
+        },
+        {
+          "titulo": "Os prêmios",
+          "texto": "Viagens para conhecer a história da Igreja Adventista: 1º lugar, Estados Unidos; 2º, Argentina; 3º, Santa Catarina. Os três também ganham a coleção completa dos livros de Ellen White."
+        }
+      ],
+      "botoes": [
+        {
+          "rotulo": "Assistir à série",
+          "url": "https://feliz7play.com/pt/c/retratos-de-jesus-em-ellen-g-white",
+          "ic": "play",
+          "curta": "feliz7play.com"
+        },
+        {
+          "rotulo": "Saber mais sobre o concurso",
+          "url": "https://www.adventistas.org/pt/jovens/concurso-jovem-sulamericano/",
+          "curta": "adventistas.org/pt/jovens/concurso-jovem-sulamericano"
+        },
+        {
+          "rotulo": "Fazer a inscrição",
+          "url": "https://sg.sdasystems.org/projeto/dsa/busca/1095/1/sgmj/0/",
+          "curta": "sg.sdasystems.org/projeto/dsa/busca/1095/1/sgmj/0"
         }
       ]
     },
