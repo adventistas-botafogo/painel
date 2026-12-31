@@ -612,13 +612,27 @@ const proxItem=p=>{const t=hoje(),c=p.cronograma||[];return c.find(x=>x.data===t
 const quem=(p,id)=>{const f=S.feito[fk(p,id)];if(!f||!f.feito)return'';const d=f.em?new Date(f.em):null;return [f.por,d&&!isNaN(d)?d.getDate()+'/'+pad(d.getMonth()+1):''].filter(Boolean).join(' · ')};
 function figPl(p,a){const src=(p.pasta||'')+a.arq,[w,h]=a.fmt==='9:16'?[1080,1920]:a.fmt==='4:1'?[1600,400]:a.fmt==='16:9'?[1600,900]:[1080,1350],lg=a.fmt==='4:1'||a.fmt==='16:9';
  return `<figure${lg?' class=larga':''}>${/\.mp4$/i.test(a.arq)?`<div class=th><video src="${esc(src)}#t=0.1" aria-label="${esc(a.nome)}" controls muted loop playsinline preload=metadata width=${w} height=${h}></video></div>`:`<a class=th href="${esc(src)}" target=_blank rel=noopener><img src="${esc(src)}" alt="${esc(a.nome)}" loading=lazy width=${w} height=${h}></a>`}<figcaption><span>${esc(a.nome)} <span class=fmt>${esc(a.fmt)}</span></span><span class=fb><a class="dlb xb" href="${esc(src)}" download="${esc(a.arq.split('/').pop())}">Baixar</a>${PODE_COMP?`<button type=button class=dlb data-share="${esc(src)}">Compartilhar</button>`:''}</span></figcaption></figure>`}
+// "Salvar todos na galeria": baixa as artes do grupo e abre o compartilhar do celular com todas de uma vez.
+// O celular só abre o compartilhar logo depois de um toque; se o download demorar, o botão pede um segundo toque.
+const GAL={};
+const galTxt=(k,n)=>{const g=GAL[k];return !g?`Salvar todos na galeria (${n})`:g.files?'Pronto! Toque aqui para salvar':`Preparando ${g.ok} de ${n}…`};
+const galBtn=(p,as)=>{if(!PODE_COMP||as.length<2)return'';const k=as.map(a=>(p.pasta||'')+a.arq).join('|');
+ return `<div class=pcl><button type=button class=pri data-galeria="${esc(k)}">${esc(galTxt(k,as.length))}</button></div>`};
+async function salvaTodos(k){const L=k.split('|'),pinta=()=>document.querySelectorAll('[data-galeria]').forEach(b=>{if(b.dataset.galeria===k)b.textContent=galTxt(k,L.length)});
+ let g=GAL[k];if(g&&!g.files)return;
+ if(!g){g=GAL[k]={ok:0};pinta();
+  try{const fs=await Promise.all(L.map(async src=>{const r=await fetch(src);if(!r.ok)throw 0;const b=await r.blob();g.ok++;pinta();
+    return new File([b],src.split('/').pop(),{type:/\.mp4$/i.test(src)?'video/mp4':b.type||'image/png'})}));g.files=fs;pinta()}
+  catch(e){delete GAL[k];pinta();return toast('Não deu para baixar as artes. Confira a internet e tente de novo.')}}
+ try{if(!navigator.canShare({files:g.files}))throw 0;await navigator.share({files:g.files});delete GAL[k];pinta()}
+ catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='AbortError'))return;delete GAL[k];pinta();toast('Este aparelho não salva todos de uma vez. Use “Baixar” em cada um.')}}
 function cxFeito(p,id,rot){const q=quem(p,id);return `<label class=fe><input type=checkbox data-feito="${esc(p.id)}:${esc(id)}" ${feito(p,id)?'checked':''} ${MARC?'':'disabled'}><span>${rot}${q?`<small>${esc(q)}</small>`:''}</span></label>`}
 function pecaHtml(p,c){const q=c._p,f=feito(q,c._id),as=artesPl(q,c.artes),cop=c.canal==='grupo'?'Copiar mensagem':c.canal==='igreja'?'Copiar aviso':'Copiar texto';
  return `<div class="pz${f?' ok':''}" id="pz-${esc(c._id)}"><div class=pzh><div class=pzt><b>${c.hora?esc(c.hora)+' · ':''}${esc(c.titulo)}</b>${c._de?`<small>do plano ${esc(c._de)}</small>`:''}</div>
  <div class=pca>${c.msg?`<button type=button class=pri data-cmsg="${esc(q.id)}:${esc(c._id)}" data-cp="${esc(p.id)}">${cop}</button>`:''}${cxFeito(q,c._id,rotF(p,c))}</div></div>
  ${c.obs?`<p class=obs>${esc(c.obs)}</p>`:''}${c.msg?`<div class=msg>${wz(c.msg)}</div>`:''}
  ${https(c.link)?`<p class=plk><a href="${esc(c.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(c.link)}">Copiar o link</button></p>`:''}
- ${as.length?`<div class="agrid pag">${as.map(a=>figPl(q,a)).join('')}</div>`:''}</div>`}
+ ${galBtn(q,as)}${as.length?`<div class="agrid pag">${as.map(a=>figPl(q,a)).join('')}</div>`:''}</div>`}
 function diaPl(p,x){const t=hoje(),st=x.data===t?'hoje':x.data<t?'passou':'',L=pecas(p,x),f=L.length&&L.every(c=>feito(c._p,c._id));
  const usa=CANAIS.filter(([k])=>L.some(c=>c.canal===k));
  return `<article class="pc sel ${st}${f?' ok':''}" id="pc-${esc(x.id)}"><div class=pch>
@@ -634,7 +648,7 @@ function itemPl(p,x){if(x.pecas)return diaPl(p,x);const t=hoje(),st=x.data===t?'
  ${ab?`<div class=pcb>${x.obs?`<p class=obs>${esc(x.obs)}</p>`:''}${x.msg?`<div class=msg>${wz(x.msg)}</div>`:''}
  ${x.legenda&&p.legenda?`<div class=pcl><button type=button data-cleg="${esc(p.id)}">Copiar legenda do carrossel</button></div>`:''}
  ${https(x.link)?`<p class=plk><a href="${esc(x.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(x.link)}">Copiar o link</button></p>`:''}
- ${as.length?`<div class="agrid pag">${as.map(a=>figPl(p,a)).join('')}</div>`:''}</div>`:''}</article>`}
+ ${galBtn(p,as)}${as.length?`<div class="agrid pag">${as.map(a=>figPl(p,a)).join('')}</div>`:''}</div>`:''}</article>`}
 function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],[nE,nT]=contaIt(p,cr),nC=ck.filter(x=>feito(p,x.id)).length;
  const px=proxItem(p),SEC=[['crono','Cronograma'],['check','Checklist ('+nC+'/'+ck.length+')'],['mat','Materiais'],['res','Resumo']],sec=SEC.some(([k])=>k===S.psec)?(S.psec==='crono'&&!cr.length&&(p.materiais||[]).length?'mat':S.psec):'crono';
  let h=`<div class=plh><h3>${esc(p.titulo)}</h3><p>${p.lema?esc(p.lema)+' · ':''}${qdPl(p)}</p>
@@ -648,7 +662,7 @@ function planoHtml(p){const t=hoje(),cr=p.cronograma||[],ck=p.checklist||[],[nE,
  if(sec==='mat')h+=(p.materiais||[]).map((g,i)=>`<section class=pmat><h4>${esc(g.titulo)}</h4>${g.obs?`<p class=obs>${esc(g.obs)}</p>`:''}
  ${https(g.link)?`<p class=plk><a href="${esc(g.link)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(g.link)}">Copiar o link</button></p>`:''}
  ${(g.links||[]).filter(l=>l&&https(l.url)).map(l=>`<p class=plk><span>${esc(l.t||'')}</span><a href="${esc(l.url)}" target=_blank rel=noopener>Abrir o link</a><button type=button data-clink="${esc(l.url)}">Copiar o link</button></p>`).join('')}
- <div class="agrid pag">${artesPl(p,g.artes).map(a=>figPl(p,a)).join('')}</div>
+ ${galBtn(p,artesPl(p,g.artes))}<div class="agrid pag">${artesPl(p,g.artes).map(a=>figPl(p,a)).join('')}</div>
  ${g.msg?`<h5 class=pmh>${esc(g.msgTit||'Legenda')}</h5><div class=msg>${wz(g.msg)}</div><div class=pcl><button type=button class=pri data-cmat="${esc(p.id)}:${i}">${esc(g.msgBotao||'Copiar legenda')}</button></div>`:''}</section>`).join('')
   +(p.legenda?`<section class=pmat><h4>Legenda do carrossel (Instagram)</h4><div class=msg>${wz(p.legenda)}</div><div class=pcl><button type=button class=pri data-cleg="${esc(p.id)}">Copiar legenda</button></div></section>`:'');
  if(sec==='res')h+=`<dl class=pres>${(p.resumo||[]).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -690,6 +704,7 @@ function planoClique(ds){
  if(ds.cmat){const[pid,i]=ds.cmat.split(':'),p=todosPl().find(x=>x.id===pid),g=p&&(p.materiais||[])[+i];if(g)copy(g.msg||'',g.msgOk||'Legenda copiada. É só colar no Instagram.');return true}
  if(ds.cleg){const p=todosPl().find(x=>x.id===ds.cleg);if(p)copy(p.legenda||'','Legenda copiada. É só colar no Instagram.');return true}
  if(ds.clink){copy(ds.clink,'Link copiado.');return true}
+ if(ds.galeria){salvaTodos(ds.galeria);return true}
  if(ds.share){const src=ds.share;fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>navigator.share({files:[new File([b],src.split('/').pop(),{type:b.type||'image/png'})]})).catch(e=>{if(!e||e.name!=='AbortError')toast('Não deu para compartilhar. Use “Baixar”.')});return true}
  return false}
 async function marcaFeito(el){const[pid,id]=el.dataset.feito.split(':'),k=pid+'__'+id,v=el.checked;
@@ -862,7 +877,7 @@ function txtEv(e){const M=s=>s.charAt(0).toUpperCase()+s.slice(1),dia=d=>dw(d)+'
 function copy(t,m){const fb=()=>{$('#frm').innerHTML=`<h3>Copie o texto</h3><textarea rows=10 id=ctx></textarea><div class=ft><button type=button id=fx class=pri>Fechar</button></div>`;$('#ctx').value=t;$('#fx').onclick=()=>$('#dlg').close();$('#frm').onsubmit=e=>e.preventDefault();$('#dlg').showModal();$('#ctx').select()};
  try{navigator.clipboard.writeText(t).then(()=>toast(m||'Texto copiado. É só colar no WhatsApp.'),fb)}catch(e){fb()}}
 
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-amod],[data-emod],[data-pged],[data-partes],[data-ctab],[data-rtab],[data-pl],[data-plvolta],[data-pdia],[data-psec],[data-popen],[data-cmsg],[data-cmat],[data-cleg],[data-clink],[data-share],[data-plgo]');if(!b)return;const ds=b.dataset;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ed],[data-del],[data-new],[data-copy],[data-dup],[data-chip],[data-aviso],[data-pst],[data-niv],[data-res],[data-ver],[data-copyd],[data-stab],[data-copyp],[data-cal],[data-calm],[data-go],[data-goesc],[data-goprog],[data-mtab],[data-amod],[data-emod],[data-pged],[data-partes],[data-ctab],[data-rtab],[data-pl],[data-plvolta],[data-pdia],[data-psec],[data-popen],[data-cmsg],[data-cmat],[data-cleg],[data-clink],[data-share],[data-galeria],[data-plgo]');if(!b)return;const ds=b.dataset;
  if(planoClique(ds))return;
  if(ds.partes){const id=ds.partes;if(pOpen.has(id))pOpen.delete(id);else pOpen.add(id);redes();const n=document.querySelector('[data-partes="'+CSS.escape(id)+'"]');if(n)n.focus();return}
  if(ds.pged)return progForm(ds.pged);
