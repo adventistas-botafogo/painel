@@ -5,7 +5,8 @@
 // Evento com "quando" mostra esse texto no lugar da data e da hora (ex.: venda de livros); "inicio" só ordena e "ate" diz quando sai.
 // Evento com "destaqueAte" sobe para a seção Destaque até essa hora. Destaque com "foraAte" fica, até essa hora,
 // numa seção própria depois dos eventos (título em "secao"), e depois volta para o Destaque.
-// Evento com "secao": "estudo" vai para a seção "Para ler e estudar", na ordem em que está no JSON.
+// Evento com "secao": "estudo" vai para a seção "Para ler e estudar", na ordem em que está no JSON
+// (com "destaqueAte", fica no Destaque até essa hora e só depois vai para lá).
 (function () {
   const TZ = 'America/Sao_Paulo';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,8 +102,8 @@
     const validos = (d.eventos || []).filter(x => vale(x, agora)), ehEstudo = e => e.secao === 'estudo';
     const todos = validos.filter(e => !ehEstudo(e)).sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const emDest = e => e.destaqueAte && agora < new Date(e.destaqueAte);
-    const evDest = todos.filter(emDest), evs = todos.filter(e => !emDest(e));
-    const estudo = validos.filter(ehEstudo);
+    const evDest = validos.filter(emDest), evs = todos.filter(e => !emDest(e));
+    const estudo = validos.filter(e => ehEstudo(e) && !emDest(e));
     const svs = (d.servicos || []).filter(x => vale(x, agora));
     const at = d.atualizada ? new Date(d.atualizada) : null, pa = at && partes(at);
     const sec = (id, t, corpo) => corpo ? `<section class="bsec" aria-labelledby="bs-${id}"><h2 class="btit" id="bs-${id}"><span>${esc(t)}</span></h2>${corpo}</section>` : '';

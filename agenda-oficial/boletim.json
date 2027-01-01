@@ -1,5 +1,5 @@
 {
-  "atualizada": "2026-12-28T21:09:46-03:00",
+  "atualizada": "2027-01-01T12:46:26-03:00",
   "destaque": [
     {
       "id": "casal-pastoral",
@@ -245,6 +245,35 @@
       "texto": "Venha ouvir a mensagem \"2027: Uma decisão para prosperar\" e adorar com a gente. Traga a família e convide os amigos.",
       "local": "Rua da Matriz, 16 · Botafogo (RJ)",
       "youtube": true
+    },
+    {
+      "id": "clube-do-livro-2027",
+      "secao": "estudo",
+      "inicio": "2027-01-01T00:00:00-03:00",
+      "ate": "2028-01-01T00:00:00-03:00",
+      "destaqueAte": "2027-02-01T00:00:00-03:00",
+      "quando": "Todos os dias, no WhatsApp",
+      "titulo": "Clube do livro no WhatsApp",
+      "sub": "Canal onevoice27 - Botafogo",
+      "img": "img/clube-do-livro.jpg",
+      "retrato": true,
+      "alt": "Arte \"Clube do livro no WhatsApp\": a tela de um celular com o canal onevoice27 - Botafogo, sobre fundo azul e roxo. Em 2027, vamos ler 4 livros sobre Jesus. Toque no link e leia com a gente!",
+      "texto": "Em 2027, vamos ler juntos quatro livros de Ellen White sobre Jesus. Em janeiro, a leitura é Caminho a Cristo, com PDF gratuito. No canal, você recebe a leitura de cada dia, trechos do livro, enquetes e missões. Já passou do dia 1º? Entre mesmo assim e comece pela leitura de hoje.",
+      "online": true,
+      "itens": [
+        {
+          "titulo": "Como participar",
+          "texto": "Abra o canal, toque em \"Seguir\" e ative o sininho para receber os avisos. Depois, convide alguém para ler com você."
+        }
+      ],
+      "botoes": [
+        {
+          "rotulo": "Entrar no canal",
+          "url": "https://whatsapp.com/channel/0029Vb8fEeL2Jl88qbnZ6U0c",
+          "curta": "whatsapp.com/channel/0029Vb8fEeL2Jl88qbnZ6U0c",
+          "ic": "whatsapp"
+        }
+      ]
     },
     {
       "id": "plano-leitura-2027",
